@@ -538,9 +538,12 @@ class Product extends Model implements HasMedia
 
     public function registerMediaConversions(?Media $media = null): void
     {
+        // Already compressed WebP: no external optimiser binaries (they need proc_open, which the
+        // web server's PHP blocks as a hardening measure).
         $this->addMediaConversion('webp')
             ->format('webp')
             ->fit(Fit::Crop, 800, 800)
+            ->nonOptimized()
             ->nonQueued();
 
         // Generated synchronously so thumbnails appear immediately after upload
@@ -549,6 +552,7 @@ class Product extends Model implements HasMedia
             ->format('webp')
             ->fit(Fit::Crop, 300, 300)
             ->performOnCollections('images')
+            ->nonOptimized()
             ->nonQueued();
     }
 
