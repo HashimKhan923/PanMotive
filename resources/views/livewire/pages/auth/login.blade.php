@@ -23,14 +23,21 @@ new #[Layout('layouts.guest')] class extends Component
 
         Session::regenerate();
 
-        // Staff go to the console, which is on its own subdomain in production, so no SPA navigation.
+        // The admin console and the seller portal are separate apps with their own layout and scripts:
+        // they need a full page load. An in-page (SPA) jump from this sign-in page left the seller
+        // sidebar frozen with the loading bar stuck until a refresh. Only shoppers navigate in-page.
         $isStaff = $user->hasAnyRole(['super_admin', 'support_agent', 'finance', 'catalog_manager']);
         $default = match (true) {
             $isStaff => route('admin.dashboard'),
             Portal::isSeller() => route('seller.dashboard'),
             default => route('dashboard', absolute: false),
         };
-        $this->redirectIntended(default: $default, navigate: ! $isStaff);
+        $intended = (string) session()->get('url.intended', $default);
+        $intoPortal = $isStaff || Portal::isSeller()
+            || str_contains($intended, '/seller') || str_contains($intended, '/admin')
+            || str_starts_with((string) parse_url($intended, PHP_URL_HOST), 'sell.')
+            || str_starts_with((string) parse_url($intended, PHP_URL_HOST), 'admin.');
+        $this->redirectIntended(default: $default, navigate: ! $intoPortal);
     }
 }; ?>
 
