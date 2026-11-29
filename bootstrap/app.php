@@ -23,6 +23,14 @@ return Application::configure(basePath: dirname(__DIR__))
         // Written by the browser so a refresh can render the right theme straight away.
         $middleware->encryptCookies(except: ['pm-theme']);
 
+        // The site sits behind Cloudflare: take the visitor's real IP (rate limits, logs, fraud checks)
+        // from the forwarded headers, but only when the request really came from Cloudflare or from the
+        // server's own proxy. Anyone else's forged X-Forwarded-For is ignored.
+        $middleware->trustProxies(
+            at: \App\Support\Security\CloudflareIps::trusted(),
+            headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_FOR | \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO,
+        );
+
         $middleware->alias([
             'seller' => EnsureUserIsSeller::class,
             'seller.approved' => EnsureSellerApproved::class,
@@ -42,6 +50,8 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         $middleware->web(append: [EnforcePlatformAccess::class]);
+        // Baseline browser protections on every page (the strict CSP below replaces its CSP when on).
+        $middleware->web(append: [\App\Http\Middleware\SecurityHeaders::class]);
 
         // Content-Security-Policy on every web response. Off unless CSP_ENABLED=true;
         // then report-only until CSP_ENFORCE=true (see config/csp.php).

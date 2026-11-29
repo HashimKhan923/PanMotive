@@ -35,7 +35,10 @@ class ShopApiContext
         if ($bearer = $request->bearerToken()) {
             $token = PersonalAccessToken::findToken($bearer);
             $user = $token?->tokenable;
-            if (! $token || ! $user || ($token->expires_at && $token->expires_at->isPast())) {
+            // Expired by its own date, or older than the app-wide token lifetime (config sanctum.expiration).
+            $lifetime = (int) config('sanctum.expiration');
+            $tooOld = $token && $lifetime > 0 && $token->created_at && $token->created_at->lte(now()->subMinutes($lifetime));
+            if (! $token || ! $user || $tooOld || ($token->expires_at && $token->expires_at->isPast())) {
                 return response()->json(['message' => 'Your session has ended. Please sign in again.', 'code' => 'unauthenticated'], 401);
             }
             if ($user->is_active === false) {

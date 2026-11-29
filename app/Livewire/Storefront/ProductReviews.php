@@ -64,9 +64,13 @@ class ProductReviews extends Component
         if (session()->has($key)) {
             return;
         }
-
-        Review::whereKey($reviewId)->increment('helpful_count');
         session()->put($key, true);
+
+        // Once per shopper, or per network address for guests — clearing cookies doesn't allow another vote.
+        $who = auth()->id() ? 'u'.auth()->id() : 'ip'.request()->ip();
+        if (\Illuminate\Support\Facades\Cache::add("review-helpful:{$reviewId}:{$who}", 1, now()->addYear())) {
+            Review::whereKey($reviewId)->where('product_id', $this->product->id)->where('status', 'published')->increment('helpful_count');
+        }
     }
 
     public function render()

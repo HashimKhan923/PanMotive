@@ -31,6 +31,14 @@ new #[Layout('layouts.guest')] class extends Component
     {
         abort_if(\App\Support\Portal::isAdmin(), 404);
 
+        // Slows down bots creating accounts in bulk: 10 sign-ups per network address an hour.
+        $key = 'register:'.request()->ip();
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($key, 10)) {
+            $this->addError('email', 'Too many sign-ups from your network. Please try again later.');
+
+            return;
+        }
+
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
@@ -39,6 +47,7 @@ new #[Layout('layouts.guest')] class extends Component
 
         $validated['password'] = Hash::make($validated['password']);
 
+        \Illuminate\Support\Facades\RateLimiter::hit($key, 3600);
         event(new Registered($user = User::create($validated)));
 
         if ($this->ref !== '') {

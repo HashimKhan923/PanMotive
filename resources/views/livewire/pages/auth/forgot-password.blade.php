@@ -20,19 +20,22 @@ new #[Layout('layouts.guest')] class extends Component
         // We will send the password reset link to this user. Once we have attempted
         // to send the link, we will examine the response then see the message we
         // need to show to the user. Finally, we'll send out a proper response.
-        $status = Password::sendResetLink(
-            $this->only('email')
-        );
-
-        if ($status != Password::RESET_LINK_SENT) {
-            $this->addError('email', __($status));
+        // Per-address throttling: a handful of tries per network address an hour.
+        $key = 'forgot-password:'.request()->ip();
+        if (\Illuminate\Support\Facades\RateLimiter::tooManyAttempts($key, 6)) {
+            $this->addError('email', 'Too many requests. Please try again in a little while.');
 
             return;
         }
+        \Illuminate\Support\Facades\RateLimiter::hit($key, 3600);
 
+        Password::sendResetLink($this->only('email'));
+
+        // The same answer whether or not the email has an account, so this page can't be used to find
+        // out who is registered.
         $this->reset('email');
 
-        session()->flash('status', __($status));
+        session()->flash('status', 'If that email has a Panmotive account, we have sent a link to reset the password. Check your inbox and spam folder.');
     }
 }; ?>
 

@@ -66,6 +66,7 @@ class FulfilmentController extends Controller
     {
         $data = $request->validate(['rate_id' => 'required|string|max:64']);
         $items = $this->sellerItems($order)->where('status', OrderStatus::SellerAccepted)->values();
+        abort_if($items->isEmpty(), 403);   // not this seller's order (or nothing ready to ship)
         $shipmentId = session("label_shipment.{$order->id}");
         abort_unless($shipmentId, 419, 'Rates expired — reload the label page.');
 

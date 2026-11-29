@@ -10,14 +10,14 @@ namespace App\Services\Integrations;
 class WebhookUrlGuard
 {
     /** @return string|null why the URL is refused, or null when it's safe */
-    public static function problem(string $url): ?string
+    public static function problem(string $url, bool $allowHttp = false): ?string
     {
         $parts = parse_url($url);
         $scheme = strtolower($parts['scheme'] ?? '');
         $host = strtolower(trim($parts['host'] ?? '', '[]'));
 
-        if ($scheme !== 'https' && ! (app()->environment('local', 'testing') && $scheme === 'http')) {
-            return 'Webhook URLs must use https://';
+        if ($scheme !== 'https' && ! (($allowHttp || app()->environment('local', 'testing')) && $scheme === 'http')) {
+            return $allowHttp ? 'Only http:// and https:// links can be used.' : 'Webhook URLs must use https://';
         }
         if ($host === '' || $host === 'localhost' || str_ends_with($host, '.local') || str_ends_with($host, '.internal')) {
             return 'That host isn\'t reachable from the internet.';

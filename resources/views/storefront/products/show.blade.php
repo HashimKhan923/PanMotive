@@ -9,9 +9,10 @@
         @endpush
     @endif
     @push('structured_data')
+        {{-- '@'.'context' is split on purpose: Blade has its own @context directive. --}}
         <script type="application/ld+json">
         {!! json_encode($product->structured_data ?: [
-            '@context' => 'https://schema.org',
+            '@'.'context' => 'https://schema.org',
             '@type' => 'Product',
             'name' => $product->title,
             'sku' => $product->sku,
@@ -23,7 +24,7 @@
                 'availability' => $product->quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
                 'itemCondition' => 'https://schema.org/' . ucfirst($product->condition) . 'Condition',
             ],
-        ], JSON_UNESCAPED_SLASHES) !!}
+        ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}
         </script>
     @endpush
 

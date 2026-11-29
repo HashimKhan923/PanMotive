@@ -50,7 +50,8 @@ return [
     |
     */
 
-    'expiration' => null,
+    // App sign-in tokens last 90 days (in minutes); a stolen phone token stops working by itself.
+    'expiration' => env('SANCTUM_EXPIRATION', 60 * 24 * 90),
 
     /*
     |--------------------------------------------------------------------------

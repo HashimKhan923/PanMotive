@@ -13,6 +13,8 @@ Schedule::call(fn () => \App\Support\Heartbeat::beat('scheduler'))->everyMinute(
 
 Schedule::command('orders:auto-confirm-deliveries')->daily();
 Schedule::command('sellers:remind-unfinished')->hourlyAt(35)->withoutOverlapping();
+// Expired app sign-in tokens (older than sanctum.expiration) are deleted.
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
 Schedule::command('carts:send-abandoned-reminders')->hourly();
 // Browse reminder, add-your-car tip, did-it-fit check, win-back. Runs at :20 so it doesn't pile on the hour.
 Schedule::command('emails:lifecycle')->hourlyAt(20)->withoutOverlapping();

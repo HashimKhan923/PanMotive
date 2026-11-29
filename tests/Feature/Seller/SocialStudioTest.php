@@ -58,7 +58,8 @@ class SocialStudioTest extends TestCase
         $this->assertTrue($post->targets->every(fn ($t) => $t->status === 'share_kit' && ! $t->external_id && ! $t->permalink && $t->promoLink));
 
         // Each channel's tracked link counts real clicks as "social" in insights.
-        $this->get(route('promo.go', $post->targets[0]->promoLink));
+        // Followed on the shop address (a link made in the portal forwards there).
+        $this->get(rtrim(config('app.url'), '/').route('promo.go', $post->targets[0]->promoLink, absolute: false));
         $this->assertSame(1, $post->targets[0]->promoLink->fresh()->clicks);
         $this->assertDatabaseHas('marketing_events', ['seller_id' => $seller->id, 'channel' => 'social', 'kind' => 'click']);
 

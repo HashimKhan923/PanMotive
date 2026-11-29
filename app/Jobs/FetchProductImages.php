@@ -87,7 +87,8 @@ class FetchProductImages implements ShouldQueue
             $webp = null;
             try {
                 // Download, then store as WebP like every other product photo.
-                $body = Http::timeout(30)->get($url)->throw()->body();
+                // Never our own network: public addresses only, every redirect checked (SSRF).
+                $body = \App\Support\Security\SafeHttp::get($url)->throw()->body();
                 if (strlen($body) > self::MAX_BYTES) {
                     throw new \RuntimeException('Photo is larger than 15 MB.');
                 }

@@ -14,6 +14,10 @@ abstract class TestCase extends BaseTestCase
 
         // SellerContext holds request-scoped statics; clear leftovers between tests.
         SellerContext::clear();
+
+        // Tests never touch real DNS: any made-up host looks public (a test can still set its own answer,
+        // e.g. a private address, to check the SSRF guard).
+        \App\Services\Integrations\WebhookUrlGuard::$resolver = fn () => ['93.184.215.14'];
     }
 
     /**

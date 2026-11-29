@@ -18,10 +18,8 @@ class TimeoutDownloader implements Downloader
     public function getTempFile(string $url): string
     {
         try {
-            $response = Http::timeout(8)->connectTimeout(4)
-                ->withUserAgent('Panmotive Media Fetcher')
-                ->withOptions(['verify' => config('media-library.media_downloader_ssl', true)])
-                ->get($url);
+            // Public addresses only, every redirect checked (SSRF).
+            $response = \App\Support\Security\SafeHttp::get($url, timeout: 8, connectTimeout: 4);
         } catch (\Throwable $e) {
             throw UnreachableUrl::create($url);
         }

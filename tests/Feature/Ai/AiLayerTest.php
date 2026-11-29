@@ -191,10 +191,12 @@ class AiLayerTest extends TestCase
             ->set('input', 'talk to a human please')
             ->call('send');
 
+        // Asking for a person really hands over to support: the chat asks for an email to reply to.
         $messages = $component->get('messages');
         $this->assertSame('user', $messages[0]['role']);
         $this->assertSame('assistant', $messages[1]['role']);
-        $this->assertStringContainsString('flagged this for a support agent', $messages[1]['content']);
+        $this->assertStringContainsString('Leave your email', $messages[1]['content']);
+        $component->assertSet('handoff', true);
     }
 
     // ---------- Fraud scoring ----------

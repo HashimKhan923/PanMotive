@@ -176,7 +176,7 @@ class SocialMetaTest extends TestCase
         $this->actingAs($this->seller)->get(route('seller.social.connect', 'facebook'))->assertSessionHas('error');
         Livewire::actingAs($this->seller)->test(SocialStudio::class)->set('tab', 'accounts')->assertSee('Coming very soon');
 
-        $this->get(route('data-deletion'))->assertOk()->assertSee('Delete your data');
+        $this->get(rtrim(config('app.url'), '/').'/'.ltrim(route('data-deletion', absolute: false), '/'))->assertOk()->assertSee('Delete your data');
         $this->assertSame([], SocialConnectController::pendingPages());
     }
 }
