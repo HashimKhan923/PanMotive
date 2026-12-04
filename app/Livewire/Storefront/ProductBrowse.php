@@ -181,6 +181,9 @@ class ProductBrowse extends Component
         $results = $this->results; // first: the counts below must use the same search words
         $selected = $this->selectedCategory();
         $this->applySeo($selected, $results);
+        if (trim($this->q) !== '') {
+            \App\Models\SearchLog::record($this->q, $results->total());   // Admin → SEO → Keywords
+        }
 
         $brandCounts = $this->shopQuery()->brandCounts();
         $conditionCounts = $this->shopQuery()->conditionCounts();

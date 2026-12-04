@@ -117,15 +117,18 @@ class SearchConsole
     }
 
     /** @return list<array{keys?: list<string>, clicks: float, impressions: float, ctr: float, position: float}> */
-    public function query(Carbon $from, Carbon $to, array $dimensions = [], int $rows = 1000): array
+    public function query(Carbon $from, Carbon $to, array $dimensions = [], int $rows = 1000, ?string $exactQuery = null): array
     {
-        return $this->call('post', $this->siteBase().'/searchAnalytics/query', [
+        return $this->call('post', $this->siteBase().'/searchAnalytics/query', array_filter([
             'startDate' => $from->toDateString(),
             'endDate' => $to->toDateString(),
             'dimensions' => $dimensions,
             'rowLimit' => $rows,
             'dataState' => 'final',
-        ])->json('rows') ?? [];
+            'dimensionFilterGroups' => $exactQuery !== null
+                ? [['filters' => [['dimension' => 'query', 'operator' => 'equals', 'expression' => $exactQuery]]]]
+                : null,
+        ], fn ($v) => $v !== null))->json('rows') ?? [];
     }
 
     public function sitemaps(): array
@@ -194,6 +197,8 @@ class SearchConsole
                 ->sortByDesc('impressions')->take(10)->values()->all(),
             'losing' => $pg->filter(fn ($r) => $r['prevClicks'] >= 3 && $r['clicks'] < $r['prevClicks'] * 0.7)
                 ->sortBy(fn ($r) => $r['clicks'] - $r['prevClicks'])->take(10)->values()->all(),
+            // The 300 most-seen searches, for Keywords and the Rank Tracker suggestions.
+            'allQueries' => $q->sortByDesc('impressions')->take(300)->values()->all(),
             'queryCount' => count($queries),
             'pageCount' => count($pages),
             'fetchedAt' => now()->toIso8601String(),

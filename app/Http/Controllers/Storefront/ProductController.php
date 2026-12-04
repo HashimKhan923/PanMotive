@@ -33,6 +33,7 @@ class ProductController extends Controller
             ->filter(fn ($b) => $b->isAvailable());
 
         $product->increment('views_count');
+        \App\Models\SearchLog::recordClick($product->id);   // opened soon after a search on Panmotive
 
         $viewerKey = auth()->id() ? 'u'.auth()->id() : 's'.substr(session()->getId(), 0, 40);
 

@@ -218,6 +218,13 @@ Route::middleware(['auth', 'admin'])->group(function () {
             Route::post('/seo/health', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'runHealth'])->name('admin.seo.health.run');
         });
         Route::get('/seo/health', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'health'])->name('admin.seo.health');
+        Route::get('/seo/todo', [\App\Http\Controllers\Admin\SeoWorkController::class, 'todo'])->name('admin.seo.todo');
+        Route::post('/seo/todo/{task}', [\App\Http\Controllers\Admin\SeoWorkController::class, 'done'])->middleware('throttle:60,1')->name('admin.seo.todo.done');
+        Route::post('/seo/todo-refresh', [\App\Http\Controllers\Admin\SeoWorkController::class, 'refreshTodo'])->middleware('throttle:10,1')->name('admin.seo.todo.refresh');
+        Route::get('/seo/keywords', [\App\Http\Controllers\Admin\SeoWorkController::class, 'keywords'])->name('admin.seo.keywords');
+        Route::get('/seo/ranks', [\App\Http\Controllers\Admin\SeoWorkController::class, 'ranks'])->name('admin.seo.ranks');
+        Route::post('/seo/ranks', [\App\Http\Controllers\Admin\SeoWorkController::class, 'track'])->middleware('throttle:30,1')->name('admin.seo.ranks.track');
+        Route::delete('/seo/ranks/{keyword}', [\App\Http\Controllers\Admin\SeoWorkController::class, 'untrack'])->name('admin.seo.ranks.untrack');
         Route::get('/seo/pages', [\App\Http\Controllers\Admin\SeoPagesController::class, 'index'])->name('admin.seo.pages');
         Route::get('/seo/pages/edit', [\App\Http\Controllers\Admin\SeoPagesController::class, 'edit'])->name('admin.seo.pages.edit');
         Route::post('/seo/pages', [\App\Http\Controllers\Admin\SeoPagesController::class, 'update'])->middleware('throttle:60,1')->name('admin.seo.pages.update');

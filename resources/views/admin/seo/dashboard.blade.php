@@ -59,6 +59,7 @@
                     <li>Pages that are losing visitors</li>
                 </ul>
             </x-admin.card>
+            @include('admin.seo._todo-card')
             @include('admin.seo._health-card')
         </div>
     </div>
@@ -98,7 +99,10 @@
                 <x-admin.action :url="route('admin.seo.gsc.disconnect')" method="DELETE" label="Start over" tone="danger" size="xs" title="Remove the robot key?" body="The key is deleted from Panmotive. You can upload a new one any time." />
             </div>
         </x-admin.card>
-        @include('admin.seo._health-card')
+        <div class="space-y-6">
+            @include('admin.seo._todo-card')
+            @include('admin.seo._health-card')
+        </div>
     </div>
 
 @else
@@ -255,6 +259,7 @@
             <form method="POST" action="{{ route('admin.seo.gsc.sitemap') }}" class="mt-4">@csrf<button class="{{ $ours ? 'btn-ghost' : 'btn-accent' }} btn-sm">{{ $ours ? 'Send it again' : 'Send sitemap to Google' }}</button></form>
         </x-admin.card>
         <div class="space-y-4">
+            @include('admin.seo._todo-card')
             @include('admin.seo._health-card')
             <x-admin.card title="Connection">
                 <dl class="space-y-2 text-xs">

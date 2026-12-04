@@ -31,3 +31,5 @@ Schedule::command('backup:monitor')->dailyAt('03:00');
 // SEO Site Health: weekly check-up, plus any check the owner asked for from the admin.
 Schedule::command('seo:health')->weeklyOn(1, '05:30')->withoutOverlapping(60);
 Schedule::command('seo:health --pending')->everyMinute()->withoutOverlapping(60)->runInBackground();
+// SEO: Rank Tracker readings, the weekly To-Do (picked on Monday's first run) and search-log pruning.
+Schedule::command('seo:daily')->dailyAt('06:15')->withoutOverlapping(60);
