@@ -24,7 +24,11 @@
             <div class="mt-4 rounded-xl border border-accent/30 bg-accent/10 p-4 text-sm">
                 <p class="font-semibold">Add your ship-from address</p>
                 <p class="mt-1 text-muted">Carriers need it for the label's return address.</p>
-                <a href="{{ route('seller.settings.edit') }}" class="btn-accent btn-sm mt-3">Store settings</a>
+                @if (\App\Support\SellerContext::can('settings.manage'))
+                    <a href="{{ route('seller.settings.edit') }}" class="btn-accent btn-sm mt-3">Store settings</a>
+                @else
+                    <p class="mt-2 text-xs text-muted">Ask the store owner to add it in Store settings.</p>
+                @endif
             </div>
         @elseif ($error)
             <p class="mt-4 rounded-xl bg-rose-500/10 px-4 py-3 text-sm text-rose-600">{{ $error }}</p>

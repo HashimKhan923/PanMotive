@@ -230,7 +230,9 @@
                             <p class="text-xs text-muted">Signed in as</p>
                             <p class="truncate text-sm font-semibold">{{ auth()->user()->name }}</p>
                         </div>
-                        <a href="{{ route('seller.settings.edit') }}" class="block px-4 py-2 text-sm hover:bg-surface-2">Store settings</a>
+                        @if ($canDo('settings.manage'))
+                            <a href="{{ route('seller.settings.edit') }}" class="block px-4 py-2 text-sm hover:bg-surface-2">Store settings</a>
+                        @endif
                         <a href="{{ route('dashboard') }}" class="block px-4 py-2 text-sm hover:bg-surface-2">Buyer account</a>
                         <form method="POST" action="{{ route('logout') }}" class="border-t border-line">
                             @csrf
@@ -243,7 +245,7 @@
 
         <main class="flex-1 p-4 lg:p-8">
             @php($kyc = config('marketplace.kyc.required') ? \App\Models\SellerVerification::where('seller_id', auth()->id())->first() : null)
-            @if (config('marketplace.kyc.required') && (! $kyc || $kyc->status !== 'approved') && request()->routeIs('seller.dashboard'))
+            @if (config('marketplace.kyc.required') && (! $kyc || $kyc->status !== 'approved') && request()->routeIs('seller.dashboard') && $canDo('settings.manage'))
                 <a href="{{ route('seller.verification.index') }}" class="mb-6 flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 hover:bg-amber-500/15 dark:text-amber-400">
                     <x-ui.icon name="shield" class="mt-0.5 w-4 h-4 shrink-0" />
                     <span>

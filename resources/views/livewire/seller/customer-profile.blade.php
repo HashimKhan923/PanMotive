@@ -91,7 +91,7 @@
                         @endforeach
                         @foreach ($questions as $q)
                             <li class="flex items-center justify-between gap-2"><span>Asked: “{{ Str::limit($q->body, 70) }}” <span class="text-muted">on {{ $q->product?->title }}</span></span>
-                                <a href="{{ route('seller.questions.index') }}" class="text-xs font-medium text-fg underline underline-offset-2">Q&amp;A</a></li>
+                                @if (\App\Support\SellerContext::can('messages'))<a href="{{ route('seller.questions.index') }}" class="text-xs font-medium text-fg underline underline-offset-2">Q&amp;A</a>@endif</li>
                         @endforeach
                     </ul>
                 </section>
