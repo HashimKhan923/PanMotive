@@ -219,7 +219,7 @@ class ListingSeo
         $haystack = $p->title.' '.self::plainText($p->description);
 
         return preg_match('/(?<![\p{L}\p{N}])'.preg_quote($name, '/').'(?![\p{L}\p{N}])/iu', $haystack)
-            ? (self::isShouting($name) && mb_strlen($name) > 4 ? Str::title(mb_strtolower($name)) : $name)
+            ? (mb_strlen($name) > 4 && $name === mb_strtoupper($name) ? Str::title(mb_strtolower($name)) : $name)
             : null;
     }
 
