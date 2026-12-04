@@ -3,10 +3,12 @@
 namespace App\Livewire\Storefront;
 
 use App\Models\User;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class FollowStore extends Component
 {
+    #[Locked]
     public int $sellerId;
 
     public bool $following = false;

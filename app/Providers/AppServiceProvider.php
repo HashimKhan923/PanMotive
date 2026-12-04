@@ -17,6 +17,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // New passwords: 8+ chars with letters and numbers; in production also refuse ones seen in public breach lists
+        // (only a 5-character hash prefix is sent; if that check is unreachable the password is allowed).
+        \Illuminate\Validation\Rules\Password::defaults(fn () => app()->isProduction()
+            ? \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers()->uncompromised()
+            : \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers());
         \App\Support\PlatformSettings::apply();
         // Queue workers run for days: without this they'd never see a setting changed after they started.
         \Illuminate\Support\Facades\Queue::before(fn () => \App\Support\PlatformSettings::apply());

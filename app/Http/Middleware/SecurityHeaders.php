@@ -31,6 +31,10 @@ class SecurityHeaders
         }
         $response->headers->set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self), payment=(self "https://js.stripe.com"), usb=(), interest-cohort=()');
         $response->headers->set('X-Content-Type-Options', 'nosniff');
+        if ($request->isSecure() && app()->isProduction()) {
+            // Browsers remember: this site is HTTPS-only (stops downgrade / cookie-stealing on bad wifi).
+            $response->headers->set('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+        }
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
 
         return $response;

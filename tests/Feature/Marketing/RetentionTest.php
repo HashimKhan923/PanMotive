@@ -205,8 +205,8 @@ class RetentionTest extends TestCase
             ->set('ref', 'FRIEND01')
             ->set('name', 'New Buyer')
             ->set('email', 'nb@example.com')
-            ->set('password', 'password')
-            ->set('password_confirmation', 'password')
+            ->set('password', 'gearbox42')
+            ->set('password_confirmation', 'gearbox42')
             ->call('register');
 
         $buyer = User::where('email', 'nb@example.com')->firstOrFail();

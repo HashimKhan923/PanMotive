@@ -30,11 +30,11 @@
             });
         }
      }">
-    <input id="{{ $fieldId }}" type="hidden" x-ref="input" wire:model="{{ $wireModel }}">
+    <input id="{{ $fieldId }}" type="hidden" x-ref="input" wire:model="{{ $wireModel }}" value="{{ $value }}">
     <trix-editor
         x-ref="editor"
         input="{{ $fieldId }}"
         class="trix-content input !h-auto !min-h-[10rem]"
         @if ($placeholder) placeholder="{{ $placeholder }}" @endif
-    >{!! $value !!}</trix-editor>
+    ></trix-editor>{{-- content loads from the hidden input (escaped attribute), never raw HTML --}}
 </div>

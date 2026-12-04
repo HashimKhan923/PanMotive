@@ -311,7 +311,7 @@ class Inventory extends Component
                 ? $this->movementQuery()->with('product:id,title', 'variant:id,label', 'location:id,name')->paginate(30, pageName: 'movesPage')
                 : collect(),
             'adjustListing' => $this->adjustProductId ? $this->ownedProduct($this->adjustProductId) : null,
-            'adjustVariant' => $this->adjustVariantId ? ProductVariant::find($this->adjustVariantId) : null,
+            'adjustVariant' => $this->adjustVariantId && $this->adjustProductId ? ProductVariant::where('product_id', $this->ownedProduct($this->adjustProductId)->id)->find($this->adjustVariantId) : null,
             'transferListing' => $this->transferProductId ? $this->ownedProduct($this->transferProductId) : null,
         ]);
     }

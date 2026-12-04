@@ -8,6 +8,7 @@ use App\Models\Product;
 use App\Services\Marketing\CampaignSender;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -17,6 +18,7 @@ class CampaignReport extends Component
 {
     use WithPagination;
 
+    #[Locked]
     public int $campaignId;
 
     #[Url]

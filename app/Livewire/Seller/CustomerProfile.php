@@ -19,11 +19,13 @@ use App\Services\Seller\CustomerInsightsService;
 use App\Support\SellerContext;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 #[Layout('layouts.seller')]
 class CustomerProfile extends Component
 {
+    #[Locked]
     public int $buyerId;
 
     public string $notes = '';

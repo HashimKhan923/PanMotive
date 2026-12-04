@@ -11,6 +11,7 @@ use App\Services\Marketing\CampaignDesign;
 use App\Services\Marketing\CampaignRenderer;
 use App\Services\Marketing\MarketingCopyService;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -20,6 +21,7 @@ class CampaignDesigner extends Component
 {
     use WithFileUploads;
 
+    #[Locked]
     public int $campaignId;
 
     public array $blocks = [];
