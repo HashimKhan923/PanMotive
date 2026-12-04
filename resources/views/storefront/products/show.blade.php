@@ -2,31 +2,23 @@
     <x-slot name="title">{{ $product->meta_title ?: $product->title }} — {{ config('app.name') }}</x-slot>
     <x-slot name="meta_description">{{ $product->meta_description ?: Str::limit(strip_tags($product->description), 155) }}</x-slot>
 
-    @if ($product->source_product_id && $product->source)
-        @push('structured_data')
-            {{-- Supply Network listing: the supplier's own page is the original for search engines. --}}
-            <link rel="canonical" href="{{ route('products.show', $product->source->slug) }}">
-        @endpush
-    @endif
-    @push('structured_data')
-        {{-- '@'.'context' is split on purpose: Blade has its own @context directive. --}}
-        <script type="application/ld+json">
-        {!! json_encode($product->structured_data ?: [
-            '@'.'context' => 'https://schema.org',
-            '@type' => 'Product',
-            'name' => $product->title,
-            'sku' => $product->sku,
-            'mpn' => $product->part_number,
-            'offers' => [
-                '@type' => 'Offer',
-                'priceCurrency' => 'USD',
-                'price' => (string) $product->effectivePrice(),
-                'availability' => $product->quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-                'itemCondition' => 'https://schema.org/' . ucfirst($product->condition) . 'Condition',
-            ],
-        ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) !!}
-        </script>
-    @endpush
+    @php
+        // Search engines: one canonical page per part (a Supply Network copy points at the supplier's
+        // own listing), the product facts Google shows (price, stock, rating, shipping, returns,
+        // vehicles it fits), breadcrumbs and the share picture. See App\Support\Seo.
+        \App\Support\Seo\Seo::page()
+            ->canonical(route('products.show', ($product->source_product_id && $product->source) ? $product->source->slug : $product->slug))
+            ->type('product')
+            ->image($product->shippedProduct()->getFirstMediaUrl('images', 'webp') ?: null)
+            ->breadcrumbs(array_values(array_filter([
+                ['Home', route('home')],
+                ['Shop', route('products.index')],
+                $product->category?->parent ? [$product->category->parent->name, route('products.index', ['category' => $product->category->parent->slug])] : null,
+                $product->category ? [$product->category->name, route('products.index', ['category' => $product->category->slug])] : null,
+                [$product->title, route('products.show', $product->slug)],
+            ])))
+            ->schema(\App\Support\Seo\ProductSchema::for($product));
+    @endphp
 
     @php
         $media = $product->getMedia('images');

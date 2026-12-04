@@ -20,7 +20,11 @@ class ProductController extends Controller
                 'fitments.make', 'fitments.model', 'fitments.engine',
                 'attributeValues.attribute', 'volumeDiscounts', 'activeVariants',
             ])
-            ->firstOrFail();
+            ->first();
+
+        if (! $product) {
+            return $this->gone($slug);
+        }
 
         $bundles = \App\Models\Bundle::where('is_active', true)
             ->whereHas('items', fn ($q) => $q->where('product_id', $product->id))
@@ -53,5 +57,22 @@ class ProductController extends Controller
         $recentlyViewed->push($product->id);
 
         return view('storefront.products.show', compact('product', 'recent', 'bundles'));
+    }
+
+    /**
+     * A listing that isn't showing any more. Deleted → permanent move (301) to its category, so
+     * Google passes the page's ranking there; paused, out of review or seller suspended → temporary
+     * move (302), because it may come back. Unknown address → normal "not found".
+     */
+    private function gone(string $slug)
+    {
+        $old = Product::withTrashed()->where('slug', $slug)->with('category')->first();
+        abort_unless($old, 404);
+
+        $target = $old->category?->is_active
+            ? route('products.index', ['category' => $old->category->slug])
+            : route('products.index');
+
+        return redirect()->to($target, $old->trashed() ? 301 : 302);
     }
 }

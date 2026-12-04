@@ -57,7 +57,10 @@ Route::get('/p/{page}', function (\App\Models\Page $page) {
 
     return view('storefront.page', compact('page'));
 })->name('pages.show');
+Route::get('/robots.txt', \App\Http\Controllers\Seo\RobotsController::class)->name('robots');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
+Route::get('/sitemaps/{type}-{page}.xml', [SitemapController::class, 'show'])
+    ->where(['type' => 'pages|categories|brands|sellers|products', 'page' => '[0-9]+'])->name('sitemap.part');
 
 Route::get('/membership', [\App\Http\Controllers\Storefront\MembershipController::class, 'show'])->name('plus.show');
 Route::permanentRedirect('/plus', '/membership');

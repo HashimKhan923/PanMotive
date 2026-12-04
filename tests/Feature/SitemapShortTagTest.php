@@ -17,7 +17,7 @@ class SitemapShortTagTest extends TestCase
 
     public function test_the_template_has_no_literal_php_style_open_tag(): void
     {
-        $source = file_get_contents(resource_path('views/sitemap.blade.php'));
+        $source = file_get_contents(resource_path('views/seo/sitemap-urls.blade.php')).file_get_contents(resource_path('views/seo/sitemap-index.blade.php'));
 
         $this->assertStringNotContainsString('<?', $source);
     }

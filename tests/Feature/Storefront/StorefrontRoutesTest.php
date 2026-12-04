@@ -68,7 +68,7 @@ class StorefrontRoutesTest extends TestCase
         $this->get(route('products.index'))->assertSee('<title>Shop all auto parts — '.config('app.name').'</title>', false);
 
         Category::firstOrCreate(['slug' => 'lighting'], ['name' => 'Lighting']);
-        $this->get(route('products.index', ['category' => 'lighting']))->assertSee('<title>Lighting parts — ', false);
+        $this->get(route('products.index', ['category' => 'lighting']))->assertSee('<title>Lighting Parts for Your Vehicle | ', false);
 
         $this->get(route('products.index', ['q' => '<script>x</script>']))
             ->assertOk()
@@ -128,7 +128,9 @@ class StorefrontRoutesTest extends TestCase
             'status' => 'draft',
         ]);
 
-        $this->get(route('products.show', $product->slug))->assertNotFound();
+        // Not on sale: a temporary move to its category instead of the page itself.
+        $this->get(route('products.show', $product->slug))->assertStatus(302)->assertDontSee('Oil Filter');
+        $this->get(route('products.show', 'no-such-listing'))->assertNotFound();
     }
 
     public function test_checkout_confirmation_renders_for_existing_order(): void

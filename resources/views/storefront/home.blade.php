@@ -4,6 +4,10 @@
 
 @section('content')
 @php
+    // Who Panmotive is + the site search box Google can show under our result.
+    foreach (\App\Support\Seo\Seo::siteSchemas() as $siteSchema) {
+        \App\Support\Seo\Seo::page()->schema($siteSchema);
+    }
     $homeBanners = \App\Models\Banner::forHome();
     $featured = \App\Models\Product::listed()->original()->with('brand', 'seller.sellerProfile')->latest()->take(8)->get();
     $deals = \App\Models\Product::onDeal()->listed()->original()

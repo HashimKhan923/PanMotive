@@ -180,6 +180,7 @@ class ProductBrowse extends Component
     {
         $results = $this->results; // first: the counts below must use the same search words
         $selected = $this->selectedCategory();
+        $this->applySeo($selected, $results);
 
         $brandCounts = $this->shopQuery()->brandCounts();
         $conditionCounts = $this->shopQuery()->conditionCounts();
@@ -194,10 +195,67 @@ class ProductBrowse extends Component
                 ->filter(fn ($b) => $b->listings_count > 0 || $b->slug === $this->brand)->values(),
             'conditionCounts' => $conditionCounts,
             'totalForCondition' => $conditionCounts->sum(),
-        ])->title(match (true) {
-            trim($this->q) !== '' => '"'.\Illuminate\Support\Str::limit(trim($this->q), 60).'" parts — '.config('app.name'),
-            $selected !== null => $selected->name.' parts — '.config('app.name'),
-            default => 'Shop all auto parts — '.config('app.name'),
-        });
+        ])->title($this->seoTitle($selected, $brandModel = $this->brand !== '' ? Brand::where('slug', $this->brand)->first() : null))
+            ->layoutData(['meta_description' => $this->seoDescription($selected, $brandModel, $results->total())]);
+    }
+
+    /**
+     * Search engines see one clean page per category (or brand): /shop?category=headlights.
+     * Searches, sorts, condition/vehicle filters and category+brand mixes are endless variations of
+     * those, so they say "noindex, follow" and point Google at the clean page instead.
+     */
+    private function applySeo(?Category $selected, LengthAwarePaginator $results): void
+    {
+        $seo = \App\Support\Seo\Seo::page();
+        $extra = trim($this->q) !== '' || $this->condition !== '' || $this->make !== '' || $this->model !== ''
+            || $this->vehicleId || $this->sort !== '' || ($this->category !== '' && $this->brand !== '');
+
+        $base = match (true) {
+            $selected !== null => ['category' => $selected->slug],
+            $this->brand !== '' && $this->category === '' => ['brand' => $this->brand],
+            default => [],
+        };
+        $page = $results->currentPage();
+        $indexable = ! $extra && ($this->category === '' || $selected !== null) && $results->total() > 0;
+
+        $seo->canonical(route('products.index', $base + ($indexable && $page > 1 ? ['page' => $page] : [])));
+        $indexable ? $seo->index() : $seo->noindex();
+
+        $crumbs = [['Home', route('home')], ['Shop', route('products.index')]];
+        if ($selected?->parent) {
+            $crumbs[] = [$selected->parent->name, route('products.index', ['category' => $selected->parent->slug])];
+        }
+        if ($selected) {
+            $crumbs[] = [$selected->name, route('products.index', ['category' => $selected->slug])];
+        }
+        $seo->breadcrumbs($crumbs);
+
+        $first = collect($results->items())->first();
+        $seo->image($first?->getFirstMediaUrl('images', 'webp') ?: null);
+    }
+
+    private function seoTitle(?Category $selected, ?Brand $brand): string
+    {
+        $app = config('app.name');
+
+        return match (true) {
+            trim($this->q) !== '' => '"'.\Illuminate\Support\Str::limit(trim($this->q), 60).'" parts — '.$app,
+            $selected !== null => $selected->meta_title ?: $selected->name.($brand ? ' by '.$brand->name : '').' Parts for Your Vehicle | '.$app,
+            $brand !== null => $brand->name.' Parts & Accessories | '.$app,
+            default => 'Shop all auto parts — '.$app,
+        };
+    }
+
+    private function seoDescription(?Category $selected, ?Brand $brand, int $total): string
+    {
+        $count = $total > 0 ? number_format($total).' ' : '';
+        $tail = 'from independent US sellers. Pick your vehicle to see only parts that fit — Panmotive Fit Guarantee on every order.';
+
+        return match (true) {
+            $selected !== null && filled($selected->meta_description) => $selected->meta_description,
+            $selected !== null => "Shop {$count}".mb_strtolower($selected->name).' parts '.$tail,
+            $brand !== null => "Shop {$count}{$brand->name} parts and accessories ".$tail,
+            default => "Shop {$count}auto parts and accessories ".$tail,
+        };
     }
 }

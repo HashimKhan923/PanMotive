@@ -213,7 +213,8 @@ class SearchFiltersTest extends TestCase
         $visible = $this->product(['title' => 'Good Seller Part']);
 
         $this->assertSame([$visible->id], $this->shop());
-        $this->get(route('products.show', $hidden->slug))->assertNotFound();
+        // Hidden, not gone: a temporary move to its category (the listing may come back).
+        $this->get(route('products.show', $hidden->slug))->assertStatus(302);
         $this->get(route('products.show', $visible->slug))->assertOk();
         $this->get(route('home'))->assertOk()->assertDontSee('Banned Seller Part');
     }

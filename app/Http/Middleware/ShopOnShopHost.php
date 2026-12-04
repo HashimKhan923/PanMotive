@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ShopOnShopHost
 {
-    private const SHARED = ['login', 'logout', 'register', 'password.*', 'verification.*', 'profile', 'auth.*', 'two-factor.*', 'impersonate.*'];
+    private const SHARED = ['login', 'logout', 'register', 'password.*', 'verification.*', 'profile', 'auth.*', 'two-factor.*', 'impersonate.*', 'robots'];
 
     public function handle(Request $request, Closure $next): Response
     {

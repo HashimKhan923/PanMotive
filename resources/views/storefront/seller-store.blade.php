@@ -4,6 +4,15 @@
 @section('meta_description', Str::limit(strip_tags($sellerProfile->bio ?: 'Auto parts from ' . $sellerProfile->business_name . ' on Panmotive.'), 155))
 
 @php
+    // Search engines: the store's clean page (searched or sorted versions stay out of results).
+    $storeSeo = \App\Support\Seo\Seo::page()
+        ->canonical(route('sellers.show', $sellerProfile->slug).($products->currentPage() > 1 ? '?page='.$products->currentPage() : ''))
+        ->breadcrumbs([['Home', route('home')], [$sellerProfile->business_name, route('sellers.show', $sellerProfile->slug)]])
+        ->image(collect($products->items())->first()?->getFirstMediaUrl('images', 'webp') ?: null);
+    if (request()->filled('q') || request()->filled('sort')) {
+        $storeSeo->noindex();
+    }
+
     $theme = $sellerProfile->theme ?? [];
     $accentHex = ltrim($theme['accent'] ?? '', '#');
     $accentRgb = strlen($accentHex) === 6

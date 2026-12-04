@@ -69,10 +69,11 @@ class SearchLayerTest extends TestCase
     {
         $p = $this->product(['slug' => 'sitemap-widget']);
 
-        $res = $this->get('/sitemap.xml');
+        $this->get('/sitemap.xml')->assertOk()->assertSee('/sitemaps/products-1.xml', false);
+        $res = $this->get('/sitemaps/products-1.xml');
 
         $res->assertOk();
-        $this->assertStringContainsString('text/xml', $res->headers->get('Content-Type'));
+        $this->assertStringContainsString('xml', $res->headers->get('Content-Type'));
         $res->assertSee('sitemap-widget', false);
         $res->assertSee('<urlset', false);
     }

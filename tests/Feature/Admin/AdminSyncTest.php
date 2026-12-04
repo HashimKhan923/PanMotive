@@ -360,7 +360,7 @@ class AdminSyncTest extends TestCase
         Page::create(['title' => 'Terms', 'slug' => 'terms-x', 'body' => 'x', 'is_published' => true]);
         Page::create(['title' => 'Draft', 'slug' => 'draft-x', 'body' => 'x', 'is_published' => false]);
 
-        $this->get(AdminNav::site('sitemap'))->assertOk()->assertSee('terms-x')->assertDontSee('draft-x');
+        $this->get(AdminNav::site('sitemap.part', ['pages', 1]))->assertOk()->assertSee('terms-x')->assertDontSee('draft-x');
     }
 
     // ---------- the crawler ----------

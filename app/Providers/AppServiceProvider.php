@@ -12,7 +12,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // Per-request SEO state (canonical, robots, structured data) that pages fill and the layout prints.
+        $this->app->scoped(\App\Support\Seo\Seo::class);
     }
 
     public function boot(): void

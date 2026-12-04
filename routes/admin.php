@@ -202,6 +202,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/pages/{page}/edit', [PageController::class, 'edit'])->name('admin.pages.edit');
         Route::patch('/pages/{page}', [PageController::class, 'update'])->name('admin.pages.update');
         Route::delete('/pages/{page}', [PageController::class, 'destroy'])->name('admin.pages.destroy');
+        // SEO Center
+        Route::get('/seo', [\App\Http\Controllers\Admin\SeoController::class, 'index'])->name('admin.seo.index');
+        Route::post('/seo', [\App\Http\Controllers\Admin\SeoController::class, 'update'])->name('admin.seo.update');
     });
 
     // ---------- Support ----------
