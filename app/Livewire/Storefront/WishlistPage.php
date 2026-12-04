@@ -28,7 +28,7 @@ class WishlistPage extends Component
     public function render(WishlistService $wishlist)
     {
         return view('livewire.storefront.wishlist-page', [
-            'products' => $wishlist->products(),
+            'products' => \App\Models\Product::primeForCards($wishlist->products()),
         ]);
     }
 }

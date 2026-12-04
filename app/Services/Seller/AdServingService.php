@@ -69,8 +69,11 @@ class AdServingService
 
         $listed = Product::listed()->original()->whereIn('id', $out->map(fn ($r) => $r['product']->id))->pluck('id')->flip();
 
-        return $out->filter(fn ($r) => $listed->has($r['product']->id))
+        $served = $out->filter(fn ($r) => $listed->has($r['product']->id))
             ->unique(fn ($r) => $r['product']->id)->shuffle()->take($limit)->values();
+        Product::primeForCards($served->pluck('product'));
+
+        return $served;
     }
 
     /** @param Collection<int, array> $served */

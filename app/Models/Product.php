@@ -77,6 +77,11 @@ class Product extends Model implements HasMedia
             }
         });
 
+        // Shop filter counts are cached under the catalogue version: any listing change refreshes them.
+        static::saved(fn () => self::bumpCatalogVersion());
+        static::deleted(fn () => self::bumpCatalogVersion());
+        static::restored(fn () => self::bumpCatalogVersion());
+
         // Back-in-stock emails for shoppers who asked to be told.
         static::updated(function (Product $product) {
             if ($product->wasChanged('quantity')
@@ -286,7 +291,63 @@ class Product extends Model implements HasMedia
 
     public function hasVariants(): bool
     {
+        // Pre-filled for a whole grid by primeForCards() — saves one query per product card.
+        if ($this->hasVariantsCache !== null) {
+            return $this->hasVariantsCache;
+        }
+        if ($this->relationLoaded('activeVariants')) {
+            return $this->activeVariants->isNotEmpty();
+        }
+
         return $this->activeVariants()->exists();
+    }
+
+    /**
+     * Loads everything a product card shows for a whole list in a handful of queries
+     * (photos, seller, "has options", "Fits …" label) instead of 3–4 queries per card.
+     *
+     * @template T of iterable<Product>
+     * @param  T  $products  collection, array or paginator
+     * @return T
+     */
+    public static function primeForCards($products)
+    {
+        $list = $products instanceof \Illuminate\Contracts\Pagination\Paginator
+            ? collect($products->items())
+            : collect($products);
+        $list = (new \Illuminate\Database\Eloquent\Collection($list->filter(fn ($p) => $p instanceof self)->values()->all()));
+        if ($list->isEmpty()) {
+            return $products;
+        }
+
+        $list->loadMissing(['media', 'seller.sellerProfile', 'source.media']);
+
+        $ids = $list->pluck('id')->all();
+        $withOptions = ProductVariant::whereIn('product_id', $ids)->where('is_active', true)
+            ->distinct()->pluck('product_id')->flip();
+
+        $labels = [];
+        \Illuminate\Support\Facades\DB::table('product_fitments')
+            ->join('vehicles', 'vehicles.id', '=', 'product_fitments.vehicle_id')
+            ->join('vehicle_makes', 'vehicle_makes.id', '=', 'vehicles.vehicle_make_id')
+            ->leftJoin('vehicle_models', 'vehicle_models.id', '=', 'vehicles.vehicle_model_id')
+            ->whereIn('product_fitments.product_id', $ids)
+            ->select('product_fitments.product_id', 'vehicle_makes.name as make', 'vehicle_models.name as model')
+            ->distinct()->orderBy('vehicle_makes.name')->orderBy('vehicle_models.name')
+            ->get()->groupBy('product_id')
+            ->each(function ($pairs, $id) use (&$labels) {
+                $pairs = $pairs->take(50)->values();
+                $first = trim($pairs[0]->make.' '.($pairs[0]->model ?? ''));
+                $more = $pairs->count() - 1;
+                $labels[$id] = $more > 0 ? "{$first} +{$more} more" : $first;
+            });
+
+        foreach ($list as $p) {
+            $p->hasVariantsCache = isset($withOptions[$p->id]);
+            $p->vehicleLabelCache ??= $labels[$p->id] ?? '';
+        }
+
+        return $products;
     }
 
     /** Keep products.quantity = sum of active variant stock, for products sold by option. */
@@ -334,9 +395,10 @@ class Product extends Model implements HasMedia
     /** What shoppers may see and buy: active listings, minus those of suspended, rejected or banned sellers. */
     public function scopeListed($query)
     {
+        $blocked = self::blockedSellerIds();
+
         return $query->where('products.status', 'active')
-            ->whereNotIn('products.seller_id', SellerProfile::whereIn('status', ['suspended', 'rejected'])->select('user_id'))
-            ->whereNotIn('products.seller_id', User::where('is_active', false)->select('id'))
+            ->when($blocked, fn ($q) => $q->whereNotIn('products.seller_id', $blocked))
             // A resold listing is only buyable while its supplier's product is, the supplier still
             // offers it, and the two stores are still connected.
             ->where(fn ($q) => $q->whereNull('products.source_product_id')->orWhereExists(fn ($s) => $s->selectRaw('1')
@@ -347,8 +409,45 @@ class Product extends Model implements HasMedia
                 ->where('src.status', 'active')->whereNull('src.deleted_at')->where('src.supply_excluded', false)
                 ->where('src_sp.supply_enabled', true)->whereNotIn('src_sp.status', ['suspended', 'rejected'])
                 ->where('sc.status', 'approved')
-                ->whereNotIn('src.seller_id', User::where('is_active', false)->select('id'))));
+                ->when($blocked, fn ($q) => $q->whereNotIn('src.seller_id', $blocked))));
     }
+
+    /**
+     * Sellers whose listings are hidden (suspended/rejected store, or switched-off account). A short
+     * list kept in the cache, so every product query doesn't re-read two extra tables. Cleared the
+     * moment a store's status or an account's on/off flag changes (see AppServiceProvider).
+     *
+     * @return int[]
+     */
+    public static function blockedSellerIds(): array
+    {
+        return \Illuminate\Support\Facades\Cache::remember(self::BLOCKED_SELLERS_KEY, 600, fn () => SellerProfile::whereIn('status', ['suspended', 'rejected'])->pluck('user_id')
+            ->merge(User::withTrashed()->where('is_active', false)->pluck('id'))
+            ->map(fn ($id) => (int) $id)->unique()->sort()->values()->all());
+    }
+
+    public static function forgetBlockedSellers(): void
+    {
+        \Illuminate\Support\Facades\Cache::forget(self::BLOCKED_SELLERS_KEY);
+        self::bumpCatalogVersion();
+    }
+
+    /** Goes up whenever any listing changes; cached shop counts include it in their key. */
+    public static function catalogVersion(): int
+    {
+        return (int) \Illuminate\Support\Facades\Cache::rememberForever('catalog.version', fn () => 1);
+    }
+
+    public static function bumpCatalogVersion(): void
+    {
+        $store = \Illuminate\Support\Facades\Cache::store();
+        if ($store->get('catalog.version') === null) {
+            $store->forever('catalog.version', 1);
+        }
+        $store->increment('catalog.version');
+    }
+
+    public const BLOCKED_SELLERS_KEY = 'catalog.blocked_seller_ids';
 
     /** Only sellers' own listings (not resold copies): search and browse lists show each part once. */
     public function scopeOriginal($query)
@@ -579,6 +678,9 @@ class Product extends Model implements HasMedia
 
         return ($this->vehicleLabelCache ?? '') !== '' ? $this->vehicleLabelCache : null;
     }
+
+    /** @var bool|null set for a whole grid by primeForCards() */
+    public ?bool $hasVariantsCache = null;
 
     /** @var string|null per-instance cache for vehicleLabel() */
     public ?string $vehicleLabelCache = null;

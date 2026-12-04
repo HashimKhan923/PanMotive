@@ -49,7 +49,7 @@ class ProductController extends Controller
             }
         }
 
-        $recent = $recentlyViewed->products(excludeId: $product->id, limit: 6);
+        $recent = \App\Models\Product::primeForCards($recentlyViewed->products(excludeId: $product->id, limit: 6));
         $recentlyViewed->push($product->id);
 
         return view('storefront.products.show', compact('product', 'recent', 'bundles'));

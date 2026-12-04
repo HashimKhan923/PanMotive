@@ -71,7 +71,7 @@
                                     <div class="pm-banner-uncut absolute inset-0">
                                         <div data-banner-depth class="absolute inset-[-6%]">
                                             <div data-banner-media class="h-full w-full">
-                                                <img src="{{ $image }}" alt="" loading="{{ $i === 0 ? 'eager' : 'lazy' }}" decoding="async"
+                                                <img src="{{ $image }}" alt="" loading="{{ $i === 0 ? 'eager' : 'lazy' }}" @if ($i === 0) fetchpriority="high" @endif decoding="async"
                                                      class="pm-banner-kenburns h-full w-full object-cover">
                                             </div>
                                         </div>

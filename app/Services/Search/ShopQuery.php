@@ -167,9 +167,9 @@ class ShopQuery
     public function categoryTree(): Collection
     {
         $selected = $this->selectedCategory();
-        $counts = $this->filtered('category')->reorder()
+        $counts = $this->cachedCounts('category', fn () => $this->filtered('category')->reorder()
             ->selectRaw('products.category_id, COUNT(*) AS aggregate')
-            ->groupBy('products.category_id')->pluck('aggregate', 'category_id');
+            ->groupBy('products.category_id')->pluck('aggregate', 'category_id'));
 
         $all = Category::where('is_active', true)->orderBy('sort_order')->orderBy('name')->get(['id', 'parent_id', 'name', 'slug']);
         $openRoot = $selected?->parent_id ?: $selected?->id;
@@ -190,16 +190,30 @@ class ShopQuery
     /** @return Collection<string, int> listings per condition under the other filters */
     public function conditionCounts(): Collection
     {
-        return $this->filtered('condition')->reorder()
+        return $this->cachedCounts('condition', fn () => $this->filtered('condition')->reorder()
             ->select('products.condition')->selectRaw('COUNT(*) AS aggregate')
-            ->groupBy('products.condition')->pluck('aggregate', 'condition');
+            ->groupBy('products.condition')->pluck('aggregate', 'condition'));
     }
 
     /** @return Collection<int, int> listings per brand id under the other filters */
     public function brandCounts(): Collection
     {
-        return $this->filtered('brand')->reorder()->whereNotNull('products.brand_id')
+        return $this->cachedCounts('brand', fn () => $this->filtered('brand')->reorder()->whereNotNull('products.brand_id')
             ->selectRaw('products.brand_id, COUNT(*) AS aggregate')
-            ->groupBy('products.brand_id')->pluck('aggregate', 'brand_id');
+            ->groupBy('products.brand_id')->pluck('aggregate', 'brand_id'));
+    }
+
+    /**
+     * Filter counts are the same for everyone with the same filters, so they're kept for a few minutes.
+     * The key carries the catalogue version, which goes up on every listing change — counts never go stale.
+     */
+    private function cachedCounts(string $kind, \Closure $count): Collection
+    {
+        $key = 'shop.counts.'.$kind.'.'.Product::catalogVersion().'.'.md5(json_encode([
+            $this->searchTerm ?? $this->q, $this->category, $this->brand, $this->condition,
+            $this->make, $this->model, $this->vehicleId,
+        ]));
+
+        return collect(\Illuminate\Support\Facades\Cache::remember($key, 300, fn () => $count()->all()));
     }
 }

@@ -115,7 +115,7 @@ class ProductBrowse extends Component
     public function results(): LengthAwarePaginator
     {
         $search = $this->shopQuery();
-        $results = $search->results(15);
+        $results = \App\Models\Product::primeForCards($search->results(15));
         $this->fallbackNotice = $search->fallbackNotice;
 
         return $results;

@@ -55,6 +55,8 @@ class SellerStoreController extends Controller
             ? \App\Models\StoreLoyaltyAccount::where('user_id', auth()->id())->where('seller_id', $sellerId)->first()
             : null;
 
+        Product::primeForCards(collect($products->items())->merge($featured));
+
         return view('storefront.seller-store', compact(
             'sellerProfile', 'products', 'stats', 'featured', 'offers', 'affiliateProgram', 'loyaltyAccount'
         ));

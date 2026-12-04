@@ -18,6 +18,8 @@ class DealsController extends Controller
         $dealOfDay = Product::onDeal()->listed()->original()
             ->orderByRaw('(price - sale_price) / price DESC')->first();
 
+        Product::primeForCards($deals);
+
         return view('storefront.deals.index', compact('deals', 'dealOfDay'));
     }
 }

@@ -42,8 +42,8 @@ export default {
                 '4.5': '1.125rem', // used for icon sizing (w-4.5 / h-4.5)
             },
             fontFamily: {
-                sans: ['Inter', 'Arial', ...defaultTheme.fontFamily.sans],
-                display: ['Inter', 'Arial', ...defaultTheme.fontFamily.sans],
+                sans: ['Inter Variable', 'Inter', 'Arial', ...defaultTheme.fontFamily.sans],
+                display: ['Inter Variable', 'Inter', 'Arial', ...defaultTheme.fontFamily.sans],
             },
             colors: {
                 bg: withVar('--c-bg'),

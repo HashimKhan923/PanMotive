@@ -28,6 +28,10 @@
             ->whereIn('seller_id', auth()->user()->followedSellers()->pluck('users.id'))
             ->with('brand')->latest()->take(4)->get()
         : collect();
+
+    // One batch for every card on the page (photos, options, "Fits …") instead of 3–4 queries per card.
+    \App\Models\Product::primeForCards(collect([$featured, $deals, $forVehicle, $recent, $fromFollowed])
+        ->flatten(1)->filter());
 @endphp
 
 {{-- ================= HERO ================= --}}
@@ -75,7 +79,7 @@
                         <div class="pm-glare"></div>
                         @if ($p->hasMedia('images'))
                             <img src="{{ $p->getFirstMediaUrl('images', 'thumb') ?: $p->getFirstMediaUrl('images') }}"
-                                 alt="{{ $p->title }}" class="aspect-square w-full object-cover transition group-hover:scale-105">
+                                 alt="{{ $p->title }}" width="300" height="300" loading="lazy" decoding="async" class="aspect-square w-full object-cover transition group-hover:scale-105">
                         @else
                             <div class="grid aspect-square w-full place-items-center bg-surface-2">
                                 <x-ui.icon name="image" class="w-8 h-8 text-muted" />

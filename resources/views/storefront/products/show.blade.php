@@ -386,7 +386,7 @@
                 <div class="mt-4 space-y-3">
                     @forelse ($companions['items'] as $r)
                         <a href="{{ route('products.show', $r->slug) }}" class="flex gap-3 rounded-xl border border-line bg-surface p-3 hover:shadow-card">
-                            <img src="{{ $r->getFirstMediaUrl('images', 'thumb') ?: $r->getFirstMediaUrl('images') }}" alt="" class="h-14 w-14 shrink-0 rounded-lg object-cover">
+                            <img src="{{ $r->getFirstMediaUrl('images', 'thumb') ?: $r->getFirstMediaUrl('images') }}" alt="" width="56" height="56" loading="lazy" decoding="async" class="h-14 w-14 shrink-0 rounded-lg object-cover">
                             <div class="min-w-0">
                                 <p class="line-clamp-2 text-xs font-medium">{{ $r->title }}</p>
                                 <p class="mt-0.5 text-xs font-bold text-accent">${{ number_format($r->effectivePrice(), 2) }}</p>
@@ -399,7 +399,7 @@
             </aside>
         </div>
 
-        @php($alsoViewed = app(\App\Services\Recommendations\RecommendationService::class)->alsoViewed($product->id))
+        @php($alsoViewed = \App\Models\Product::primeForCards(app(\App\Services\Recommendations\RecommendationService::class)->alsoViewed($product->id)))
         @if ($alsoViewed->isNotEmpty())
             <section class="mt-16" data-reveal>
                 <h2 class="text-lg font-bold">Customers also viewed</h2>
@@ -426,7 +426,7 @@
         <div data-sticky-buy aria-hidden="true" x-data
              class="pm-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 backdrop-blur-xl">
             <div class="container-x flex items-center gap-3 py-2.5">
-                <img src="{{ $mainUrl }}" alt="" class="h-10 w-10 shrink-0 rounded-lg object-cover">
+                <img src="{{ $mainUrl }}" alt="" width="40" height="40" loading="lazy" decoding="async" class="h-10 w-10 shrink-0 rounded-lg object-cover">
                 <p class="hidden min-w-0 flex-1 truncate text-sm font-semibold sm:block">{{ $product->title }}</p>
                 <span class="ml-auto text-lg font-bold sm:ml-0">${{ number_format($pv->isNotEmpty() ? $pv->min(fn ($v) => $v->effectivePrice()) : $product->effectivePrice(), 2) }}</span>
                 <button type="button" tabindex="-1" class="btn-accent btn-sm"

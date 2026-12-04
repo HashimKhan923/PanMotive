@@ -22,6 +22,12 @@ class AppServiceProvider extends ServiceProvider
         \Illuminate\Validation\Rules\Password::defaults(fn () => app()->isProduction()
             ? \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers()->uncompromised()
             : \Illuminate\Validation\Rules\Password::min(8)->letters()->numbers());
+        // The cached "hidden sellers" list (Product::listed) must change the moment a store is suspended/restored
+        // or an account is switched off/on.
+        \App\Models\SellerProfile::saved(fn ($sp) => ($sp->wasRecentlyCreated || $sp->wasChanged('status')) && \App\Models\Product::forgetBlockedSellers());
+        \App\Models\SellerProfile::deleted(fn () => \App\Models\Product::forgetBlockedSellers());
+        \App\Models\User::saved(fn ($u) => ($u->wasRecentlyCreated || $u->wasChanged('is_active')) && \App\Models\Product::forgetBlockedSellers());
+        \App\Models\User::deleted(fn () => \App\Models\Product::forgetBlockedSellers());
         \App\Support\PlatformSettings::apply();
         // Queue workers run for days: without this they'd never see a setting changed after they started.
         \Illuminate\Support\Facades\Queue::before(fn () => \App\Support\PlatformSettings::apply());

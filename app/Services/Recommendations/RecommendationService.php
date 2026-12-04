@@ -56,6 +56,7 @@ class RecommendationService
             ->when($vehicleIds, fn ($q) => $q->where(fn ($w) => $w
                 ->whereHas('fitments', fn ($f) => $f->whereIn('vehicles.id', $vehicleIds))
                 ->orWhereDoesntHave('fitments')))
+            ->with('media')
             ->get()
             ->sortBy(fn ($p) => array_search($p->id, $ids))
             ->take($limit)
@@ -90,6 +91,7 @@ class RecommendationService
             ->orderByDesc('shared_fit')
             ->orderByDesc('id')
             ->take($limit)
+            ->with('media')
             ->get();
 
         $label = $product->vehicleLabel();

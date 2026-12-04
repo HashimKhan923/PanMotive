@@ -8,8 +8,6 @@
     <meta property="og:title" content="{{ $sp->business_name }}">
     <meta property="og:description" content="{{ $bio['headline'] }}">
     @if ($featured->first()?->getFirstMediaUrl('images'))<meta property="og:image" content="{{ $featured->first()->getFirstMediaUrl('images') }}">@endif
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700&display=swap" rel="stylesheet" />
     @vite(['resources/css/app.css'])
 </head>
 <body class="min-h-screen bg-[#F5F6F8] text-[#15191E] antialiased">
