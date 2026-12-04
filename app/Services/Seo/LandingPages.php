@@ -221,11 +221,11 @@ class LandingPages
         }
         foreach ($m['modelCat'] as $k => $n) {
             [$a, $b, $c] = explode('/', $k);
-            $add('model_category', [$mk($a)['slug'] ?? null, $md($b)['slug'] ?? null, $cat($c)['slug'] ?? null], ($mk($a)['name'] ?? '').' '.($md($b)['name'] ?? '').' '.Landing::lowerName($cat($c)['name'] ?? ''), $n);
+            $add('model_category', [$mk($a)['slug'] ?? null, $md($b)['slug'] ?? null, $cat($c)['slug'] ?? null], ($mk($a)['name'] ?? '').' '.($md($b)['name'] ?? '').' '.Landing::lowerName(Landing::partName($cat($c)['name'] ?? '')), $n);
         }
         foreach ($m['yearCat'] as $k => $n) {
             [$a, $b, $y, $c] = explode('/', $k);
-            $add('year_category', [$mk($a)['slug'] ?? null, $md($b)['slug'] ?? null, $y, $cat($c)['slug'] ?? null], "$y ".($mk($a)['name'] ?? '').' '.($md($b)['name'] ?? '').' '.Landing::lowerName($cat($c)['name'] ?? ''), $n);
+            $add('year_category', [$mk($a)['slug'] ?? null, $md($b)['slug'] ?? null, $y, $cat($c)['slug'] ?? null], "$y ".($mk($a)['name'] ?? '').' '.($md($b)['name'] ?? '').' '.Landing::lowerName(Landing::partName($cat($c)['name'] ?? '')), $n);
         }
         foreach ($m['category'] as $c => $n) {
             $add('category', [$cat($c)['slug'] ?? null], $cat($c)['name'] ?? '', $n);
@@ -305,7 +305,7 @@ class LandingPages
             case 'year_category':
                 $groups[] = ['title' => 'Other parts for the '.$l->vehicle(), 'links' => collect($catLinks($m['yearCat'], "$mk/$md/{$l->year}/", [$l->make->slug, $l->model->slug, $l->year]))
                     ->reject(fn ($x) => $x['label'] === $l->category->name)->values()->all()];
-                $groups[] = ['title' => Landing::lowerName($l->category->name).' for other years', 'links' => $this->otherYears($l, $l->category->id)];
+                $groups[] = ['title' => ucfirst(Landing::lowerName(Landing::partName($l->category->name))).' for other years', 'links' => $this->otherYears($l, $l->category->id)];
                 break;
 
             case 'category':
@@ -315,7 +315,7 @@ class LandingPages
                         $subs[] = ['label' => $c['name'], 'url' => $site.'/parts/'.$c['slug'], 'count' => $n];
                     }
                 }
-                $groups[] = ['title' => 'Types of '.Landing::lowerName($l->category->name), 'links' => collect($subs)->sortByDesc('count')->values()->all()];
+                $groups[] = ['title' => 'Types of '.Landing::lowerName(Landing::partName($l->category->name)), 'links' => collect($subs)->sortByDesc('count')->values()->all()];
                 $vehicles = [];
                 foreach ($m['modelCat'] as $k => $n) {
                     [$a, $b, $c] = explode('/', $k);
@@ -404,7 +404,7 @@ class LandingPages
         $n = $s['count'];
         $listings = number_format($n).' '.Str::plural('part', $n);
         $from = $s['min'] !== null ? ', from $'.number_format($s['min'], 2) : '';
-        $cat = $l->category?->name;
+        $cat = $l->category ? Landing::partName($l->category->name) : null;
         $catLower = $cat ? Landing::lowerName($cat) : null;
 
         $heading = match ($l->type) {
@@ -419,9 +419,8 @@ class LandingPages
         };
 
         $promise = match (true) {
-            $l->isVehicle() => 'Every part here is marked by its seller to fit the '.$l->vehicle().'.',
-            $l->type === 'category' => 'Pick your vehicle to see only the ones that fit.',
-            default => 'Check the fitment on each listing before you buy.',
+            $l->isVehicle() => 'All marked to fit the '.$l->vehicle().', with the Panmotive Fit Guarantee.',
+            default => 'Check what fits your vehicle, with the Panmotive Fit Guarantee.',
         };
         $what = match ($l->type) {
             'make', 'model', 'year' => "{$listings} for the {$l->vehicle()}",
@@ -429,7 +428,7 @@ class LandingPages
             'category' => number_format($n)." {$catLower}",
             'brand' => number_format($n)." {$l->brand->name} ".Str::plural('part', $n),
         };
-        $description = Str::limit("Shop {$what} from independent US sellers{$from}. {$promise} Fit Guarantee on every order.", 158, '…');
+        $description = Str::limit("Shop {$what} from US sellers{$from}. {$promise}", 160, '…');
 
         $intro = [];
         $intro[] = match ($l->type) {

@@ -67,11 +67,11 @@ final class Landing
     /** "2018 Honda Civic headlights", "Honda parts", "Yofer parts" */
     public function keyword(): string
     {
-        $part = $this->category ? self::lowerName($this->category->name) : 'parts';
+        $part = $this->category ? self::lowerName(self::partName($this->category->name)) : 'parts';
 
         return match ($this->type) {
             'brand' => $this->brand->name.' parts',
-            'category' => $this->category->name,
+            'category' => self::partName($this->category->name),
             default => $this->vehicle().' '.$part,
         };
     }
@@ -86,6 +86,12 @@ final class Landing
             'category' => $this->category->parent ? new self('category', category: $this->category->parent) : null,
             default => null,
         };
+    }
+
+    /** A category name that reads as things you buy: "Headlights" stays, "Body & Exterior" → "Body & Exterior Parts". */
+    public static function partName(string $name): string
+    {
+        return preg_match('/s$/i', trim($name)) ? $name : trim($name).' Parts';
     }
 
     /** "Headlights" stays readable in a sentence: "headlights", but "LED Lights" keeps its capitals. */
