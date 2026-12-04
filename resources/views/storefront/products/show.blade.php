@@ -7,15 +7,25 @@
         // Search engines: one canonical page per part (a Supply Network copy points at the supplier's
         // own listing), the product facts Google shows (price, stock, rating, shipping, returns,
         // vehicles it fits), breadcrumbs and the share picture. See App\Support\Seo.
+        // The same part from several sellers (same brand + part number) is one product to Google:
+        // copies point at the group's main listing. See App\Services\Seo\DuplicateGroups.
+        $dupes = app(\App\Services\Seo\DuplicateGroups::class);
+        $mainId = $product->source_product_id ? null : $dupes->mainFor($product);
+        $canonicalSlug = match (true) {
+            $product->source_product_id && $product->source !== null => $product->source->slug,
+            $mainId !== null && $mainId !== $product->id => \App\Models\Product::whereKey($mainId)->value('slug') ?? $product->slug,
+            default => $product->slug,
+        };
+        $otherSellers = $product->source_product_id ? collect() : $dupes->othersFor($product);
         \App\Support\Seo\Seo::page()
-            ->canonical(route('products.show', ($product->source_product_id && $product->source) ? $product->source->slug : $product->slug))
+            ->canonical(route('products.show', $canonicalSlug))
             ->type('product')
             ->image($product->shippedProduct()->getFirstMediaUrl('images', 'webp') ?: null)
             ->breadcrumbs(array_values(array_filter([
                 ['Home', route('home')],
                 ['Shop', route('products.index')],
-                $product->category?->parent ? [$product->category->parent->name, route('products.index', ['category' => $product->category->parent->slug])] : null,
-                $product->category ? [$product->category->name, route('products.index', ['category' => $product->category->slug])] : null,
+                $product->category?->parent ? [$product->category->parent->name, \App\Support\Seo\Seo::siteUrl().'/parts/'.$product->category->parent->slug] : null,
+                $product->category ? [$product->category->name, \App\Support\Seo\Seo::siteUrl().'/parts/'.$product->category->slug] : null,
                 [$product->title, route('products.show', $product->slug)],
             ])))
             ->schema(\App\Support\Seo\ProductSchema::for($product));
@@ -172,6 +182,35 @@
                 </p>
                 @if ($shipPolicy?->excluded_states)
                     <p class="mt-1 text-xs text-muted">Doesn't ship to: {{ implode(', ', $shipPolicy->excluded_states) }}</p>
+                @endif
+
+                {{-- The same part (same brand + part number) from other sellers: compare in one place. --}}
+                @if ($otherSellers->isNotEmpty())
+                    <div class="mt-4 rounded-xl border border-line p-4" x-data="{ all: false }">
+                        <p class="text-sm font-semibold">Also sold by {{ $otherSellers->count() }} other {{ Str::plural('seller', $otherSellers->count()) }}</p>
+                        <ul class="mt-2 divide-y divide-line text-sm">
+                            @foreach ($otherSellers as $o)
+                                @php($oProfile = $o->seller?->sellerProfile)
+                                @php($oPolicy = app(\App\Services\Shipping\ShippingEstimateService::class)->policyForProduct($o))
+                                @php($oDays = $o->effectiveHandlingDays())
+                                <li class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2" @if ($loop->index >= 3) x-show="all" x-cloak @endif>
+                                    <span class="min-w-0">
+                                        <span class="font-medium">{{ $oProfile?->business_name ?? 'Another seller' }}</span>
+                                        @if ($oProfile?->rating_count)<span class="text-xs text-muted"> · ★ {{ number_format((float) $oProfile->rating, 1) }}</span>@endif
+                                        <span class="block text-xs text-muted">
+                                            {{ \App\Models\Product::CONDITIONS[$o->condition] ?? 'New' }}
+                                            · {{ $o->quantity > 0 ? 'In stock' : 'Out of stock' }}
+                                            · {{ $oPolicy?->method() === 'free' ? 'Free shipping' : 'Ships '.($oDays <= 0 ? 'same day' : 'in '.$oDays.' '.Str::plural('day', $oDays)) }}
+                                        </span>
+                                    </span>
+                                    <a href="{{ route('products.show', $o->slug) }}" class="shrink-0 font-semibold tabular-nums hover:text-accent">${{ number_format($o->effectivePrice(), 2) }} <span class="text-xs font-normal text-accent">View</span></a>
+                                </li>
+                            @endforeach
+                        </ul>
+                        @if ($otherSellers->count() > 3)
+                            <button type="button" x-show="!all" @click="all = true" class="mt-1 text-xs font-semibold text-accent hover:underline">Show all {{ $otherSellers->count() }}</button>
+                        @endif
+                    </div>
                 @endif
 
                 @if ($sp?->isOnVacation())

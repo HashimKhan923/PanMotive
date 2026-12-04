@@ -25,6 +25,7 @@ class SeoDaily extends Command
 
         $this->info('To-Do: '.$todo->current()->count().' jobs this week.');
         $this->info('Old site searches removed: '.SearchLog::where('created_at', '<', now()->subDays(180))->delete());
+        $this->info('Old "not found" addresses removed: '.\App\Models\NotFoundLog::where('last_seen_at', '<', now()->subDays(120))->delete());
 
         return self::SUCCESS;
     }

@@ -49,6 +49,10 @@ return Application::configure(basePath: dirname(__DIR__))
             'email/stop/*',
         ]);
 
+        // Old shop addresses → new ones (Admin → SEO → Redirects), and "page not found" counting.
+        // Global, so it also sees addresses that match no route.
+        $middleware->append(\App\Http\Middleware\ApplyRedirects::class);
+
         $middleware->web(append: [EnforcePlatformAccess::class]);
         // Baseline browser protections on every page (the strict CSP below replaces its CSP when on).
         $middleware->web(append: [\App\Http\Middleware\SecurityHeaders::class]);

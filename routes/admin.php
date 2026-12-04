@@ -240,6 +240,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/seo/reports/{month}', [\App\Http\Controllers\Admin\SeoLearnController::class, 'report'])->where('month', '\d{4}-\d{2}')->name('admin.seo.reports.show');
         Route::post('/seo/reports', [\App\Http\Controllers\Admin\SeoLearnController::class, 'buildReport'])->middleware('throttle:5,1')->name('admin.seo.reports.build');
         Route::post('/seo/reports/email', [\App\Http\Controllers\Admin\SeoLearnController::class, 'reportEmail'])->middleware('throttle:10,1')->name('admin.seo.reports.email');
+        Route::get('/seo/redirects', [\App\Http\Controllers\Admin\SeoRedirectsController::class, 'index'])->name('admin.seo.redirects');
+        Route::post('/seo/redirects', [\App\Http\Controllers\Admin\SeoRedirectsController::class, 'store'])->middleware('throttle:60,1')->name('admin.seo.redirects.store');
+        Route::delete('/seo/redirects/{redirect}', [\App\Http\Controllers\Admin\SeoRedirectsController::class, 'destroy'])->name('admin.seo.redirects.destroy');
+        Route::post('/seo/not-found/{log}/ignore', [\App\Http\Controllers\Admin\SeoRedirectsController::class, 'ignore'])->name('admin.seo.redirects.ignore');
         Route::get('/seo/pages', [\App\Http\Controllers\Admin\SeoPagesController::class, 'index'])->name('admin.seo.pages');
         Route::get('/seo/pages/edit', [\App\Http\Controllers\Admin\SeoPagesController::class, 'edit'])->name('admin.seo.pages.edit');
         Route::post('/seo/pages', [\App\Http\Controllers\Admin\SeoPagesController::class, 'update'])->middleware('throttle:60,1')->name('admin.seo.pages.update');

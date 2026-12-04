@@ -119,12 +119,14 @@ class SitemapController extends Controller
     /** Listings that pass the quality gate (App\Support\Seo\ListingSeo) — the rest wait until the seller completes them. */
     private function productUrls(int $page): Collection
     {
+        $copies = app(\App\Services\Seo\DuplicateGroups::class)->copies();   // same part from another seller → only the main listing
+
         return $this->products()->reorder()->orderBy('id')
             ->with(['media', 'category.parent'])
             ->withCount(['fitments', 'media as photos_count' => fn ($q) => $q->where('collection_name', 'images')])
             ->skip(($page - 1) * self::PER_FILE)->take(self::PER_FILE)
             ->get(['id', 'slug', 'title', 'description', 'category_id', 'universal_fit', 'updated_at', 'source_product_id'])
-            ->filter(fn (Product $p) => \App\Support\Seo\ListingSeo::isReady($p))
+            ->filter(fn (Product $p) => ! isset($copies[$p->id]) && \App\Support\Seo\ListingSeo::isReady($p))
             ->map(fn (Product $p) => [
                 'loc' => route('products.show', $p->slug),
                 'lastmod' => $p->updated_at?->toAtomString(),

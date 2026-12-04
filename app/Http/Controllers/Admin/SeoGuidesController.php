@@ -78,6 +78,9 @@ class SeoGuidesController extends Controller
         if ($guide->cover_path) {
             Storage::disk('public')->delete($guide->cover_path);
         }
+        if ($guide->published_at) {
+            \App\Models\Redirect::point('/guides/'.$guide->slug, '/guides', 301, 'guide', auth()->id());   // a deleted live guide → the guides list
+        }
         $guide->delete();
         $this->forgetSitemap();
         $this->audit('Deleted guide: '.$guide->title);
@@ -176,6 +179,9 @@ class SeoGuidesController extends Controller
             $guide->published_at = now();
         }
 
+        // A live guide whose address changes keeps its Google ranking: the old address forwards.
+        $oldSlug = $guide->exists && $guide->getOriginal('published_at') ? $guide->getOriginal('slug') : null;
+
         $old = $guide->cover_path;
         if ($request->hasFile('cover')) {
             $guide->cover_path = $request->file('cover')->store('guides', 'public');
@@ -185,6 +191,9 @@ class SeoGuidesController extends Controller
         $guide->save();
         if ($old && $old !== $guide->cover_path) {
             Storage::disk('public')->delete($old);
+        }
+        if ($oldSlug && $oldSlug !== $guide->slug) {
+            \App\Models\Redirect::point('/guides/'.$oldSlug, '/guides/'.$guide->slug, 301, 'guide', $request->user()->id);
         }
         $this->forgetSitemap();
     }
