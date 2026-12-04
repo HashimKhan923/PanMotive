@@ -23,6 +23,11 @@ return [
     // pattern, tires by size; towels, tools and stickers fit everything).
     'fitment_optional_roots' => ['wheels-tires', 'car-care', 'tools-equipment', 'fluids-chemicals', 'accessories'],
 
+    // Vehicle, category and brand pages (/parts/honda/civic/2018/headlights, /brands/yofer).
+    // A page exists while it has at least one live listing; it is offered to Google (sitemap,
+    // "index") only from this many listings, so Google never sees thin, near-empty pages.
+    'landing_min_index' => 2,
+
     // Google Search Console: the property the dashboard reads ("sc-domain:panmotive.com" or
     // "https://panmotive.com/"). The robot's key file is stored encrypted, never in config.
     'gsc_property' => '',

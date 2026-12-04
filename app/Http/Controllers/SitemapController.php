@@ -23,6 +23,10 @@ class SitemapController extends Controller
     {
         $xml = Cache::remember('sitemap.index.v'.Product::catalogVersion(), now()->addHours(6), function () {
             $parts = collect(['pages', 'categories', 'brands', 'sellers'])->map(fn ($t) => route('sitemap.part', [$t, 1]));
+            $vehiclePages = max(1, (int) ceil($this->vehicleLandings()->count() / self::PER_FILE));
+            foreach (range(1, $vehiclePages) as $n) {
+                $parts->push(route('sitemap.part', ['vehicles', $n]));
+            }
             $pages = max(1, (int) ceil($this->products()->count() / self::PER_FILE));
             foreach (range(1, $pages) as $n) {
                 $parts->push(route('sitemap.part', ['products', $n]));
@@ -36,7 +40,7 @@ class SitemapController extends Controller
 
     public function show(string $type, int $page)
     {
-        abort_if($page < 1 || ($type !== 'products' && $page !== 1), 404);
+        abort_if($page < 1 || (! in_array($type, ['products', 'vehicles'], true) && $page !== 1), 404);
 
         $xml = Cache::remember("sitemap.{$type}.{$page}.v".Product::catalogVersion(), now()->addHours(6), function () use ($type, $page) {
             $urls = match ($type) {
@@ -44,13 +48,14 @@ class SitemapController extends Controller
                 'categories' => $this->categoryUrls(),
                 'brands' => $this->brandUrls(),
                 'sellers' => $this->sellerUrls(),
+                'vehicles' => $this->vehicleLandings()->forPage($page, self::PER_FILE)->values(),
                 'products' => $this->productUrls($page),
             };
 
             return view('seo.sitemap-urls', ['urls' => $urls])->render();
         });
 
-        abort_if($type === 'products' && $page > 1 && ! str_contains($xml, '<loc>'), 404);
+        abort_if(in_array($type, ['products', 'vehicles'], true) && $page > 1 && ! str_contains($xml, '<loc>'), 404);
 
         return $this->xml($xml);
     }
@@ -71,27 +76,30 @@ class SitemapController extends Controller
             ->map(fn ($p) => ['loc' => route('pages.show', $p->slug), 'lastmod' => $p->updated_at?->toAtomString()]));
     }
 
-    /** Categories with at least one live listing (in it or in one of its subcategories). */
+    /** Category pages (/parts/headlights) with enough live listings for Google. */
     public function categoryUrls(): Collection
     {
-        $counts = $this->products()->reorder()->selectRaw('category_id, COUNT(*) AS c, MAX(updated_at) AS last')
-            ->groupBy('category_id')->get()->keyBy('category_id');
-        $cats = Category::where('is_active', true)->get(['id', 'parent_id', 'slug', 'updated_at']);
-
-        return $cats->filter(function ($c) use ($counts, $cats) {
-            return isset($counts[$c->id]) || $cats->where('parent_id', $c->id)->contains(fn ($child) => isset($counts[$child->id]));
-        })->map(fn ($c) => [
-            'loc' => route('products.index', ['category' => $c->slug]),
-            'lastmod' => optional($counts[$c->id]->last ?? $c->updated_at, fn ($d) => \Illuminate\Support\Carbon::parse($d)->toAtomString()),
-        ])->values();
+        return $this->landings()->where('type', 'category')->values();
     }
 
+    /** Brand pages (/brands/yofer) with enough live listings for Google. */
     public function brandUrls(): Collection
     {
-        $ids = $this->products()->reorder()->whereNotNull('brand_id')->distinct()->pluck('brand_id');
+        return $this->landings()->where('type', 'brand')->values();
+    }
 
-        return Brand::whereIn('id', $ids)->orderBy('name')->get(['slug'])
-            ->map(fn ($b) => ['loc' => route('products.index', ['brand' => $b->slug])]);
+    /** Make, model, year and "part for a vehicle" pages (/parts/honda/civic/2018/headlights). */
+    public function vehicleLandings(): Collection
+    {
+        return $this->landings()->whereNotIn('type', ['category', 'brand'])->values();
+    }
+
+    private function landings(): Collection
+    {
+        $site = \App\Support\Seo\Seo::siteUrl();
+
+        return app(\App\Services\Seo\LandingPages::class)->indexable()
+            ->map(fn ($p) => ['loc' => $site.$p['path'], 'type' => $p['type']]);
     }
 
     public function sellerUrls(): Collection

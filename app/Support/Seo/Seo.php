@@ -18,6 +18,7 @@ class Seo
     public const INDEXABLE_ROUTES = [
         'home', 'products.index', 'products.show', 'deals.index', 'sellers.show', 'pages.show',
         'plus.show', 'find-parts', 'fit-guarantee', 'privacy', 'terms', 'data-deletion',
+        'landing.parts', 'landing.brand',
     ];
 
     /** This request's SEO settings (one per request). */

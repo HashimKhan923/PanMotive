@@ -101,8 +101,10 @@ class SeoFoundationTest extends TestCase
     {
         $this->product();
 
+        $site = rtrim(config('app.url'), '/');
+        // A plain category list points Google at the category's own page.
         $this->get('/shop?category=seo-headlights')->assertOk()
-            ->assertSee('<link rel="canonical" href="'.route('products.index', ['category' => 'seo-headlights']).'">', false)
+            ->assertSee('<link rel="canonical" href="'.$site.'/parts/seo-headlights">', false)
             ->assertSee('content="index, follow', false)
             ->assertSee('SEO Headlights Parts for Your Vehicle', false);
 
@@ -111,7 +113,7 @@ class SeoFoundationTest extends TestCase
         }
         $this->get('/shop?category=seo-headlights&sort=price_asc')
             ->assertSee('<link rel="canonical" href="'.route('products.index', ['category' => 'seo-headlights']).'">', false);
-        $this->get('/shop?brand=brightco')->assertSee('content="index, follow', false)->assertSee('BrightCo Parts &amp; Accessories', false);
+        $this->get('/shop?brand=brightco')->assertSee('<link rel="canonical" href="'.$site.'/brands/brightco">', false)->assertSee('BrightCo Parts &amp; Accessories', false);
     }
 
     public function test_private_pages_and_the_portals_stay_out_of_google(): void
@@ -133,11 +135,12 @@ class SeoFoundationTest extends TestCase
     public function test_the_sitemap_lists_only_pages_worth_finding(): void
     {
         $p = $this->product(['slug' => 'live-lamp']);
+        $this->product(['slug' => 'live-lamp-2']);   // pages are offered to Google from 2 listings
         $this->product(['slug' => 'draft-lamp', 'status' => 'draft']);
         Category::create(['name' => 'Empty Cat', 'slug' => 'seo-empty-cat', 'is_active' => true]);
 
         $index = $this->get('/sitemap.xml')->assertOk()->getContent();
-        foreach (['pages', 'categories', 'brands', 'sellers', 'products'] as $t) {
+        foreach (['pages', 'categories', 'brands', 'sellers', 'vehicles', 'products'] as $t) {
             $this->assertStringContainsString("/sitemaps/{$t}-1.xml", $index);
         }
         $this->assertNotFalse(simplexml_load_string($index));
@@ -148,12 +151,12 @@ class SeoFoundationTest extends TestCase
         $this->assertNotFalse(simplexml_load_string($products));
 
         $cats = $this->get('/sitemaps/categories-1.xml')->assertOk()->getContent();
-        $this->assertStringContainsString('category=seo-headlights', $cats);
-        $this->assertStringContainsString('category=seo-lighting', $cats);   // parent of a category with listings
+        $this->assertStringContainsString('/parts/seo-headlights', $cats);
+        $this->assertStringContainsString('/parts/seo-lighting', $cats);   // parent of a category with listings
         $this->assertStringNotContainsString('seo-empty-cat', $cats);
 
         $this->get('/sitemaps/sellers-1.xml')->assertSee(route('sellers.show', 'lamp-shop'), false);
-        $this->get('/sitemaps/brands-1.xml')->assertSee('brand=brightco', false);
+        $this->get('/sitemaps/brands-1.xml')->assertSee('/brands/brightco', false);
         $this->get('/sitemaps/products-9.xml')->assertNotFound();
     }
 
@@ -162,7 +165,8 @@ class SeoFoundationTest extends TestCase
         $paused = $this->product(['status' => 'draft']);
         $gone = $this->product();
         $gone->delete();
-        $target = route('products.index', ['category' => 'seo-headlights']);
+        $this->product();   // the category still has a live listing, so it has its own page
+        $target = rtrim(config('app.url'), '/').'/parts/seo-headlights';
 
         $this->get(route('products.show', $paused->slug))->assertRedirect($target)->assertStatus(302);
         $this->get(route('products.show', $gone->slug))->assertRedirect($target)->assertStatus(301);

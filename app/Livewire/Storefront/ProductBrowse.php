@@ -218,15 +218,27 @@ class ProductBrowse extends Component
         $page = $results->currentPage();
         $indexable = ! $extra && ($this->category === '' || $selected !== null) && $results->total() > 0;
 
-        $seo->canonical(route('products.index', $base + ($indexable && $page > 1 ? ['page' => $page] : [])));
-        $indexable ? $seo->index() : $seo->noindex();
+        // A plain category or brand list has its own page (/parts/headlights, /brands/yofer); that page
+        // is the one Google should rank, so this filtered list points Google there.
+        $site = \App\Support\Seo\Seo::siteUrl();
+        $landing = match (true) {
+            $base === [] => null,
+            isset($base['category']) => $site.'/parts/'.$base['category'],
+            default => $site.'/brands/'.$base['brand'],
+        };
+        if ($landing && $indexable) {
+            $seo->canonical($landing)->index();
+        } else {
+            $seo->canonical(route('products.index', $base + ($indexable && $page > 1 ? ['page' => $page] : [])));
+            $indexable ? $seo->index() : $seo->noindex();
+        }
 
         $crumbs = [['Home', route('home')], ['Shop', route('products.index')]];
         if ($selected?->parent) {
-            $crumbs[] = [$selected->parent->name, route('products.index', ['category' => $selected->parent->slug])];
+            $crumbs[] = [$selected->parent->name, $site.'/parts/'.$selected->parent->slug];
         }
         if ($selected) {
-            $crumbs[] = [$selected->name, route('products.index', ['category' => $selected->slug])];
+            $crumbs[] = [$selected->name, $site.'/parts/'.$selected->slug];
         }
         $seo->breadcrumbs($crumbs);
 

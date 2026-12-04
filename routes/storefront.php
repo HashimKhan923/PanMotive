@@ -32,6 +32,11 @@ Route::get('/shop', ProductBrowse::class)->name('products.index');
 Route::get('/search/suggest', \App\Http\Controllers\Storefront\SearchSuggestController::class)->middleware('throttle:120,1')->name('search.suggest');
 Route::get('/deals', [DealsController::class, 'index'])->name('deals.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
+// Vehicle, category and brand pages built from live listings (App\Services\Seo\LandingPages).
+Route::get('/parts/{a}/{b?}/{c?}/{d?}', [\App\Http\Controllers\Storefront\LandingController::class, 'parts'])
+    ->where(['a' => '[a-z0-9-]+', 'b' => '[a-z0-9-]+', 'c' => '[a-z0-9-]+', 'd' => '[a-z0-9-]+'])->name('landing.parts');
+Route::get('/brands/{brand}', [\App\Http\Controllers\Storefront\LandingController::class, 'brand'])
+    ->where('brand', '[a-z0-9-]+')->name('landing.brand');
 
 // Offsite Ads catalog feed (Google Merchant RSS — also read by Meta, Pinterest, Microsoft).
 Route::get('/feeds/offsite/{channel}.xml', [\App\Http\Controllers\Storefront\OffsiteFeedController::class, 'show'])
@@ -60,7 +65,7 @@ Route::get('/p/{page}', function (\App\Models\Page $page) {
 Route::get('/robots.txt', \App\Http\Controllers\Seo\RobotsController::class)->name('robots');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/sitemaps/{type}-{page}.xml', [SitemapController::class, 'show'])
-    ->where(['type' => 'pages|categories|brands|sellers|products', 'page' => '[0-9]+'])->name('sitemap.part');
+    ->where(['type' => 'pages|categories|brands|sellers|vehicles|products', 'page' => '[0-9]+'])->name('sitemap.part');
 
 Route::get('/membership', [\App\Http\Controllers\Storefront\MembershipController::class, 'show'])->name('plus.show');
 Route::permanentRedirect('/plus', '/membership');

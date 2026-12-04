@@ -69,9 +69,28 @@ class ProductController extends Controller
         $old = Product::withTrashed()->where('slug', $slug)->with('category')->first();
         abort_unless($old, 404);
 
-        $target = $old->category?->is_active
-            ? route('products.index', ['category' => $old->category->slug])
-            : route('products.index');
+        // The closest page that still has listings: this part for the same vehicle, the vehicle,
+        // then the category — and only then the whole shop.
+        $pages = app(\App\Services\Seo\LandingPages::class);
+        $cat = $old->category?->is_active ? $old->category : null;
+        $candidates = [];
+        if ($v = $old->fitments()->with('make', 'model')->first()) {
+            if ($v->make && $v->model) {
+                if ($cat) {
+                    $candidates[] = new \App\Support\Seo\Landing('year_category', $v->make, $v->model, $v->year, $cat);
+                }
+                $candidates[] = new \App\Support\Seo\Landing('year', $v->make, $v->model, $v->year);
+                $candidates[] = new \App\Support\Seo\Landing('model', $v->make, $v->model);
+            }
+        }
+        if ($cat) {
+            $candidates[] = new \App\Support\Seo\Landing('category', category: $cat);
+            if ($cat->parent) {
+                $candidates[] = new \App\Support\Seo\Landing('category', category: $cat->parent);
+            }
+        }
+        $landing = collect($candidates)->first(fn ($l) => $pages->count($l) > 0);
+        $target = $landing?->url() ?? ($cat ? route('products.index', ['category' => $cat->slug]) : route('products.index'));
 
         return redirect()->to($target, $old->trashed() ? 301 : 302);
     }

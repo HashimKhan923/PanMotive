@@ -352,11 +352,14 @@
                                     <tr><th class="px-4 py-2">Year</th><th class="px-4 py-2">Make</th><th class="px-4 py-2">Model</th><th class="px-4 py-2">Engine</th><th class="px-4 py-2">Position</th></tr>
                                 </thead>
                                 <tbody class="divide-y divide-line">
+                                    @php($landingMap = app(\App\Services\Seo\LandingPages::class)->map())
                                     @foreach ($product->fitments as $v)
+                                        {{-- Each fitting vehicle links to its own page of parts once that page has enough listings. --}}
+                                        @php($vehiclePage = ($v->make && $v->model && ($landingMap['year']["{$v->vehicle_make_id}/{$v->vehicle_model_id}/{$v->year}"] ?? 0) >= app(\App\Services\Seo\LandingPages::class)->minIndex()) ? \App\Support\Seo\Seo::siteUrl().'/parts/'.$v->make->slug.'/'.$v->model->slug.'/'.$v->year : null)
                                         <tr class="bg-surface">
-                                            <td class="px-4 py-2">{{ $v->year }}</td>
+                                            <td class="px-4 py-2">@if ($vehiclePage)<a href="{{ $vehiclePage }}" class="font-medium hover:text-accent" title="All parts for the {{ $v->year }} {{ $v->make->name }} {{ $v->model->name }}">{{ $v->year }}</a>@else{{ $v->year }}@endif</td>
                                             <td class="px-4 py-2">{{ $v->make?->name }}</td>
-                                            <td class="px-4 py-2">{{ $v->model?->name }}</td>
+                                            <td class="px-4 py-2">@if ($vehiclePage)<a href="{{ $vehiclePage }}" class="hover:text-accent">{{ $v->model?->name }}</a>@else{{ $v->model?->name }}@endif</td>
                                             <td class="px-4 py-2">{{ $v->engine?->name ?? '—' }}</td>
                                             <td class="px-4 py-2">{{ $v->pivot->position ?? '—' }}</td>
                                         </tr>

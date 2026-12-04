@@ -218,6 +218,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
             Route::post('/seo/health', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'runHealth'])->name('admin.seo.health.run');
         });
         Route::get('/seo/health', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'health'])->name('admin.seo.health');
+        Route::get('/seo/pages', [\App\Http\Controllers\Admin\SeoPagesController::class, 'index'])->name('admin.seo.pages');
+        Route::get('/seo/pages/edit', [\App\Http\Controllers\Admin\SeoPagesController::class, 'edit'])->name('admin.seo.pages.edit');
+        Route::post('/seo/pages', [\App\Http\Controllers\Admin\SeoPagesController::class, 'update'])->middleware('throttle:60,1')->name('admin.seo.pages.update');
+        Route::post('/seo/pages/draft', [\App\Http\Controllers\Admin\SeoPagesController::class, 'draft'])->middleware('throttle:10,1')->name('admin.seo.pages.draft');
     });
 
     // ---------- Support ----------
