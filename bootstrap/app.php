@@ -52,6 +52,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [EnforcePlatformAccess::class]);
         // Baseline browser protections on every page (the strict CSP below replaces its CSP when on).
         $middleware->web(append: [\App\Http\Middleware\SecurityHeaders::class]);
+        // Link: preload headers for the CSS/JS Vite put on the page. Cloudflare turns them into "103 Early Hints",
+        // so browsers start downloading those files while the page itself is still being built.
+        $middleware->web(append: [\Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class]);
 
         // Content-Security-Policy on every web response. Off unless CSP_ENABLED=true;
         // then report-only until CSP_ENFORCE=true (see config/csp.php).
