@@ -37,7 +37,7 @@ class ProductForm extends Component
     #[Validate('nullable|string|max:80')]
     public string $sku = '';
 
-    #[Validate('required|in:new,used,refurbished')]
+    #[Validate('required|in:new,open_box,used,refurbished')]
     public string $condition = 'new';
 
     /** Fits every vehicle (floor mats, phone mounts…) — counts as fitment for Google. */

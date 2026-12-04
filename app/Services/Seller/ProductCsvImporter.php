@@ -209,7 +209,7 @@ class ProductCsvImporter
                     'sku' => $this->get($base, ...$SKU) ?: null,
                     'part_number' => $cols->get($base, 'part_number'),
                     'description' => $this->cleanHtml($this->get($base, ...$BODY)),
-                    'condition' => 'new',
+                    'condition' => $this->condition(null, $title),
                     'price' => $price > 0 ? $price : 0.01,
                     'sale_price' => $salePrice,
                     'quantity' => $this->shopifyQty($base, $assumed),
@@ -386,7 +386,7 @@ class ProductCsvImporter
                     'sku' => $cols->get($row, 'sku'),
                     'part_number' => $cols->get($row, 'part_number'),
                     'oem_number' => $cols->get($row, 'oem_number'),
-                    'condition' => $this->condition($cols->get($row, 'condition')),
+                    'condition' => $this->condition($cols->get($row, 'condition'), $title),
                     'price' => $price,
                     'sale_price' => $sale,
                     'quantity' => $qty,
@@ -749,11 +749,12 @@ class ProductCsvImporter
         return true;
     }
 
-    private function condition(?string $value): string
+    private function condition(?string $value, ?string $title = null): string
     {
         $v = Str::lower(trim((string) $value));
 
         return match (true) {
+            Product::mentionsOpenBox($v) || ($v === '' && Product::mentionsOpenBox($title)) => 'open_box',
             $v === '' => 'new',
             in_array($v, ['1000', '1500', '1750'], true) => 'new',              // eBay: New / New other / New with defects
             in_array($v, ['2000', '2010', '2020', '2030', '2500'], true) => 'refurbished',

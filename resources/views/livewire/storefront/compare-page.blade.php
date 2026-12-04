@@ -65,7 +65,7 @@
                     <tr>
                         <th>Condition</th>
                         @foreach ($products as $product)
-                            <td wire:key="cn-{{ $product->id }}" class="capitalize">{{ $product->condition }}</td>
+                            <td wire:key="cn-{{ $product->id }}" >{{ $product->conditionLabel() }}</td>
                         @endforeach
                     </tr>
                     <tr>

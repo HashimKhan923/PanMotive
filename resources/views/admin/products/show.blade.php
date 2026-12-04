@@ -75,7 +75,7 @@
 
         <x-admin.card title="Details">
             <dl class="space-y-2 text-[13px]">
-                <div class="flex justify-between gap-3"><dt class="text-muted">Condition</dt><dd class="capitalize">{{ $product->condition }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-muted">Condition</dt><dd>{{ $product->conditionLabel() }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">SKU</dt><dd>{{ $product->sku ?: '—' }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Part number</dt><dd>{{ $product->part_number ?: '—' }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">OEM number</dt><dd>{{ $product->oem_number ?: '—' }}</dd></div>

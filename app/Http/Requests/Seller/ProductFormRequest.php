@@ -20,7 +20,7 @@ class ProductFormRequest extends FormRequest
             'sku' => 'nullable|string|max:100',
             'part_number' => 'nullable|string|max:100',
             'oem_number' => 'nullable|string|max:100',
-            'condition' => 'required|in:new,used,refurbished',
+            'condition' => 'required|in:new,open_box,used,refurbished',
             'price' => 'required|numeric|min:0.01',
             'sale_price' => 'nullable|numeric|lt:price',
             'quantity' => 'required|integer|min:0',

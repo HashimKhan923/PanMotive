@@ -98,7 +98,7 @@ class ProductBrowse extends Component
             $chips[] = ['filter' => 'brand', 'label' => Brand::where('slug', $this->brand)->value('name') ?? $this->brand];
         }
         if ($this->condition !== '') {
-            $chips[] = ['filter' => 'condition', 'label' => ucfirst($this->condition)];
+            $chips[] = ['filter' => 'condition', 'label' => \App\Models\Product::CONDITIONS[$this->condition] ?? ucfirst($this->condition)];
         }
         if ($this->make !== '') {
             $chips[] = ['filter' => 'make', 'label' => trim(($this->selectedMake()?->name ?? $this->make).' '.($this->selectedModel()?->name ?? ''))];

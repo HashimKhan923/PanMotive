@@ -119,7 +119,7 @@ class ShopifyProductSync
                     'seller_id' => $c->seller_id,
                     'slug' => Str::slug(Str::limit($title, 120, '')).'-'.Str::random(6),
                     'category_id' => $this->categoryFor($sp, $title),
-                    'condition' => 'new',
+                    'condition' => Product::mentionsOpenBox($title) ? 'open_box' : 'new',
                     'status' => 'draft',
                 ]);
                 $result = 'created';

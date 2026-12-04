@@ -33,7 +33,7 @@
     <div>
         <p class="label">Condition</p>
         <div class="flex flex-wrap gap-2">
-            @foreach (['' => 'Any', 'new' => 'New', 'used' => 'Used', 'refurbished' => 'Refurb'] as $val => $label)
+            @foreach (['' => 'Any', 'new' => 'New', 'open_box' => 'Open box', 'used' => 'Used', 'refurbished' => 'Refurb'] as $val => $label)
                 @php($count = $val === '' ? $totalForCondition : (int) ($conditionCounts[$val] ?? 0))
                 <button type="button" wire:click="$set('condition', '{{ $val }}')" @disabled($count === 0 && $condition !== $val)
                         class="rounded-lg border px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40

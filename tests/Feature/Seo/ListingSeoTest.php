@@ -92,6 +92,25 @@ class ListingSeoTest extends TestCase
         $this->assertArrayNotHasKey('brand', \App\Support\Seo\ProductSchema::for($p->load('fitments.make', 'fitments.model')));
     }
 
+    public function test_the_sellers_own_store_name_counts_as_a_house_brand(): void
+    {
+        $p = $this->listing(['brand_id' => Brand::create(['name' => 'LAMP SHOP', 'slug' => 'lamp-shop-brand'])->id]);
+
+        $this->assertSame('Lamp Shop', ListingSeo::publicBrand($p));
+    }
+
+    public function test_an_open_box_listing_is_labelled_and_told_to_google_as_used(): void
+    {
+        $p = $this->listing(['condition' => 'open_box']);
+
+        $this->assertSame('Open box', $p->conditionLabel());
+        $this->assertStringContainsString('Open box', ListingSeo::description($p));
+        $this->assertSame('https://schema.org/UsedCondition', \App\Support\Seo\ProductSchema::for($p->load('fitments.make', 'fitments.model'))['offers']['itemCondition']);
+        $this->get(config('app.url').'/shop?condition=open_box')->assertOk()->assertSee('Open box');
+        $this->assertTrue(Product::mentionsOpenBox('HRS Camry Tail Lights - OPEN BOX'));
+        $this->assertFalse(Product::mentionsOpenBox('Opened boxes of bulbs'));
+    }
+
     public function test_shouting_and_small_print_never_become_the_google_snippet(): void
     {
         $p = $this->listing(['description' => '<p>AS-IS NO WARRANTY - NO RETURNS. Bright sequential LED tail lights that plug straight into the factory harness with no cutting needed at all.</p>']);

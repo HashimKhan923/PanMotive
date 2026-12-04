@@ -136,9 +136,9 @@
                 <div>
                     <label class="label" for="pf-cond">Condition</label>
                     <select id="pf-cond" wire:model="condition" class="input">
-                        <option value="new">New</option>
-                        <option value="used">Used</option>
-                        <option value="refurbished">Refurbished</option>
+                        @foreach (\App\Models\Product::CONDITIONS as $val => $label)
+                            <option value="{{ $val }}">{{ $label }}</option>
+                        @endforeach
                     </select>
                 </div>
             </div>

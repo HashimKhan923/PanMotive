@@ -255,8 +255,8 @@ export default function ShopScreen() {
           </Text>
           <View style={styles.wrap}>
             <FilterChip label="Any" on={!f.condition} onPress={() => set({ condition: '' })} />
-            {(['new', 'used', 'refurbished'] as const).map((k) => (
-              <FilterChip key={k} label={k.charAt(0).toUpperCase() + k.slice(1)} count={facets?.conditions?.[k] ?? 0} on={f.condition === k} onPress={() => set({ condition: k })} />
+            {(['new', 'open_box', 'used', 'refurbished'] as const).map((k) => (
+              <FilterChip key={k} label={k === 'open_box' ? 'Open box' : k.charAt(0).toUpperCase() + k.slice(1)} count={facets?.conditions?.[k] ?? 0} on={f.condition === k} onPress={() => set({ condition: k })} />
             ))}
           </View>
         </ScrollView>

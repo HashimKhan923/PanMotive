@@ -75,7 +75,7 @@ class OffsiteFeedController extends Controller
                     $out .= '<g:availability>'.($inStock ? 'in_stock' : 'out_of_stock').'</g:availability>'
                         .'<g:price>'.$money($price).'</g:price>'
                         .($effective < $price ? '<g:sale_price>'.$money($effective).'</g:sale_price>' : '')
-                        .'<g:condition>'.($p->condition === 'refurbished' ? 'refurbished' : ($p->condition === 'used' ? 'used' : 'new')).'</g:condition>'
+                        .'<g:condition>'.($p->condition === 'refurbished' ? 'refurbished' : (in_array($p->condition, ['used', 'open_box'], true) ? 'used' : 'new')).'</g:condition>'
                         .'<g:google_product_category>'.self::GOOGLE_CATEGORY.'</g:google_product_category>'
                         .($type ? '<g:product_type>'.$x($type).'</g:product_type>' : '')
                         .($p->brand ? '<g:brand>'.$x($p->brand->name).'</g:brand>' : '')

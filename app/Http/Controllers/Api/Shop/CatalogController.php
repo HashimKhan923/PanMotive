@@ -86,7 +86,7 @@ class CatalogController extends Controller
     public function products(Request $request): JsonResponse
     {
         $request->validate([
-            'q' => 'nullable|string|max:120', 'category' => 'nullable|string|max:120', 'condition' => 'nullable|in:new,used,refurbished',
+            'q' => 'nullable|string|max:120', 'category' => 'nullable|string|max:120', 'condition' => 'nullable|in:new,open_box,used,refurbished',
             'make' => 'nullable|string|max:80', 'model' => 'nullable|string|max:80', 'vehicleId' => 'nullable|integer',
             'sort' => 'nullable|in:,relevance,newest,price_asc,price_desc', 'page' => 'nullable|integer|min:1|max:500',
             'per_page' => 'nullable|integer|min:6|max:48', 'facets' => 'nullable|boolean',

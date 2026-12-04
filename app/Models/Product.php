@@ -21,6 +21,20 @@ class Product extends Model implements HasMedia
     }
     use Searchable, SoftDeletes;
 
+    /** Item conditions a listing can have, with the label buyers see. */
+    public const CONDITIONS = ['new' => 'New', 'open_box' => 'Open box', 'used' => 'Used', 'refurbished' => 'Refurbished'];
+
+    public function conditionLabel(): string
+    {
+        return self::CONDITIONS[$this->condition] ?? ucfirst((string) $this->condition);
+    }
+
+    /** "Open box" written in a title or a condition value ("OPEN BOX", "open-box", "Openbox"). */
+    public static function mentionsOpenBox(?string $text): bool
+    {
+        return (bool) preg_match('/\bopen[\s\-]?box\b/i', (string) $text);
+    }
+
     /**
      * Fields a Supply Network listing copies from the supplier's product and can't change itself.
      * The reseller only controls whether its listing is live (status).

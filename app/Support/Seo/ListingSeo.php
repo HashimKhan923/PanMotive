@@ -69,7 +69,7 @@ class ListingSeo
             $parts[] = $sentence;
         }
 
-        $facts = [ucfirst(strtolower((string) ($p->condition ?: 'new'))), '$'.number_format($p->effectivePrice(), 2)];
+        $facts = [$p->conditionLabel(), '$'.number_format($p->effectivePrice(), 2)];
         $policy = app(\App\Services\Shipping\ShippingEstimateService::class)->policyForProduct($p->shippedProduct());
         if ($policy?->method() === 'free') {
             $facts[] = 'Free shipping';
@@ -208,7 +208,8 @@ class ListingSeo
     /**
      * The brand Google may see. Imported listings often carry a supplier's or contact's name in the
      * brand field ("JEFF", "LISA"); showing that as the brand would hurt. So the brand only counts
-     * when the listing itself backs it up — it appears in the title or the description.
+     * when the listing itself backs it up — it appears in the title or the description — or when it is
+     * the seller's own store name (a house brand).
      */
     public static function publicBrand(Product $p): ?string
     {
@@ -217,8 +218,11 @@ class ListingSeo
             return null;
         }
         $haystack = $p->title.' '.self::plainText($p->description);
+        $squash = fn (?string $s) => preg_replace('/[^\p{L}\p{N}]+/u', '', mb_strtolower((string) $s));
+        // The seller's own store name is their house brand ("HiRev Sports" sold by Hirev Sports).
+        $houseBrand = $squash($name) === $squash($p->seller?->sellerProfile?->business_name);
 
-        return preg_match('/(?<![\p{L}\p{N}])'.preg_quote($name, '/').'(?![\p{L}\p{N}])/iu', $haystack)
+        return $houseBrand || preg_match('/(?<![\p{L}\p{N}])'.preg_quote($name, '/').'(?![\p{L}\p{N}])/iu', $haystack)
             ? (mb_strlen($name) > 4 && $name === mb_strtoupper($name) ? Str::title(mb_strtolower($name)) : $name)
             : null;
     }

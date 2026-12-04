@@ -92,7 +92,7 @@
                         <x-ui.rating :value="$product->seller->sellerProfile->rating" :count="$product->seller->sellerProfile->rating_count" />
                         <span class="text-line">|</span>
                     @endif
-                    <span class="capitalize">{{ $product->condition }}</span>
+                    <span>{{ $product->conditionLabel() }}</span>
                     @if ($product->part_number)<span class="text-line">|</span> <span>Part #{{ $product->part_number }}</span>@endif
                     @if ($product->oem_number)<span class="text-line">|</span> <span>OEM #{{ $product->oem_number }}</span>@endif
                 </div>

@@ -73,7 +73,7 @@ class ProductSchema
     private static function condition(?string $condition): string
     {
         return 'https://schema.org/'.match (strtolower((string) $condition)) {
-            'used' => 'UsedCondition',
+            'used', 'open_box' => 'UsedCondition',   // Google counts open-box items as used
             'refurbished', 'remanufactured' => 'RefurbishedCondition',
             default => 'NewCondition',
         };
