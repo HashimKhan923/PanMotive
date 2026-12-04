@@ -208,6 +208,16 @@ Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/seo/listings', [\App\Http\Controllers\Admin\SeoController::class, 'listings'])->name('admin.seo.listings');
         Route::post('/seo/listings/{sellerProfile}/remind', [\App\Http\Controllers\Admin\SeoController::class, 'remind'])
             ->middleware('throttle:30,1')->name('admin.seo.remind');
+        Route::get('/seo/dashboard', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'dashboard'])->name('admin.seo.dashboard');
+        Route::middleware('throttle:10,1')->group(function () {
+            Route::post('/seo/google/key', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'key'])->name('admin.seo.gsc.key');
+            Route::post('/seo/google/property', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'property'])->name('admin.seo.gsc.property');
+            Route::delete('/seo/google', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'disconnect'])->name('admin.seo.gsc.disconnect');
+            Route::post('/seo/google/refresh', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'refresh'])->name('admin.seo.gsc.refresh');
+            Route::post('/seo/google/sitemap', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'sitemap'])->name('admin.seo.gsc.sitemap');
+            Route::post('/seo/health', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'runHealth'])->name('admin.seo.health.run');
+        });
+        Route::get('/seo/health', [\App\Http\Controllers\Admin\SeoInsightsController::class, 'health'])->name('admin.seo.health');
     });
 
     // ---------- Support ----------

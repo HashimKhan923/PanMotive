@@ -27,3 +27,7 @@ Schedule::command('media:sweep-orphans')->weeklyOn(0, '04:30')->withoutOverlappi
 Schedule::command('backup:clean')->dailyAt('01:00');
 Schedule::command('backup:run')->dailyAt('02:00');
 Schedule::command('backup:monitor')->dailyAt('03:00');
+
+// SEO Site Health: weekly check-up, plus any check the owner asked for from the admin.
+Schedule::command('seo:health')->weeklyOn(1, '05:30')->withoutOverlapping(60);
+Schedule::command('seo:health --pending')->everyMinute()->withoutOverlapping(60)->runInBackground();

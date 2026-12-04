@@ -23,6 +23,20 @@ return [
     // pattern, tires by size; towels, tools and stickers fit everything).
     'fitment_optional_roots' => ['wheels-tires', 'car-care', 'tools-equipment', 'fluids-chemicals', 'accessories'],
 
+    // Google Search Console: the property the dashboard reads ("sc-domain:panmotive.com" or
+    // "https://panmotive.com/"). The robot's key file is stored encrypted, never in config.
+    'gsc_property' => '',
+
+    // Site Health check-up. On the live server pages are fetched straight from this machine
+    // (127.0.0.1) so the check never goes out through Cloudflare.
+    'health' => [
+        'resolve_ip' => env('SEO_HEALTH_RESOLVE_IP', env('APP_ENV') === 'production' ? '127.0.0.1' : null),
+        'max_pages' => 200,     // pages read in full (titles, descriptions, links)
+        'max_links' => 300,     // extra internal links checked for "does it open?"
+        'slow_ms' => 1500,      // slower than this = a slow page
+        'pause_ms' => 100,      // gap between requests so the check never strains the site
+    ],
+
     // Setup wizard ticks ("1" once the owner confirms the step in the outside tool).
     'wizard' => [
         'gsc_verified' => '',
