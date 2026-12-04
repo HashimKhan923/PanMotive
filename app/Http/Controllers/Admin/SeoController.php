@@ -7,7 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\SitemapController;
 use App\Models\Product;
 use App\Support\PlatformSettings;
+use App\Support\Seo\ListingSeo;
 use App\Support\Seo\Seo;
+use App\Models\SellerProfile;
+use App\Notifications\AccountNotice;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -117,6 +121,72 @@ class SeoController extends Controller
 
         return redirect()->to(route('admin.seo.index').'#'.$data['section'])
             ->with('success', $changes ? 'Saved.' : 'Nothing changed.');
+    }
+
+    /**
+     * Admin → SEO → Listings: how many live listings Google can see, why the rest are held back,
+     * which stores to nudge, and titles that look like spam.
+     */
+    public function listings()
+    {
+        $live = Product::listed()->original();
+        $total = (clone $live)->count();
+        $hidden = ListingSeo::hidden();
+
+        $reasons = collect(ListingSeo::ISSUE_LABELS)
+            ->map(fn ($label, $key) => ['label' => $label, 'count' => collect($hidden)->filter(fn ($h) => in_array($key, $h['issues'], true))->count()])
+            ->filter(fn ($r) => $r['count'] > 0)->sortByDesc('count');
+
+        $bySeller = collect($hidden)->groupBy('seller_id')->map(fn ($rows, $sellerId) => [
+            'seller_id' => (int) $sellerId,
+            'hidden' => $rows->count(),
+            'top' => $rows->flatMap(fn ($r) => $r['issues'])->countBy()->sortDesc()->keys()->first(),
+        ])->sortByDesc('hidden')->take(50)->values();
+        $profiles = SellerProfile::whereIn('user_id', $bySeller->pluck('seller_id'))->get()->keyBy('user_id');
+        $liveBySeller = (clone $live)->reorder()->whereIn('products.seller_id', $bySeller->pluck('seller_id'))
+            ->selectRaw('products.seller_id, COUNT(*) c')->groupBy('products.seller_id')->pluck('c', 'seller_id');
+
+        // Titles worth a look: shouting, sales words, or very long.
+        $spam = (clone $live)->reorder()->latest('products.id')->with('seller.sellerProfile')->limit(2000)
+            ->get(['products.id', 'products.title', 'products.slug', 'products.seller_id'])
+            ->filter(fn ($p) => ListingSeo::isShouting($p->title) || ListingSeo::hasPromo($p->title) || mb_strlen($p->title) > 150)
+            ->take(50);
+
+        return view('admin.seo.listings', [
+            'total' => $total,
+            'hiddenCount' => count($hidden),
+            'reasons' => $reasons,
+            'sellers' => $bySeller->map(fn ($s) => $s + [
+                'profile' => $profiles[$s['seller_id']] ?? null,
+                'live' => (int) ($liveBySeller[$s['seller_id']] ?? 0),
+                'reminded' => Cache::get('seo.reminded.'.$s['seller_id']),
+            ]),
+            'spam' => $spam,
+        ]);
+    }
+
+    /** One friendly email + portal notice to a store about its listings Google can't show. Once a week at most. */
+    public function remind(SellerProfile $sellerProfile)
+    {
+        $key = 'seo.reminded.'.$sellerProfile->user_id;
+        if (Cache::has($key)) {
+            return back()->with('error', 'This store was already reminded this week.');
+        }
+        $count = count(ListingSeo::hidden($sellerProfile->user_id));
+        if ($count === 0 || ! $sellerProfile->user) {
+            return back()->with('success', "Nothing to fix — all of this store's live listings are on Google.");
+        }
+
+        $sellerProfile->user->notify(new AccountNotice(
+            "{$count} of your listings aren't on Google yet",
+            "{$count} of your live listings can't be shown on Google yet, so shoppers searching there won't find them. "
+            .'Usually it is a missing photo, a short description, or no vehicle fitment. Open your listings to see exactly what each one needs — they keep selling on Panmotive in the meantime.',
+            route('seller.products.index', ['google' => 'hidden']),
+        ));
+        Cache::put($key, now()->toIso8601String(), now()->addDays(7));
+        $this->audit('Reminded store about listings hidden from Google', $sellerProfile, ['hidden' => $count]);
+
+        return back()->with('success', "Reminder sent to {$sellerProfile->business_name}.");
     }
 
     /**

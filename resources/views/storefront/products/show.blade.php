@@ -1,6 +1,7 @@
 <x-storefront-layout>
-    <x-slot name="title">{{ $product->meta_title ?: $product->title }} — {{ config('app.name') }}</x-slot>
-    <x-slot name="meta_description">{{ $product->meta_description ?: Str::limit(strip_tags($product->description), 155) }}</x-slot>
+    {{-- What Google shows: built by Panmotive from the listing's facts, the same way for every seller. --}}
+    <x-slot name="title">{{ \App\Support\Seo\ListingSeo::title($product) }} | {{ config('app.name') }}</x-slot>
+    <x-slot name="meta_description">{{ \App\Support\Seo\ListingSeo::description($product) }}</x-slot>
 
     @php
         // Search engines: one canonical page per part (a Supply Network copy points at the supplier's
@@ -18,6 +19,11 @@
                 [$product->title, route('products.show', $product->slug)],
             ])))
             ->schema(\App\Support\Seo\ProductSchema::for($product));
+        // Quality gate: a listing missing the basics (photo, description, fitment…) still sells here,
+        // but stays out of Google until the seller completes it.
+        if (! \App\Support\Seo\ListingSeo::isReady($product)) {
+            \App\Support\Seo\Seo::page()->noindex();
+        }
     @endphp
 
     @php
@@ -54,7 +60,7 @@
                      x-data="{ z: false, ox: '50%', oy: '50%' }"
                      @mousemove="const r = $el.getBoundingClientRect(); ox = ((($event.clientX - r.left) / r.width) * 100) + '%'; oy = ((($event.clientY - r.top) / r.height) * 100) + '%'"
                      @mouseenter="z = true" @mouseleave="z = false">
-                    <img :src="active" src="{{ $mainUrl }}" alt="{{ $product->title }}" width="800" height="800"
+                    <img :src="active" src="{{ $mainUrl }}" alt="{{ \App\Support\Seo\ListingSeo::imageAlt($product) }}" width="800" height="800"
                          data-vt-hero style="view-transition-name: product-hero"
                          fetchpriority="high" class="zoom-img h-full w-full object-cover"
                          :style="z ? `transform: scale(2); transform-origin: ${ox} ${oy}` : ''">

@@ -40,6 +40,9 @@ class ProductForm extends Component
     #[Validate('required|in:new,used,refurbished')]
     public string $condition = 'new';
 
+    /** Fits every vehicle (floor mats, phone mounts…) — counts as fitment for Google. */
+    public bool $universal_fit = false;
+
     #[Validate('required|numeric|min:0.01')]
     public float $price = 0;
 
@@ -163,6 +166,7 @@ class ProductForm extends Component
             $this->meta_title = $product->meta_title ?? '';
             $this->meta_description = $product->meta_description ?? '';
             $this->fitmentVehicleIds = $product->fitments->pluck('id')->all();
+            $this->universal_fit = (bool) $product->universal_fit;
             $this->variants = $product->variants->map(fn ($v) => [
                 'id' => $v->id,
                 'label' => $v->label,
@@ -400,6 +404,7 @@ class ProductForm extends Component
             'oem_number' => $this->oem_number ?: null,
             'sku' => $this->sku ?: null,
             'condition' => $this->condition,
+            'universal_fit' => $this->universal_fit,
             'price' => $this->price,
             'sale_price' => $this->sale_price,
             'sale_starts_at' => $this->sale_price ? ($this->sale_starts_at ?: null) : null,
@@ -584,8 +589,12 @@ class ProductForm extends Component
     {
         $quality = null;
         $priceIntel = null;
+        $google = null;
         if ($this->product?->exists) {
             $quality = $this->product->qualityScore();
+            $saved = $this->product->fresh(['fitments', 'category.parent', 'brand']);
+            $google = $saved ? ['issues' => \App\Support\Seo\ListingSeo::issues($saved), 'warnings' => \App\Support\Seo\ListingSeo::warnings($saved),
+                'title' => \App\Support\Seo\ListingSeo::title($saved), 'description' => \App\Support\Seo\ListingSeo::description($saved)] : null;
             $priceIntel = app(\App\Services\Seller\PriceIntelligenceService::class)->forProduct($this->product);
         }
 
@@ -594,6 +603,7 @@ class ProductForm extends Component
             'brands' => Brand::orderBy('name')->get(),
             'existingImages' => $this->product?->getMedia('images') ?? collect(),
             'quality' => $quality,
+            'google' => $google,
             'priceIntel' => $priceIntel,
             'shippingPolicies' => \App\Models\ShippingPolicy::where('seller_id', auth()->id())
                 ->orderByDesc('is_default')->orderBy('name')->get(['id', 'name', 'handling_days', 'is_default']),

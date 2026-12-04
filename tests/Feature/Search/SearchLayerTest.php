@@ -67,7 +67,10 @@ class SearchLayerTest extends TestCase
 
     public function test_sitemap_returns_xml_with_active_products(): void
     {
-        $p = $this->product(['slug' => 'sitemap-widget']);
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $p = $this->product(['slug' => 'sitemap-widget', 'universal_fit' => true,
+            'description' => str_repeat('A sturdy widget that fits every vehicle. ', 5)]);
+        $p->addMedia(\Illuminate\Http\UploadedFile::fake()->image('w.jpg'))->toMediaCollection('images');   // passes the Google quality gate
 
         $this->get('/sitemap.xml')->assertOk()->assertSee('/sitemaps/products-1.xml', false);
         $res = $this->get('/sitemaps/products-1.xml');

@@ -27,6 +27,7 @@ class SeoFoundationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \Illuminate\Support\Facades\Storage::fake('public');
         $this->parent = Category::create(['name' => 'SEO Lighting', 'slug' => 'seo-lighting', 'is_active' => true]);
         $this->cat = Category::create(['name' => 'SEO Headlights', 'slug' => 'seo-headlights', 'parent_id' => $this->parent->id, 'is_active' => true]);
         $this->seller = User::factory()->create();
@@ -37,12 +38,16 @@ class SeoFoundationTest extends TestCase
     {
         $brand = Brand::firstOrCreate(['slug' => 'brightco'], ['name' => 'BrightCo']);
 
-        return Product::create($attrs + [
+        $p = Product::create($attrs + [
             'seller_id' => $this->seller->id, 'category_id' => $this->cat->id, 'brand_id' => $brand->id,
             'title' => 'LED Headlight Pair', 'slug' => 'led-headlight-'.Str::random(5), 'part_number' => 'BC-100',
-            'description' => '<p>Bright <strong>LED</strong> headlights.</p>', 'condition' => 'new',
-            'price' => 199, 'quantity' => 4, 'status' => 'active',
+            'description' => '<p>Bright <strong>LED</strong> headlights. '.str_repeat('Plug and play, both sides included. ', 4).'</p>', 'condition' => 'new',
+            'price' => 199, 'quantity' => 4, 'status' => 'active', 'universal_fit' => true,
         ]);
+        // A complete listing (photo, description, fitment/universal) passes the Google quality gate.
+        $p->addMedia(\Illuminate\Http\UploadedFile::fake()->image('p.jpg'))->toMediaCollection('images');
+
+        return $p;
     }
 
     /** @return list<array<string, mixed>> */
@@ -73,7 +78,7 @@ class SeoFoundationTest extends TestCase
         $r->assertSee('<link rel="canonical" href="'.$url.'">', false)
             ->assertSee('<meta name="robots" content="index, follow', false)
             ->assertSee('<meta property="og:type" content="product">', false)
-            ->assertSee('<meta property="og:title" content="LED Headlight Pair', false);
+            ->assertSee('<meta property="og:title" content="2016–2018 Honda Civic LED Headlight Pair – BrightCo BC-100', false);
         $this->assertNull($r->headers->get('X-Robots-Tag'));
 
         $product = $this->schema($html, 'Product');

@@ -59,7 +59,7 @@ class StorefrontRoutesTest extends TestCase
         $this->get(route('products.show', $product->slug))
             ->assertOk()
             ->assertSee('Ceramic Brake Pad Set')
-            ->assertSee('<title>Ceramic Brake Pad Set — '.config('app.name').'</title>', false);
+            ->assertSee('<title>Ceramic Brake Pad Set | '.config('app.name').'</title>', false);
     }
 
     public function test_pages_get_their_own_browser_titles_and_search_words_are_escaped(): void

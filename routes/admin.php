@@ -205,6 +205,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
         // SEO Center
         Route::get('/seo', [\App\Http\Controllers\Admin\SeoController::class, 'index'])->name('admin.seo.index');
         Route::post('/seo', [\App\Http\Controllers\Admin\SeoController::class, 'update'])->name('admin.seo.update');
+        Route::get('/seo/listings', [\App\Http\Controllers\Admin\SeoController::class, 'listings'])->name('admin.seo.listings');
+        Route::post('/seo/listings/{sellerProfile}/remind', [\App\Http\Controllers\Admin\SeoController::class, 'remind'])
+            ->middleware('throttle:30,1')->name('admin.seo.remind');
     });
 
     // ---------- Support ----------

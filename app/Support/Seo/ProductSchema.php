@@ -40,7 +40,7 @@ class ProductSchema
 
         $schema = array_filter([
             '@type' => 'Product',
-            'name' => Str::limit($product->title, 150, ''),
+            'name' => Str::limit(ListingSeo::cleanTitle((string) $product->title), 150, ''),
             'description' => Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $product->description))), 4900, '') ?: null,
             'url' => $url,
             'image' => $images ?: null,

@@ -28,7 +28,7 @@ class Product extends Model implements HasMedia
     public const SUPPLY_SYNCED = [
         'category_id', 'brand_id', 'title', 'sku', 'part_number', 'oem_number', 'description', 'bullet_points',
         'price', 'sale_price', 'sale_starts_at', 'deal_ends_at', 'quantity', 'weight_lbs', 'handling_days',
-        'dimensions', 'condition', 'meta_title', 'meta_description', 'structured_data', 'avg_rating', 'reviews_count',
+        'dimensions', 'condition', 'universal_fit', 'meta_title', 'meta_description', 'structured_data', 'avg_rating', 'reviews_count',
     ];
 
     /** True while SupplyNetworkService writes a copy, so the guard below lets the change through. */
@@ -112,7 +112,7 @@ class Product extends Model implements HasMedia
         'part_number', 'oem_number', 'description', 'bullet_points',
         'price', 'sale_price', 'accepts_offers', 'min_offer_price', 'auto_accept_offer_price', 'cost_price', 'subscription_enabled', 'subscription_discount_pct',
         'quantity', 'reorder_point', 'reorder_qty', 'weight_lbs', 'shipping_policy_id', 'handling_days',
-        'dimensions', 'condition', 'status', 'ai_generated_content',
+        'dimensions', 'condition', 'universal_fit', 'status', 'ai_generated_content',
         'meta_title', 'meta_description', 'structured_data', 'published_at',
         'deal_ends_at', 'sale_starts_at', 'avg_rating', 'reviews_count', 'source_product_id', 'supply_excluded',
     ];
@@ -122,6 +122,7 @@ class Product extends Model implements HasMedia
         'dimensions' => 'array',
         'structured_data' => 'array',
         'ai_generated_content' => 'boolean',
+        'universal_fit' => 'boolean',
         'accepts_offers' => 'boolean',
         'supply_excluded' => 'boolean',
         'subscription_enabled' => 'boolean',

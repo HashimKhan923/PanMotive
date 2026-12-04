@@ -9,6 +9,7 @@
 @endphp
 
 <x-admin.header title="SEO setup" subtitle="SEO means getting Panmotive found on Google for free. Most of it is now automatic. This page shows what is already working and walks you through the few steps only you can do — about 30 minutes, once." />
+@include('admin.seo._tabs')
 
 {{-- Progress --}}
 <x-admin.card class="mb-6">

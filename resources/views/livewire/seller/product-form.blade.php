@@ -35,6 +35,40 @@
                 </ul>
             </div>
 
+            @if ($google)
+                {{-- Google visibility: the quality gate from App\Support\Seo\ListingSeo, in plain words. --}}
+                <div class="card p-5" data-reveal>
+                    <div class="flex items-center gap-2">
+                        <span @class(['grid h-7 w-7 place-items-center rounded-full text-white', 'bg-emerald-500' => ! $google['issues'], 'bg-amber-500' => $google['issues']])>
+                            <x-ui.icon :name="$google['issues'] ? 'alert' : 'check'" class="w-4 h-4" />
+                        </span>
+                        <p class="font-bold">{{ $google['issues'] ? 'Not on Google yet' : 'Shown on Google' }}</p>
+                    </div>
+                    @if ($google['issues'])
+                        <p class="mt-1 text-xs text-muted">This listing sells on Panmotive, but Google won't show it until you fix:</p>
+                        <ul class="mt-2 space-y-1 text-xs">
+                            @foreach ($google['issues'] as $msg)
+                                <li class="flex items-start gap-2"><x-ui.icon name="x" class="mt-0.5 w-4 h-4 shrink-0 text-rose-500" /> {{ $msg }}</li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p class="mt-1 text-xs text-muted">Shoppers can find this listing on Google. This is how it appears:</p>
+                        <div class="mt-2 rounded-lg border border-line p-3">
+                            <p class="truncate text-sm font-medium text-[#1a0dab] dark:text-[#8ab4f8]">{{ $google['title'] }} | {{ config('app.name') }}</p>
+                            <p class="mt-0.5 line-clamp-2 text-xs text-muted">{{ $google['description'] }}</p>
+                        </div>
+                    @endif
+                    @if ($google['warnings'])
+                        <p class="mt-3 text-xs font-medium">To rank higher:</p>
+                        <ul class="mt-1 space-y-1 text-xs text-muted">
+                            @foreach ($google['warnings'] as $msg)
+                                <li class="flex items-start gap-2"><x-ui.icon name="sparkles" class="mt-0.5 w-3.5 h-3.5 shrink-0 text-accent" /> {{ $msg }}</li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            @endif
+
             @if ($priceIntel)
                 <div class="card p-5" data-reveal>
                     <p class="font-bold">Price check</p>
@@ -501,6 +535,12 @@
             <div class="mt-3">
                 @livewire('seller.fitment-picker', ['selected' => $fitmentVehicleIds], key('fitment-picker'))
             </div>
+
+            <label class="mt-4 flex items-start gap-2 text-sm">
+                <input type="checkbox" wire:model="universal_fit" class="mt-0.5 rounded">
+                <span><span class="font-medium">Fits all vehicles (universal)</span>
+                    <span class="block text-xs text-muted">Tick for parts that aren't made for specific cars — floor mats, phone mounts, cleaning products. Then you don't need to add fitment.</span></span>
+            </label>
         </section>
 
         {{-- SEO --}}

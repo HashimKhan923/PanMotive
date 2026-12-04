@@ -19,6 +19,10 @@ return [
     'x_url' => '',
     'default_share_image' => '',  // picture used when a page has no photo of its own
 
+    // Top-level categories whose parts never need vehicle fitment for Google (wheels go by bolt
+    // pattern, tires by size; towels, tools and stickers fit everything).
+    'fitment_optional_roots' => ['wheels-tires', 'car-care', 'tools-equipment', 'fluids-chemicals', 'accessories'],
+
     // Setup wizard ticks ("1" once the owner confirms the step in the outside tool).
     'wizard' => [
         'gsc_verified' => '',

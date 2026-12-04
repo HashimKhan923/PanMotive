@@ -22,6 +22,10 @@ class ProductList extends Component
     #[Url]
     public string $stock = '';
 
+    /** 'hidden' = live listings Google isn't shown yet (see App\Support\Seo\ListingSeo). */
+    #[Url]
+    public string $google = '';
+
     #[Url]
     public string $search = '';
 
@@ -292,6 +296,7 @@ class ProductList extends Component
             ->whereNull('source_product_id')
             ->withCount('orderItems')
             ->when($this->status !== '', fn ($q) => $q->where('status', $this->status))
+            ->when($this->google === 'hidden', fn ($q) => $q->whereIn('id', array_keys(\App\Support\Seo\ListingSeo::hidden(auth()->id())) ?: [0]))
             ->when($this->stock === 'out', fn ($q) => $q->where('quantity', '<=', 0))
             ->when($this->stock === 'low', fn ($q) => $q->whereBetween('quantity', [1, 5]))
             ->when($this->search !== '', fn ($q) => $q->where(fn ($w) => $w
@@ -323,6 +328,7 @@ class ProductList extends Component
             'total' => $counts->sum(),
             'templates' => auth()->user()->productTemplates()->latest()->get(),
             'canManage' => SellerContext::can('products.manage'),
+            'notOnGoogle' => \App\Support\Seo\ListingSeo::hidden(auth()->id()),
         ]);
     }
 }

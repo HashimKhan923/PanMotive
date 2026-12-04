@@ -39,7 +39,7 @@ class SecurityHardeningTest extends TestCase
         $this->assertNotEmpty($m[1]);
         $this->assertStringNotContainsString('<script>alert(1)', $m[1]);
         $this->assertStringNotContainsString('</script>', $m[1]);   // can't close the script tag
-        $this->assertStringContainsString(chr(92).'u003C/script'.chr(92).'u003E', $m[1]);   // escaped instead
+        $this->assertStringNotContainsString('<', (string) json_decode($m[1], true)['name']);   // tags never reach Google's data
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
     }
 

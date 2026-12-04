@@ -102,12 +102,15 @@ class SitemapController extends Controller
             ->map(fn ($s) => ['loc' => route('sellers.show', $s->slug), 'lastmod' => $s->updated_at?->toAtomString()]);
     }
 
+    /** Listings that pass the quality gate (App\Support\Seo\ListingSeo) — the rest wait until the seller completes them. */
     private function productUrls(int $page): Collection
     {
         return $this->products()->reorder()->orderBy('id')
-            ->with('media')
+            ->with(['media', 'category.parent'])
+            ->withCount(['fitments', 'media as photos_count' => fn ($q) => $q->where('collection_name', 'images')])
             ->skip(($page - 1) * self::PER_FILE)->take(self::PER_FILE)
-            ->get(['id', 'slug', 'updated_at', 'source_product_id'])
+            ->get(['id', 'slug', 'title', 'description', 'category_id', 'universal_fit', 'updated_at', 'source_product_id'])
+            ->filter(fn (Product $p) => \App\Support\Seo\ListingSeo::isReady($p))
             ->map(fn (Product $p) => [
                 'loc' => route('products.show', $p->slug),
                 'lastmod' => $p->updated_at?->toAtomString(),

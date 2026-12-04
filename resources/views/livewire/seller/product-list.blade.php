@@ -26,6 +26,20 @@
         </div>
     @endif
 
+    {{-- Google visibility nudge: live listings kept out of Google until they're complete. --}}
+    @if (count($notOnGoogle) > 0)
+        <div class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm">
+            <p><x-ui.icon name="search" class="mr-1 inline w-4 h-4" />
+                <strong>{{ count($notOnGoogle) }} {{ Str::plural('listing', count($notOnGoogle)) }}</strong> {{ count($notOnGoogle) === 1 ? "isn't" : "aren't" }} shown on Google yet —
+                usually a missing photo, a short description or no vehicle fitment. They still sell here.</p>
+            @if ($google === 'hidden')
+                <button wire:click="$set('google', '')" class="btn-outline btn-sm">Show all listings</button>
+            @else
+                <button wire:click="$set('google', 'hidden')" class="btn-outline btn-sm">Show them</button>
+            @endif
+        </div>
+    @endif
+
     {{-- status tabs --}}
     <div class="mt-6 flex flex-wrap gap-1 border-b border-line text-sm">
         @php($tabs = ['' => 'All', 'active' => 'Active', 'pending_review' => 'In review', 'draft' => 'Drafts', 'rejected' => 'Rejected', 'archived' => 'Archived'])
@@ -122,6 +136,7 @@
                                 </div>
                                 <div class="min-w-0">
                                     @if ($canManage)<a href="{{ route('seller.products.edit', $product) }}" class="line-clamp-1 font-medium hover:text-accent">{{ $product->title }}</a>@else<span class="line-clamp-1 font-medium">{{ $product->title }}</span>@endif
+                                    @if (isset($notOnGoogle[$product->id]))<span class="mt-0.5 inline-block rounded bg-amber-500/15 px-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400" title="Open the listing to see what to fix">Not on Google</span>@endif
                                     <p class="text-xs text-muted">{{ $product->part_number ? 'Part #'.$product->part_number : ($product->sku ?: '—') }}</p>
                                 </div>
                             </div>
