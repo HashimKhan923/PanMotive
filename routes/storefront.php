@@ -35,6 +35,8 @@ Route::get('/products/{slug}', [ProductController::class, 'show'])->name('produc
 // Vehicle, category and brand pages built from live listings (App\Services\Seo\LandingPages).
 Route::get('/parts/{a}/{b?}/{c?}/{d?}', [\App\Http\Controllers\Storefront\LandingController::class, 'parts'])
     ->where(['a' => '[a-z0-9-]+', 'b' => '[a-z0-9-]+', 'c' => '[a-z0-9-]+', 'd' => '[a-z0-9-]+'])->name('landing.parts');
+Route::get('/guides', [\App\Http\Controllers\Storefront\GuideController::class, 'index'])->name('guides.index');
+Route::get('/guides/{slug}', [\App\Http\Controllers\Storefront\GuideController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('guides.show');
 Route::get('/brands/{brand}', [\App\Http\Controllers\Storefront\LandingController::class, 'brand'])
     ->where('brand', '[a-z0-9-]+')->name('landing.brand');
 

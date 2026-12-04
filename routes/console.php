@@ -33,3 +33,5 @@ Schedule::command('seo:health')->weeklyOn(1, '05:30')->withoutOverlapping(60);
 Schedule::command('seo:health --pending')->everyMinute()->withoutOverlapping(60)->runInBackground();
 // SEO: Rank Tracker readings, the weekly To-Do (picked on Monday's first run) and search-log pruning.
 Schedule::command('seo:daily')->dailyAt('06:15')->withoutOverlapping(60);
+// SEO: last month's report on the 3rd (Google's numbers are final by then).
+Schedule::command('seo:monthly-report')->monthlyOn(3, '07:00')->withoutOverlapping(60);

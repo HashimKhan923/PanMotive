@@ -28,6 +28,9 @@ return [
     // "index") only from this many listings, so Google never sees thin, near-empty pages.
     'landing_min_index' => 2,
 
+    // Where the Monthly SEO Report is emailed on the 3rd of each month (blank = no email).
+    'report_email' => '',
+
     // Google Search Console: the property the dashboard reads ("sc-domain:panmotive.com" or
     // "https://panmotive.com/"). The robot's key file is stored encrypted, never in config.
     'gsc_property' => '',

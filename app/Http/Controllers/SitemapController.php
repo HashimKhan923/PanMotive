@@ -72,8 +72,14 @@ class SitemapController extends Controller
         $fixed = collect(['home', 'products.index', 'deals.index', 'find-parts', 'plus.show', 'fit-guarantee', 'privacy', 'terms'])
             ->map(fn ($r) => ['loc' => route($r)]);
 
+        $guides = \App\Models\Guide::published()->latest('published_at')->get(['slug', 'updated_at']);
+        if ($guides->isNotEmpty()) {
+            $fixed->push(['loc' => route('guides.index'), 'lastmod' => $guides->max('updated_at')?->toAtomString()]);
+        }
+
         return $fixed->merge(Page::where('is_published', true)->get(['slug', 'updated_at'])
-            ->map(fn ($p) => ['loc' => route('pages.show', $p->slug), 'lastmod' => $p->updated_at?->toAtomString()]));
+            ->map(fn ($p) => ['loc' => route('pages.show', $p->slug), 'lastmod' => $p->updated_at?->toAtomString()]))
+            ->merge($guides->map(fn ($g) => ['loc' => route('guides.show', $g->slug), 'lastmod' => $g->updated_at?->toAtomString()]));
     }
 
     /** Category pages (/parts/headlights) with enough live listings for Google. */
