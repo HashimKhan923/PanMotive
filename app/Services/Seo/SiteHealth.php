@@ -41,7 +41,7 @@ class SiteHealth
         'listings_held' => ['warning', 'Listings not offered to Google yet', 'These live listings are missing a photo, a real description, a category or their fitment, so they are kept away from Google until they are complete.', 'Open SEO → Listings and remind the stores with the most listings waiting.', 'admin.seo.listings'],
         'setup_incomplete' => ['warning', 'Google setup is not finished', 'Google has not been told about the shop and its sitemap yet, so new pages are found slowly.', 'Finish the steps on the SEO → Setup page.', 'admin.seo.index'],
         'gsc_not_connected' => ['notice', 'Google numbers are not connected', 'Without the Search Console connection you cannot see clicks, searches and rankings here.', 'Follow the steps on the SEO → Dashboard page.', 'admin.seo.dashboard'],
-        'title_length' => ['notice', 'Titles that are too long or too short', 'Google cuts titles after about 60 characters, and very short ones say too little.', 'Aim for 30–60 characters that say exactly what the page is.'],
+        'title_length' => ['notice', 'Titles that are too long or too short', 'Google cuts titles after about 60 characters, and very short ones say too little.', 'Aim for 30–65 characters (not counting " | Panmotive") that say exactly what the page is. Listing titles are shortened for Google automatically; very long ones come from the seller\'s title.'],
         'description_length' => ['notice', 'Descriptions that are too long or too short', 'Google shows about 155 characters; very short descriptions waste the space.', 'Aim for 70–160 characters.'],
         'headings' => ['notice', 'Pages without exactly one main heading', 'Each page should have one main heading (H1) that says what it is about.', 'Tell your developer which pages are affected.'],
         'img_alt' => ['notice', 'Pictures without a description', 'Google Images and screen readers rely on a short description of each picture.', 'Listing photos get one automatically. For banners and pages, add the description where you upload the picture.'],
@@ -198,8 +198,9 @@ class SiteHealth
                 $this->add('missing_title', $url);
             } else {
                 $this->titles[$title][] = $url;
-                $len = mb_strlen($title);
-                if ($len > 70 || $len < 15) {
+                // Google may cut the " | Panmotive" ending, so only the words before it count.
+                $len = mb_strlen(preg_replace('/\s*[|–-]\s*Panmotive$/iu', '', $title));
+                if ($len > 70 || $len < 10) {
                     $this->add('title_length', $url, $len.' characters: "'.Str::limit($title, 90).'"');
                 }
             }

@@ -103,6 +103,16 @@ class DescriptionSanitizer
                 continue;
             }
 
+            if ($tag === 'h1') {
+                // The page's own title is its one main heading; a seller's H1 becomes a sub-heading.
+                $h2 = $dom->createElement('h2');
+                while ($child->firstChild) {
+                    $h2->appendChild($child->firstChild);
+                }
+                $node->replaceChild($h2, $child);
+                $child = $h2;
+            }
+
             $this->stripAttributes($child);
             $this->cleanChildren($dom, $child);
         }

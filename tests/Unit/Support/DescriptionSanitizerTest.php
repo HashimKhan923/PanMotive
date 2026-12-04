@@ -33,6 +33,12 @@ class DescriptionSanitizerTest extends TestCase
         $this->assertStringContainsString('<h2>Heading</h2>', $out);
     }
 
+    public function test_a_sellers_main_heading_becomes_a_sub_heading(): void
+    {
+        // The listing title is the page's one main heading (H1) for Google.
+        $this->assertSame('<h2>Big <b>title</b></h2><p>Body</p>', $this->s()->sanitize('<h1 class="x">Big <b>title</b></h1><p>Body</p>'));
+    }
+
     public function test_unwraps_disallowed_wrapper_tags_but_keeps_their_text(): void
     {
         $out = $this->s()->sanitize('<div><span>Hello</span> <figure>World</figure></div>');
