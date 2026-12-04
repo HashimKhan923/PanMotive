@@ -41,7 +41,7 @@ class SeoFoundationTest extends TestCase
         $p = Product::create($attrs + [
             'seller_id' => $this->seller->id, 'category_id' => $this->cat->id, 'brand_id' => $brand->id,
             'title' => 'LED Headlight Pair', 'slug' => 'led-headlight-'.Str::random(5), 'part_number' => 'BC-100',
-            'description' => '<p>Bright <strong>LED</strong> headlights. '.str_repeat('Plug and play, both sides included. ', 4).'</p>', 'condition' => 'new',
+            'description' => '<p>Bright <strong>LED</strong> headlights by BrightCo. '.str_repeat('Plug and play, both sides included. ', 4).'</p>', 'condition' => 'new',
             'price' => 199, 'quantity' => 4, 'status' => 'active', 'universal_fit' => true,
         ]);
         // A complete listing (photo, description, fitment/universal) passes the Google quality gate.

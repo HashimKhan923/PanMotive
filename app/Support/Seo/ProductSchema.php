@@ -46,7 +46,7 @@ class ProductSchema
             'image' => $images ?: null,
             'sku' => $product->sku ?: null,
             'mpn' => $product->part_number ?: ($product->oem_number ?: null),
-            'brand' => $product->brand ? ['@type' => 'Brand', 'name' => $product->brand->name] : null,
+            'brand' => ($brand = ListingSeo::publicBrand($product)) ? ['@type' => 'Brand', 'name' => $brand] : null,
             'category' => $product->category?->name,
             'offers' => $offer,
             'aggregateRating' => (int) $product->reviews_count > 0 && (float) $product->avg_rating > 0 ? [

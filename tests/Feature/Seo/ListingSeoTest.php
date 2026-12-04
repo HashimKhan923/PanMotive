@@ -30,7 +30,7 @@ class ListingSeoTest extends TestCase
 
     private Vehicle $civic;
 
-    private const DESC = '<p>Plug-and-play LED headlight assembly with sequential turn signal. Includes both sides, wiring harness and mounting hardware. DOT approved.</p>';
+    private const DESC = '<p>Plug-and-play LED headlight assembly with sequential turn signal. Includes both sides, wiring harness and mounting hardware. Made by BrightCo, DOT approved.</p>';
 
     protected function setUp(): void
     {
@@ -80,6 +80,26 @@ class ListingSeoTest extends TestCase
         $this->assertStringContainsString('<title>2018 Honda Civic LED Headlights Sequential – BrightCo BC-100 | Panmotive</title>', $html);
         $this->assertStringContainsString('alt="LED Headlights Sequential for 2018 Honda Civic"', $html);
         $this->assertStringContainsString('content="index, follow', $html);
+    }
+
+    public function test_a_brand_field_the_listing_never_mentions_is_not_shown_to_google(): void
+    {
+        // Imports often put a supplier's contact name in the brand field.
+        $p = $this->listing(['brand_id' => Brand::create(['name' => 'JEFF', 'slug' => 'jeff'])->id]);
+
+        $this->assertNull(ListingSeo::publicBrand($p));
+        $this->assertStringNotContainsString('JEFF', ListingSeo::title($p));
+        $this->assertArrayNotHasKey('brand', \App\Support\Seo\ProductSchema::for($p->load('fitments.make', 'fitments.model')));
+    }
+
+    public function test_shouting_and_small_print_never_become_the_google_snippet(): void
+    {
+        $p = $this->listing(['description' => '<p>AS-IS NO WARRANTY - NO RETURNS. Bright sequential LED tail lights that plug straight into the factory harness with no cutting needed at all.</p>']);
+        $desc = ListingSeo::description($p);
+
+        $this->assertStringNotContainsString('AS-IS', $desc);
+        $this->assertStringContainsString('Bright sequential LED tail lights that plug straight into the factory harness', $desc);
+        $this->assertDoesNotMatchRegularExpression('/\s\S{1,2}\.\s/', $desc);   // never cut mid-word
     }
 
     public function test_a_seller_written_title_that_already_names_things_is_left_alone(): void

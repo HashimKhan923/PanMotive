@@ -44,8 +44,9 @@ class ListingSeo
         if ($fits && ! self::mentionsMake($core, $p) && mb_strlen($fits.' '.$core) <= 70) {
             $core = $fits.' '.$core;
         }
-        if ($p->brand && stripos($core, $p->brand->name) === false && mb_strlen($core.' – '.$p->brand->name) <= 65) {
-            $core .= ' – '.$p->brand->name;
+        $brand = self::publicBrand($p);
+        if ($brand && stripos($core, $brand) === false && mb_strlen($core.' – '.$brand) <= 65) {
+            $core .= ' – '.$brand;
         }
         if (filled($p->part_number) && stripos(self::bare($core), self::bare($p->part_number)) === false && mb_strlen($core.' '.$p->part_number) <= 62) {
             $core .= ' '.$p->part_number;
@@ -64,10 +65,8 @@ class ListingSeo
         if ($fits = self::fitsLabel($p, 3)) {
             $parts[] = 'Fits '.$fits.'.';
         }
-        $text = self::plainText($p->description);
-        if ($text !== '') {
-            $sentence = Str::of($text)->before('. ')->trim()->toString();
-            $parts[] = Str::limit(mb_strlen($sentence) >= 40 ? $sentence : $text, 95, '').'.';
+        if ($sentence = self::bestSentence($p)) {
+            $parts[] = $sentence;
         }
 
         $facts = [ucfirst(strtolower((string) ($p->condition ?: 'new'))), '$'.number_format($p->effectivePrice(), 2)];
@@ -205,6 +204,63 @@ class ListingSeo
     ];
 
     // ---------------------------------------------------------------- helpers
+
+    /**
+     * The brand Google may see. Imported listings often carry a supplier's or contact's name in the
+     * brand field ("JEFF", "LISA"); showing that as the brand would hurt. So the brand only counts
+     * when the listing itself backs it up — it appears in the title or the description.
+     */
+    public static function publicBrand(Product $p): ?string
+    {
+        $name = trim((string) $p->brand?->name);
+        if (mb_strlen($name) < 2) {
+            return null;
+        }
+        $haystack = $p->title.' '.self::plainText($p->description);
+
+        return preg_match('/(?<![\p{L}\p{N}])'.preg_quote($name, '/').'(?![\p{L}\p{N}])/iu', $haystack)
+            ? (self::isShouting($name) && mb_strlen($name) > 4 ? Str::title(mb_strtolower($name)) : $name)
+            : null;
+    }
+
+    /**
+     * One useful sentence from the description for Google's snippet: skips shouting, legal small print
+     * ("as-is", "no returns") and a sentence that just repeats the title; cut on a word, not mid-word.
+     */
+    private static function bestSentence(Product $p): ?string
+    {
+        $text = self::plainText($p->description);
+        if ($text === '') {
+            return null;
+        }
+        $title = mb_strtolower(self::cleanTitle((string) $p->title));
+        $sentences = preg_split('/(?<=[.!?])\s+/u', $text) ?: [$text];
+
+        foreach ($sentences as $s) {
+            $s = trim($s);
+            $lower = mb_strtolower($s);
+            if (mb_strlen($s) < 30 || self::isShouting($s) || preg_match('/\b(as[- ]is|no returns?|no warranty|all sales (are )?final)\b/i', $s)
+                || str_starts_with($lower, mb_substr($title, 0, 25))) {
+                continue;
+            }
+
+            return self::cutOnWord($s, 100);
+        }
+
+        return null;
+    }
+
+    private static function cutOnWord(string $s, int $max): string
+    {
+        $s = rtrim($s);
+        if (mb_strlen($s) <= $max) {
+            return preg_match('/[.!?]$/u', $s) ? $s : $s.'.';
+        }
+        $cut = mb_substr($s, 0, $max);
+        $cut = preg_replace('/\s+\S*$/u', '', $cut) ?: $cut;
+
+        return rtrim($cut, " ,;:-–—").'…';
+    }
 
     /** "2016–2018 Honda Civic", "Honda Civic & Accord", "Honda, Toyota +2 more" — or null. */
     public static function fitsLabel(Product $p, int $maxModels = 2): ?string
