@@ -33,7 +33,7 @@ class SeoInsightsTest extends TestCase
     private function robotKey(): string
     {
         // A throwaway key made only for these tests; it opens nothing anywhere.
-        $pem = file_get_contents(base_path('tests/fixtures/test-only-robot-key.pem'));
+        $pem = file_get_contents(base_path('tests/Fixtures/test-only-robot-key.pem'));
 
         return json_encode([
             'type' => 'service_account', 'project_id' => 'panmotive-seo', 'private_key_id' => 'abc123',
