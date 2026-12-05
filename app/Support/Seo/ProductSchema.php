@@ -79,19 +79,15 @@ class ProductSchema
         };
     }
 
-    /** Free or flat-rate shipping to the US, with handling + transit days. Weight-based rates are left out. */
+    /** What a guest pays to ship one to the US (the same sum checkout makes), with handling + transit days. */
     private static function shipping(Product $shipped): ?array
     {
-        $policy = app(ShippingEstimateService::class)->policyForProduct($shipped);
-        $method = $policy?->method();
-        if (! in_array($method, ['free', 'flat'], true)) {
-            return null;
-        }
+        $rate = app(ShippingEstimateService::class)->singleItemRate($shipped);
         $handling = max(0, $shipped->effectiveHandlingDays());
 
         return [
             '@type' => 'OfferShippingDetails',
-            'shippingRate' => ['@type' => 'MonetaryAmount', 'value' => $method === 'free' ? '0' : number_format((float) $policy->flat_rate, 2, '.', ''), 'currency' => 'USD'],
+            'shippingRate' => ['@type' => 'MonetaryAmount', 'value' => number_format($rate, 2, '.', ''), 'currency' => 'USD'],
             'shippingDestination' => ['@type' => 'DefinedRegion', 'addressCountry' => 'US'],
             'deliveryTime' => [
                 '@type' => 'ShippingDeliveryTime',

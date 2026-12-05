@@ -133,6 +133,15 @@ class ShippingEstimateService
     }
 
     /** A listing's own policy, else its seller's default. */
+    /**
+     * What a guest pays to ship one of this item to the US (no state surcharge): the same sum checkout
+     * makes. Used for Google (Shopping feed and product results), so the shipping shown there matches.
+     */
+    public function singleItemRate(\App\Models\Product $product): float
+    {
+        return (float) $this->estimate([['product' => $product, 'quantity' => 1, 'line_total' => $product->effectivePrice()]])['shipping'];
+    }
+
     public function policyForProduct(\App\Models\Product $product): ?ShippingPolicy
     {
         if ($product->shipping_policy_id) {

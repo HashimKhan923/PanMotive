@@ -79,12 +79,10 @@ class MerchantFeedController extends Controller
                         .($mpn ? '<g:mpn>'.$x(Str::limit($mpn, 70, '')).'</g:mpn>' : '')
                         .(! $brand || ! $mpn ? '<g:identifier_exists>no</g:identifier_exists>' : '');
 
-                    // Free or flat-rate shipping is stated per item; anything else uses the shipping
-                    // settings in the Merchant Center account.
-                    $policy = $shipping->policyForProduct($p);
-                    if (in_array($policy?->method(), ['free', 'flat'], true)) {
-                        $out .= '<g:shipping><g:country>US</g:country><g:price>'.$money($policy->method() === 'free' ? 0 : $policy->flat_rate).'</g:price></g:shipping>';
-                    }
+                    // Exactly what checkout charges a guest for one of these (weight table, seller policy,
+                    // free over the threshold), so Google never shows a different shipping price.
+                    $out .= '<g:shipping><g:country>US</g:country><g:price>'.$money($shipping->singleItemRate($p)).'</g:price></g:shipping>'
+                        .($p->weight_lbs > 0 ? '<g:shipping_weight>'.number_format((float) $p->weight_lbs, 2, '.', '').' lb</g:shipping_weight>' : '');
                     $handling = max(0, $p->effectiveHandlingDays());
                     $out .= '<g:min_handling_time>'.min($handling, 1).'</g:min_handling_time><g:max_handling_time>'.max(1, $handling).'</g:max_handling_time>'
                         .'<g:custom_label_0>'.$x($p->seller?->sellerProfile?->business_name).'</g:custom_label_0>'
