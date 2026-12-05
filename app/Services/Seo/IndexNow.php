@@ -91,8 +91,9 @@ class IndexNow
                 $status = 0;
             }
             if (! $ok) {
-                // Put them back for the next run, unless the request itself was refused (4xx won't improve).
-                if ($status === 0 || $status === 429 || $status >= 500) {
+                // Put them back for the next run when it may work later: busy (429/5xx), no answer, or
+                // 403 "key not valid", which also happens while a brand-new key is still being checked.
+                if ($status === 0 || $status === 403 || $status === 429 || $status >= 500) {
                     foreach ($chunk as $u) {
                         self::queue($u);
                     }
