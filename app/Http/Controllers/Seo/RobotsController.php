@@ -21,6 +21,17 @@ class RobotsController extends Controller
         '/confirm-password', '/verify-email', '/reset-password', '/storage/', '/*?*sort=',
     ];
 
+    /**
+     * Robots that collect pages to train AI models (not search engines). Kept out, as Cloudflare's
+     * managed robots.txt did before this file replaced it. Search robots (Googlebot, Bingbot) and
+     * AI search assistants that link back (OAI-SearchBot, PerplexityBot) are still welcome.
+     */
+    public const AI_TRAINING_BOTS = [
+        'GPTBot', 'Google-Extended', 'GoogleOther', 'Google-CloudVertexBot', 'ClaudeBot', 'Claude-Web', 'anthropic-ai',
+        'CCBot', 'Applebot-Extended', 'Bytespider', 'meta-externalagent', 'cohere-ai', 'Diffbot', 'omgili',
+        'MistralAI-Training', 'Amazonbot',
+    ];
+
     public function __invoke()
     {
         $lines = Seo::isPortalHost()
@@ -28,6 +39,9 @@ class RobotsController extends Controller
             : array_merge(
                 ['User-agent: *'],
                 array_map(fn ($p) => 'Disallow: '.$p, self::BLOCKED),
+                ['', '# AI training robots (not search engines) stay out.'],
+                array_map(fn ($b) => 'User-agent: '.$b, self::AI_TRAINING_BOTS),
+                ['Disallow: /'],
                 ['', 'Sitemap: '.Seo::siteUrl().'/sitemap.xml'],
             );
 

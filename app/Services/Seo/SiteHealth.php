@@ -119,9 +119,31 @@ class SiteHealth
     private function checkRobots(string $site): void
     {
         $res = $this->fetch($site.'/robots.txt');
-        if ($res && $res['status'] === 200 && preg_match('/^Disallow:\s*\/\s*$/mi', $res['body'])) {
-            $this->add('robots_blocked', $site.'/robots.txt', 'Contains "Disallow: /"');
+        if ($res && $res['status'] === 200 && self::blocksEveryone($res['body'])) {
+            $this->add('robots_blocked', $site.'/robots.txt', 'Tells every robot "Disallow: /"');
         }
+    }
+
+    /** True when the rules for all robots (User-agent: *) shut out the whole site. Rules for single bots don't count. */
+    public static function blocksEveryone(string $robots): bool
+    {
+        $agents = [];
+        $inRules = false;
+        foreach (preg_split('/\R/', $robots) as $line) {
+            $line = trim(preg_replace('/#.*$/', '', $line));
+            if (preg_match('/^user-agent:\s*(.+)$/i', $line, $m)) {
+                $agents = $inRules ? [] : $agents;
+                $inRules = false;
+                $agents[] = trim($m[1]);
+            } elseif (preg_match('/^(dis)?allow:/i', $line)) {
+                $inRules = true;
+                if (in_array('*', $agents, true) && preg_match('/^disallow:\s*\/\s*$/i', $line)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** @return list<string> every address listed in the sitemap */

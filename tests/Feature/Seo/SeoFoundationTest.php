@@ -129,7 +129,10 @@ class SeoFoundationTest extends TestCase
         $this->assertStringContainsString('Disallow: /cart', $robots);
         $this->assertStringContainsString('Disallow: /checkout', $robots);
         $this->assertStringContainsString('Sitemap: '.rtrim(config('app.url'), '/').'/sitemap.xml', $robots);
-        $this->assertStringNotContainsString("Disallow: /\n", $robots);
+        $this->assertFalse(\App\Services\Seo\SiteHealth::blocksEveryone($robots));   // the shop itself is open
+        $this->assertStringContainsString("User-agent: GPTBot\n", $robots);              // AI training robots stay out
+        $this->assertTrue(\App\Services\Seo\SiteHealth::blocksEveryone("User-agent: *\nDisallow: /\n"));
+        $this->assertFalse(\App\Services\Seo\SiteHealth::blocksEveryone("User-agent: GPTBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n"));
     }
 
     public function test_the_sitemap_lists_only_pages_worth_finding(): void
