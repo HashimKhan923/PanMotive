@@ -41,6 +41,8 @@ Route::get('/brands/{brand}', [\App\Http\Controllers\Storefront\LandingControlle
     ->where('brand', '[a-z0-9-]+')->name('landing.brand');
 
 // Offsite Ads catalog feed (Google Merchant RSS — also read by Meta, Pinterest, Microsoft).
+// Google Merchant Center FREE listings feed (no ad fee; see MerchantFeedController).
+Route::get('/feeds/google-shopping.xml', \App\Http\Controllers\Seo\MerchantFeedController::class)->name('feeds.google');
 Route::get('/feeds/offsite/{channel}.xml', [\App\Http\Controllers\Storefront\OffsiteFeedController::class, 'show'])
     ->where('channel', '[a-z]+')->name('feeds.offsite');
 Route::get('/@{slug}', [\App\Http\Controllers\Storefront\LinkInBioController::class, 'show'])->where('slug', '[A-Za-z0-9-]+')->name('bio.show');

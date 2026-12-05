@@ -75,6 +75,24 @@ class DuplicatesRedirectsTest extends TestCase
         $this->assertStringContainsString($solo->slug, $sitemap);
     }
 
+    public function test_the_free_google_shopping_feed_lists_main_complete_listings_without_ad_fees(): void
+    {
+        $a = $this->listing($this->seller('Alpha Parts'), ['part_number' => 'YF-AC18-SS', 'price' => 300]);
+        $b = $this->listing($this->seller('Bravo Motors'), ['part_number' => 'YF-AC18-SS', 'price' => 280, 'sale_price' => 250]);
+        $thin = $this->listing($this->seller('Charlie Co'), ['part_number' => 'X-1', 'price' => 50, 'description' => '<p>Short.</p>']);
+
+        $res = $this->get($this->site.'/feeds/google-shopping.xml')->assertOk();
+        $xml = $res->getContent();
+        $this->assertNotFalse(simplexml_load_string($xml));
+        $this->assertStringContainsString('<g:id>PM-'.$b->id.'</g:id>', $xml);           // main listing of the group
+        $this->assertStringNotContainsString('<g:id>PM-'.$a->id.'</g:id>', $xml);        // its copy is left out
+        $this->assertStringNotContainsString('<g:id>PM-'.$thin->id.'</g:id>', $xml);     // fails the quality gate
+        $this->assertStringContainsString('<g:sale_price>250.00 USD</g:sale_price>', $xml);
+        $this->assertStringContainsString('<g:brand>Yofer</g:brand>', $xml);
+        $this->assertStringContainsString('utm_medium=free_listings', $xml);
+        $this->assertStringNotContainsString('oa=', $xml);                                // never an Offsite Ads (paid) link
+    }
+
     public function test_one_store_listing_a_part_twice_is_not_grouped(): void
     {
         $s = $this->seller('Alpha Parts');

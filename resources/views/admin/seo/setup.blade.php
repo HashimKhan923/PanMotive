@@ -130,6 +130,25 @@
     </form>
 </x-admin.card>
 
+{{-- Step 3b: Google Merchant Center free listings --}}
+<x-admin.card id="merchant" title="Google Shopping · free listings" subtitle="Your parts with photo and price in Google's Shopping tab, Images and Search, for free." class="mb-6">
+    <details class="mb-4">
+        <summary class="cursor-pointer text-sm font-medium text-accent">What is this, and why does it matter?</summary>
+        <p class="mt-2 text-sm text-muted">Google Merchant Center reads a product list (a "feed") from Panmotive every day and shows your parts in the Shopping tab and image results at no cost. This feed lists every complete listing, only the main listing when several sellers sell the same part, and its links never charge sellers an Offsite Ads fee.</p>
+    </details>
+    <div class="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm">
+        <span class="text-muted">Your product feed:</span>
+        <code class="break-all font-mono text-xs">{{ $site }}/feeds/google-shopping.xml</code>
+        <x-copy-button :text="$site.'/feeds/google-shopping.xml'" />
+    </div>
+    <form method="POST" action="{{ route('admin.seo.update') }}" class="flex flex-wrap items-center gap-4">
+        @csrf
+        <input type="hidden" name="section" value="merchant">
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="merchant_done" value="1" @checked($settings['seo.wizard.merchant_done'] ?? false) class="rounded"> Merchant Center is set up and reads the feed</label>
+        <button class="btn-accent btn-sm">Save</button>
+    </form>
+</x-admin.card>
+
 {{-- Step 4: test --}}
 <x-admin.card title="Step 4 · See what Google sees (optional)" subtitle="Free tools from Google and Facebook. Open them any time you want to check a page." class="mb-6">
     <ul class="space-y-3 text-sm">

@@ -42,6 +42,7 @@ class SeoController extends Controller
         'seo.wizard.gsc_verified' => 'Google Search Console verified',
         'seo.wizard.sitemap_submitted' => 'Sitemap sent to Google',
         'seo.wizard.bing_done' => 'Bing Webmaster Tools set up',
+        'seo.wizard.merchant_done' => 'Google Merchant Center (free listings) set up',
     ];
 
     public function index(SitemapController $sitemap)
@@ -83,7 +84,7 @@ class SeoController extends Controller
     public function update(Request $request)
     {
         $data = $request->validate([
-            'section' => ['required', Rule::in(['business', 'google', 'bing'])],
+            'section' => ['required', Rule::in(['business', 'google', 'bing', 'merchant'])],
             'org_name' => 'nullable|string|max:80',
             'org_logo' => 'nullable|url:https|max:500',
             'support_email' => 'nullable|email|max:120',
@@ -97,6 +98,7 @@ class SeoController extends Controller
             'gsc_verified' => 'nullable|boolean',
             'sitemap_submitted' => 'nullable|boolean',
             'bing_done' => 'nullable|boolean',
+            'merchant_done' => 'nullable|boolean',
         ]);
 
         $values = match ($data['section']) {
@@ -110,6 +112,9 @@ class SeoController extends Controller
             'bing' => [
                 'seo.bing_verification' => self::verificationCode($data['bing_verification'] ?? ''),
                 'seo.wizard.bing_done' => $request->boolean('bing_done') ? '1' : '',
+            ],
+            'merchant' => [
+                'seo.wizard.merchant_done' => $request->boolean('merchant_done') ? '1' : '',
             ],
         };
 
