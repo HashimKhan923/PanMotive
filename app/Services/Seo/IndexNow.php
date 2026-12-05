@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Services\Seo;
+
+use App\Models\Product;
+use App\Support\PlatformSettings;
+use App\Support\Seo\Seo;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
+/**
+ * IndexNow: tells Bing (and through it ChatGPT search and Copilot), Yandex, Seznam and Naver the
+ * moment a shop page appears, changes or disappears, instead of waiting for their robots to notice.
+ *
+ * Changed addresses are collected in a short waiting list and sent together every 10 minutes
+ * (`seo:indexnow`), so a busy day of edits is a handful of requests. The key that proves the site is
+ * ours is public by design and served at /{key}.txt.
+ */
+class IndexNow
+{
+    public const ENDPOINT = 'https://api.indexnow.org/indexnow';
+
+    private const PENDING = 'seo.indexnow.pending';
+
+    public const LAST = 'seo.indexnow.last';
+
+    public static function enabled(): bool
+    {
+        return (bool) config('seo.indexnow.enabled');
+    }
+
+    /** The site's IndexNow key, made once and kept in the platform settings. */
+    public static function key(): string
+    {
+        $key = (string) config('seo.indexnow_key');
+        if (! preg_match('/^[a-f0-9]{32}$/', $key)) {
+            $key = bin2hex(random_bytes(16));
+            PlatformSettings::save(['seo.indexnow_key' => $key], null);
+        }
+
+        return $key;
+    }
+
+    public static function queue(string $url): void
+    {
+        if (! self::enabled() || ! str_starts_with($url, Seo::siteUrl().'/')) {
+            return;
+        }
+        $list = Cache::get(self::PENDING, []);
+        $list[$url] = true;
+        Cache::forever(self::PENDING, array_slice($list, -10000, null, true));
+    }
+
+    /** A listing changed in a way search engines should see (resold copies point at their supplier, so they're skipped). */
+    public static function queueProduct(Product $p): void
+    {
+        if ($p->source_product_id) {
+            return;
+        }
+        self::queue(route('products.show', $p->slug));
+        if ($p->wasChanged('slug') && ($old = $p->getOriginal('slug'))) {
+            self::queue(route('products.show', $old));
+        }
+    }
+
+    /** Send everything waiting. Returns how many addresses went out. */
+    public function flush(): int
+    {
+        $list = array_keys(Cache::pull(self::PENDING, []));
+        // Same address sent within the last hour: skip (IndexNow asks not to repeat quickly).
+        $urls = array_values(array_filter($list, fn ($u) => ! Cache::has('seo.indexnow.sent.'.md5($u))));
+        if (! $urls || ! self::enabled()) {
+            return 0;
+        }
+
+        $site = Seo::siteUrl();
+        $key = self::key();
+        $sent = 0;
+        foreach (array_chunk($urls, 10000) as $chunk) {
+            try {
+                $res = Http::timeout(30)->acceptJson()->post(self::ENDPOINT, [
+                    'host' => parse_url($site, PHP_URL_HOST),
+                    'key' => $key,
+                    'keyLocation' => $site.'/'.$key.'.txt',
+                    'urlList' => $chunk,
+                ]);
+                $ok = $res->successful();
+                $status = $res->status();
+            } catch (\Throwable) {
+                $ok = false;
+                $status = 0;
+            }
+            if (! $ok) {
+                // Put them back for the next run, unless the request itself was refused (4xx won't improve).
+                if ($status === 0 || $status === 429 || $status >= 500) {
+                    foreach ($chunk as $u) {
+                        self::queue($u);
+                    }
+                }
+                Cache::forever(self::LAST, ['at' => now()->toIso8601String(), 'count' => 0, 'status' => $status]);
+
+                return $sent;
+            }
+            foreach ($chunk as $u) {
+                Cache::put('seo.indexnow.sent.'.md5($u), true, now()->addHour());
+            }
+            $sent += count($chunk);
+            Cache::forever(self::LAST, ['at' => now()->toIso8601String(), 'count' => count($chunk), 'status' => $status]);
+        }
+
+        return $sent;
+    }
+
+    public static function pendingCount(): int
+    {
+        return count(Cache::get(self::PENDING, []));
+    }
+}

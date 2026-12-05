@@ -104,6 +104,22 @@ class Product extends Model implements HasMedia
             }
         });
 
+        // IndexNow: search engines hear about a listing that went live, changed what shoppers see,
+        // went in or out of stock, or was removed (sent in batches by `seo:indexnow`).
+        static::created(function (Product $product) {
+            if ($product->status === 'active') {
+                \App\Services\Seo\IndexNow::queueProduct($product);
+            }
+        });
+        static::updated(function (Product $product) {
+            $shown = ['status', 'slug', 'title', 'description', 'price', 'sale_price', 'condition'];
+            $stockFlip = $product->wasChanged('quantity') && (($product->getOriginal('quantity') > 0) !== ($product->quantity > 0));
+            if ($product->wasChanged($shown) || $stockFlip) {
+                \App\Services\Seo\IndexNow::queueProduct($product);
+            }
+        });
+        static::deleted(fn (Product $product) => \App\Services\Seo\IndexNow::queueProduct($product));
+
         // Queued SEO regeneration (never synchronous). Skipped entirely when no
         // AI key is configured so it isn't a no-op job on every save.
         if (! config('services.anthropic.key')) {

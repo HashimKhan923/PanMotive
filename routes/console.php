@@ -35,3 +35,5 @@ Schedule::command('seo:health --pending')->everyMinute()->withoutOverlapping(60)
 Schedule::command('seo:daily')->dailyAt('06:15')->withoutOverlapping(60);
 // SEO: last month's report on the 3rd (Google's numbers are final by then).
 Schedule::command('seo:monthly-report')->monthlyOn(3, '07:00')->withoutOverlapping(60);
+// SEO: tell Bing & co. about changed listings and guides (IndexNow), in small batches.
+Schedule::command('seo:indexnow')->everyTenMinutes()->withoutOverlapping(10);

@@ -28,6 +28,12 @@ return [
     // "index") only from this many listings, so Google never sees thin, near-empty pages.
     'landing_min_index' => 2,
 
+    // IndexNow: tell Bing & co. about changed pages straight away (live site only).
+    'indexnow' => [
+        'enabled' => (bool) env('SEO_INDEXNOW', env('APP_ENV') === 'production'),
+    ],
+    'indexnow_key' => '',   // made automatically on first use (App\Services\Seo\IndexNow)
+
     // Where the Monthly SEO Report is emailed on the 3rd of each month (blank = no email).
     'report_email' => '',
 

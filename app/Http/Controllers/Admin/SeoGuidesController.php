@@ -192,6 +192,9 @@ class SeoGuidesController extends Controller
         if ($old && $old !== $guide->cover_path) {
             Storage::disk('public')->delete($old);
         }
+        if ($guide->isPublished() || $guide->getOriginal('published_at')) {
+            \App\Services\Seo\IndexNow::queue(route('guides.show', $guide->slug));   // new, changed or unpublished guide
+        }
         if ($oldSlug && $oldSlug !== $guide->slug) {
             \App\Models\Redirect::point('/guides/'.$oldSlug, '/guides/'.$guide->slug, 301, 'guide', $request->user()->id);
         }

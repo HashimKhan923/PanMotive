@@ -67,6 +67,12 @@ Route::get('/p/{page}', function (\App\Models\Page $page) {
     return view('storefront.page', compact('page'));
 })->name('pages.show');
 Route::get('/robots.txt', \App\Http\Controllers\Seo\RobotsController::class)->name('robots');
+// IndexNow key file: proves to Bing & co. that the IndexNow pings really come from us.
+Route::get('/{key}.txt', function (string $key) {
+    abort_unless(hash_equals(\App\Services\Seo\IndexNow::key(), $key), 404);
+
+    return response($key, 200, ['Content-Type' => 'text/plain; charset=UTF-8']);
+})->where('key', '[a-f0-9]{32}')->name('indexnow.key');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap');
 Route::get('/sitemaps/{type}-{page}.xml', [SitemapController::class, 'show'])
     ->where(['type' => 'pages|categories|brands|sellers|vehicles|products', 'page' => '[0-9]+'])->name('sitemap.part');

@@ -130,6 +130,23 @@
     </form>
 </x-admin.card>
 
+{{-- IndexNow status (automatic) --}}
+@php($inLast = \Illuminate\Support\Facades\Cache::get(\App\Services\Seo\IndexNow::LAST))
+<x-admin.card title="IndexNow · instant updates to Bing (automatic)" subtitle="When a listing goes live, changes or is removed, Panmotive tells Bing (and through it ChatGPT search and Copilot), Yandex, Seznam and Naver within about 10 minutes. Nothing to do." class="mb-6">
+    <dl class="grid gap-3 text-sm sm:grid-cols-3">
+        <div><dt class="text-xs text-muted">Status</dt><dd class="font-medium">{{ \App\Services\Seo\IndexNow::enabled() ? 'On' : 'Off (only runs on the live site)' }}</dd></div>
+        <div><dt class="text-xs text-muted">Waiting to send</dt><dd class="font-medium tabular-nums">{{ number_format(\App\Services\Seo\IndexNow::pendingCount()) }} pages</dd></div>
+        <div><dt class="text-xs text-muted">Last sent</dt><dd class="font-medium">
+            @if ($inLast)
+                {{ \Illuminate\Support\Carbon::parse($inLast['at'])->diffForHumans() }} ·
+                @if (in_array($inLast['status'], [200, 202], true)){{ $inLast['count'] }} pages, accepted@else<span class="text-rose-600 dark:text-rose-400">refused (code {{ $inLast['status'] }}), will retry</span>@endif
+            @else
+                Not yet
+            @endif
+        </dd></div>
+    </dl>
+</x-admin.card>
+
 {{-- Step 3b: Google Merchant Center free listings --}}
 <x-admin.card id="merchant" title="Google Shopping · free listings" subtitle="Your parts with photo and price in Google's Shopping tab, Images and Search, for free." class="mb-6">
     <details class="mb-4">
