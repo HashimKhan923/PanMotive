@@ -83,7 +83,7 @@
         <li>Open <a href="https://search.google.com/search-console" target="_blank" rel="noopener" class="font-medium text-accent hover:underline">Google Search Console</a> and sign in with the Google account you will keep for the business.</li>
         <li>Click <strong>Add property</strong>. Choose the box on the right, <strong>URL prefix</strong>, type <code class="rounded bg-surface-2 px-1">{{ $site }}</code> and click <strong>Continue</strong>.</li>
         <li>Under <strong>Other verification methods</strong>, open <strong>HTML tag</strong> and click <strong>Copy</strong>.</li>
-        <li>Paste it in the box below and click <strong>Save</strong>. (You can paste the whole tag — we keep only the code.)</li>
+        <li>Paste <strong>only the code</strong> into the box below: the letters and numbers inside the quotes after <code>content=</code>, without <code>&lt;meta</code> or quotes. Then click <strong>Save</strong>. (Cloudflare's firewall blocks a whole tag pasted into a form.)</li>
         <li>Go back to Google and click <strong>Verify</strong>. When it says "Ownership verified", tick the first box below.</li>
         <li>In Search Console's left menu click <strong>Sitemaps</strong>. In "Add a new sitemap" type <code class="rounded bg-surface-2 px-1">sitemap.xml</code> and click <strong>Submit</strong>. Tick the second box.</li>
     </ol>
@@ -92,7 +92,7 @@
         <input type="hidden" name="section" value="google">
         <label class="block text-sm">
             <span class="font-medium">Google verification code</span>
-            <input name="google_verification" value="{{ old('google_verification', $settings['seo.google_verification'] ?? '') }}" placeholder='<meta name="google-site-verification" content="…" />' class="input mt-1 w-full font-mono text-xs">
+            <input name="google_verification" value="{{ old('google_verification', $settings['seo.google_verification'] ?? '') }}" placeholder='Only the code, e.g. aBcD1234EfGh5678…' class="input mt-1 w-full font-mono text-xs">
             @if (filled($settings['seo.google_verification'] ?? null))<span class="mt-1 block text-xs text-emerald-600">Saved — it is on every page now. Click Verify in Google.</span>@endif
         </label>
         <div class="flex items-center gap-2 rounded-lg border border-line p-3 text-sm">
@@ -116,14 +116,14 @@
         <li>Finish Step 2 first.</li>
         <li>Open <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener" class="font-medium text-accent hover:underline">Bing Webmaster Tools</a> and sign in (your Google account works).</li>
         <li>Choose <strong>Import your sites from Google Search Console</strong>, allow access, select panmotive.com and click <strong>Import</strong>. That's it — your site and sitemap come across.</li>
-        <li>Only if you add the site by hand instead: copy Bing's <strong>HTML Meta Tag</strong> into the box below, Save, then click Verify in Bing.</li>
+        <li>If Bing still asks you to verify: open <strong>HTML Meta Tag</strong>, copy <strong>only the code</strong> inside the quotes after <code>content=</code> into the box below, Save, then click Verify in Bing.</li>
     </ol>
     <form method="POST" action="{{ route('admin.seo.update') }}" class="space-y-4">
         @csrf
         <input type="hidden" name="section" value="bing">
         <label class="block text-sm">
             <span class="font-medium">Bing verification code (only if needed)</span>
-            <input name="bing_verification" value="{{ old('bing_verification', $settings['seo.bing_verification'] ?? '') }}" placeholder='<meta name="msvalidate.01" content="…" />' class="input mt-1 w-full font-mono text-xs">
+            <input name="bing_verification" value="{{ old('bing_verification', $settings['seo.bing_verification'] ?? '') }}" placeholder='Only the code, e.g. 1A2B3C4D5E6F7890…' class="input mt-1 w-full font-mono text-xs">
         </label>
         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="bing_done" value="1" @checked($settings['seo.wizard.bing_done'] ?? false) class="rounded"> Bing is set up</label>
         <button class="btn-accent btn-sm">Save</button>
