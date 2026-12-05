@@ -280,8 +280,11 @@ class SearchConsole
     private function call(string $method, string $path, array $body = []): Response
     {
         try {
-            $res = Http::withToken($this->token())->acceptJson()->timeout(30)->retry(2, 500, throw: false)
-                ->{$method}(self::API.$path, $method === 'get' ? [] : $body);
+            $http = Http::withToken($this->token())->acceptJson()->timeout(30)->retry(2, 500, throw: false);
+            // Google refuses an empty JSON body ("[]") on calls that take none, like sending the sitemap (PUT).
+            $res = $method === 'get' || $body === []
+                ? $http->send(strtoupper($method), self::API.$path)
+                : $http->{$method}(self::API.$path, $body);
         } catch (\Illuminate\Http\Client\ConnectionException) {
             throw new SearchConsoleException('Could not reach Google just now. Try again in a minute.');
         }

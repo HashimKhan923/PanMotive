@@ -93,6 +93,7 @@ class SeoInsightsTest extends TestCase
             ->assertDontSee('PRIVATE KEY');
 
         $this->actingAs($this->admin)->post($this->adminUrl.'/seo/google/sitemap')->assertSessionHas('success');
+        Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_contains($r->url(), '/sitemaps/') && $r->body() === '');   // Google rejects "[]"
         $this->assertTrue((bool) config('seo.wizard.sitemap_submitted'));
 
         $this->actingAs($this->admin)->delete($this->adminUrl.'/seo/google')->assertSessionHas('success');
