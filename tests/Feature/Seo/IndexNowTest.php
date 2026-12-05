@@ -41,7 +41,7 @@ class IndexNowTest extends TestCase
         $live = $this->product();
         $this->product(['status' => 'draft']);                 // a draft isn't news for search engines
         $quiet = $this->product();
-        Cache::forget('seo.indexnow.pending');
+        \Illuminate\Support\Facades\DB::table('indexnow_queue')->delete();
         $quiet->update(['views_count' => 10]);                  // invisible change: nothing queued
         $live->update(['price' => 45]);                          // price change: queued
         $this->assertSame(1, IndexNow::pendingCount());
@@ -68,17 +68,17 @@ class IndexNowTest extends TestCase
     public function test_out_of_stock_and_removed_listings_are_reported_and_failures_retry(): void
     {
         $p = $this->product();
-        Cache::forget('seo.indexnow.pending');
+        \Illuminate\Support\Facades\DB::table('indexnow_queue')->delete();
         $p->update(['quantity' => 2]);                           // still in stock: not news
         $this->assertSame(0, IndexNow::pendingCount());
         $p->update(['quantity' => 0]);                           // sold out: news
         $this->assertSame(1, IndexNow::pendingCount());
 
-        Http::fake(['api.indexnow.org/*' => Http::response('', 503)]);
+        Http::fake(['*' => Http::response('', 503)]);                     // every engine busy
         $this->artisan('seo:indexnow');
         $this->assertSame(1, IndexNow::pendingCount());          // Bing was busy: kept for the next run
 
-        Cache::forget('seo.indexnow.pending');
+        \Illuminate\Support\Facades\DB::table('indexnow_queue')->delete();
         $p->delete();
         $this->assertSame(1, IndexNow::pendingCount());
     }

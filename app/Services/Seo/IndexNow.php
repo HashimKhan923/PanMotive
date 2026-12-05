@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Support\PlatformSettings;
 use App\Support\Seo\Seo;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -25,8 +26,6 @@ class IndexNow
      * address refuses (Bing can take a day or two to accept a brand-new key), Yandex passes it on.
      */
     public const ENDPOINTS = [self::ENDPOINT, 'https://yandex.com/indexnow'];
-
-    private const PENDING = 'seo.indexnow.pending';
 
     public const LAST = 'seo.indexnow.last';
 
@@ -52,9 +51,11 @@ class IndexNow
         if (! self::enabled() || ! str_starts_with($url, Seo::siteUrl().'/')) {
             return;
         }
-        $list = Cache::get(self::PENDING, []);
-        $list[$url] = true;
-        Cache::forever(self::PENDING, array_slice($list, -10000, null, true));
+        try {
+            DB::table('indexnow_queue')->insertOrIgnore(['url_hash' => sha1($url), 'url' => $url, 'created_at' => now()]);
+        } catch (\Throwable) {
+            // Telling search engines is a nice-to-have: never let it break saving a listing.
+        }
     }
 
     /** A listing changed in a way search engines should see (resold copies point at their supplier, so they're skipped). */
@@ -72,10 +73,14 @@ class IndexNow
     /** Send everything waiting. Returns how many addresses went out. */
     public function flush(): int
     {
-        $list = array_keys(Cache::pull(self::PENDING, []));
+        if (! self::enabled()) {
+            return 0;
+        }
+        $rows = DB::table('indexnow_queue')->orderBy('id')->limit(10000)->get(['id', 'url']);
+        DB::table('indexnow_queue')->whereIn('id', $rows->pluck('id'))->delete();
         // Same address sent within the last hour: skip (IndexNow asks not to repeat quickly).
-        $urls = array_values(array_filter($list, fn ($u) => ! Cache::has('seo.indexnow.sent.'.md5($u))));
-        if (! $urls || ! self::enabled()) {
+        $urls = $rows->pluck('url')->reject(fn ($u) => Cache::has('seo.indexnow.sent.'.md5($u)))->values()->all();
+        if (! $urls) {
             return 0;
         }
 
@@ -127,6 +132,6 @@ class IndexNow
 
     public static function pendingCount(): int
     {
-        return count(Cache::get(self::PENDING, []));
+        return DB::table('indexnow_queue')->count();
     }
 }
