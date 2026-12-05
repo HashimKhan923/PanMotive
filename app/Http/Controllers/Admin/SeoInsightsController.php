@@ -53,10 +53,18 @@ class SeoInsightsController extends Controller
     /** The robot's key file: checked, stored encrypted, never shown again. */
     public function key(Request $request, SearchConsole $gsc)
     {
-        $request->validate(['key_file' => 'required|file|max:20']);
+        // The admin page sends the file base64-encoded (key_b64) so Cloudflare's firewall doesn't block a raw
+        // private key in transit; a plain file upload (key_file) still works too.
+        $request->validate([
+            'key_b64' => 'required_without:key_file|nullable|string|max:30000',
+            'key_file' => 'required_without:key_b64|nullable|file|max:20',
+        ]);
+        $json = $request->filled('key_b64')
+            ? (string) base64_decode((string) $request->input('key_b64'), true)
+            : (string) file_get_contents($request->file('key_file')->getRealPath());
 
         try {
-            $key = SearchConsole::parseKey((string) file_get_contents($request->file('key_file')->getRealPath()));
+            $key = SearchConsole::parseKey($json);
         } catch (SearchConsoleException $e) {
             return back()->withErrors(['key_file' => $e->getMessage()]);
         }

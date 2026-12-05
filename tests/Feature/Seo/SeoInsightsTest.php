@@ -74,8 +74,9 @@ class SeoInsightsTest extends TestCase
 
         $this->actingAs($this->admin)->get($this->adminUrl.'/seo/dashboard')->assertOk()->assertSee('Connect Google Search Console');
 
+        // The page sends the key base64-encoded (Cloudflare blocks a raw private key in a request).
         $this->actingAs($this->admin)->post($this->adminUrl.'/seo/google/key', [
-            'key_file' => UploadedFile::fake()->createWithContent('robot.json', $this->robotKey()),
+            'key_b64' => base64_encode($this->robotKey()),
         ])->assertRedirect()->assertSessionHas('success');
 
         // Stored encrypted, the only property was picked, and the wizard step is ticked.

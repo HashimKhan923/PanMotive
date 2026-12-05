@@ -38,10 +38,16 @@
                     <div><strong>Create the robot.</strong> Open <a href="https://console.cloud.google.com/iam-admin/serviceaccounts/create" target="_blank" rel="noopener" class="text-accent hover:underline">Service accounts → Create</a>. Name it <code class="rounded bg-surface-2 px-1">panmotive-seo</code>, click <strong>Create and continue</strong>, skip the optional steps and click <strong>Done</strong>.</div></li>
                 <li class="flex gap-3"><span class="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold">5</span>
                     <div><strong>Download its key.</strong> Click the robot in the list → <strong>Keys</strong> tab → <strong>Add key</strong> → <strong>Create new key</strong> → <strong>JSON</strong> → <strong>Create</strong>. A small <code>.json</code> file downloads. Upload it here:
-                        <form method="POST" action="{{ route('admin.seo.gsc.key') }}" enctype="multipart/form-data" class="mt-3 flex flex-wrap items-center gap-2">
+                        {{-- The file is read in the browser and sent base64-encoded: Cloudflare's firewall blocks any
+                             request that carries a raw private key, even to our own admin. --}}
+                        <form method="POST" action="{{ route('admin.seo.gsc.key') }}" class="mt-3 flex flex-wrap items-center gap-2"
+                              x-data="{ ready: false, async read(e) { const f = e.target.files[0]; this.ready = false; if (!f) return;
+                                  const bytes = new Uint8Array(await f.arrayBuffer()); let s = ''; bytes.forEach(b => s += String.fromCharCode(b));
+                                  this.$refs.b64.value = btoa(s); this.ready = true; } }">
                             @csrf
-                            <input type="file" name="key_file" accept=".json,application/json" required class="input text-sm">
-                            <button class="btn-accent btn-sm">Upload key</button>
+                            <input type="file" accept=".json,application/json" required class="input text-sm" @change="read($event)">
+                            <input type="hidden" name="key_b64" x-ref="b64">
+                            <button class="btn-accent btn-sm" :disabled="!ready">Upload key</button>
                         </form>
                         <p class="mt-2 text-xs text-muted">The key is stored encrypted and never shown again. Delete the downloaded file from your computer afterwards.</p>
                     </div></li>
