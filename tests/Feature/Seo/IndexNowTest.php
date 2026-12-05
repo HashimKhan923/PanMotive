@@ -83,6 +83,21 @@ class IndexNowTest extends TestCase
         $this->assertSame(1, IndexNow::pendingCount());
     }
 
+    public function test_when_the_main_address_refuses_a_new_key_another_engine_takes_the_batch(): void
+    {
+        Http::fake([
+            'api.indexnow.org/*' => Http::response(['errorCode' => 'UserForbiddedToAccessSite'], 403),
+            'yandex.com/*' => Http::response(['success' => true], 202),
+        ]);
+        $p = $this->product();
+
+        $this->artisan('seo:indexnow')->assertSuccessful();
+
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), 'yandex.com/indexnow') && $r['urlList'] === [route('products.show', $p->slug)]);
+        $this->assertSame(0, IndexNow::pendingCount());
+        $this->assertSame(202, Cache::get(IndexNow::LAST)['status']);
+    }
+
     public function test_nothing_is_queued_or_sent_when_switched_off(): void
     {
         config(['seo.indexnow.enabled' => false]);

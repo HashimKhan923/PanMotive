@@ -20,6 +20,12 @@ class IndexNow
 {
     public const ENDPOINT = 'https://api.indexnow.org/indexnow';
 
+    /**
+     * Tried in order. Engines in IndexNow share every submission with each other, so when the main
+     * address refuses (Bing can take a day or two to accept a brand-new key), Yandex passes it on.
+     */
+    public const ENDPOINTS = [self::ENDPOINT, 'https://yandex.com/indexnow'];
+
     private const PENDING = 'seo.indexnow.pending';
 
     public const LAST = 'seo.indexnow.last';
@@ -77,18 +83,25 @@ class IndexNow
         $key = self::key();
         $sent = 0;
         foreach (array_chunk($urls, 10000) as $chunk) {
-            try {
-                $res = Http::timeout(30)->acceptJson()->post(self::ENDPOINT, [
-                    'host' => parse_url($site, PHP_URL_HOST),
-                    'key' => $key,
-                    'keyLocation' => $site.'/'.$key.'.txt',
-                    'urlList' => $chunk,
-                ]);
-                $ok = $res->successful();
-                $status = $res->status();
-            } catch (\Throwable) {
-                $ok = false;
-                $status = 0;
+            $ok = false;
+            $status = 0;
+            foreach (self::ENDPOINTS as $endpoint) {
+                try {
+                    $res = Http::timeout(30)->acceptJson()->post($endpoint, [
+                        'host' => parse_url($site, PHP_URL_HOST),
+                        'key' => $key,
+                        'keyLocation' => $site.'/'.$key.'.txt',
+                        'urlList' => $chunk,
+                    ]);
+                    $ok = $res->successful();
+                    $status = $res->status();
+                } catch (\Throwable) {
+                    $ok = false;
+                    $status = 0;
+                }
+                if ($ok) {
+                    break;
+                }
             }
             if (! $ok) {
                 // Put them back for the next run when it may work later: busy (429/5xx), no answer, or
