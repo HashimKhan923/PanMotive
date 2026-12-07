@@ -162,6 +162,19 @@ class SeoInsightsTest extends TestCase
         $this->actingAs($this->admin)->get($this->adminUrl.'/seo/dashboard')->assertOk()->assertSee('Site health');
     }
 
+    public function test_a_shop_closed_for_maintenance_is_reported_as_closed_not_as_crashing_pages(): void
+    {
+        config(['seo.health.pause_ms' => 0, 'seo.health.resolve_ip' => null, 'marketplace.platform.maintenance' => true]);
+        Http::fake(['*' => Http::response('Back soon', 503)]);
+
+        $this->artisan('seo:health')->assertSuccessful();
+
+        $keys = collect(SeoHealthRun::latest('id')->first()->issues)->pluck('key');
+        $this->assertTrue($keys->contains('maintenance'));
+        $this->assertFalse($keys->contains('server_errors'));
+        Http::assertNothingSent();   // no point opening pages that all say "back soon"
+    }
+
     public function test_run_now_queues_one_check_that_the_scheduler_picks_up(): void
     {
         config(['seo.health.pause_ms' => 0, 'seo.health.resolve_ip' => null]);

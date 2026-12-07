@@ -27,6 +27,7 @@ class SiteHealth
      * and (optionally) the admin screen that fixes it.
      */
     public const ISSUES = [
+        'maintenance' => ['critical', 'The shop is closed for maintenance', 'Maintenance mode is on, so shoppers and Google see a "back soon" page instead of the shop. That is fine for a short while; after a few days Google starts dropping pages from its results.', 'When you are ready, turn off "Maintenance mode" in Admin → Settings → Site switches. The full check runs again on Monday, or click "Run check now".', 'admin.settings.index'],
         'robots_blocked' => ['critical', 'robots.txt blocks Google', 'robots.txt tells search engines to stay out of the whole shop, so nothing can appear on Google.', 'This should never happen on the live shop. Tell your developer straight away.'],
         'sitemap_broken' => ['critical', 'The sitemap does not open', 'The sitemap is the list of pages you hand to Google. If it fails, Google finds new listings much more slowly.', 'Open the sitemap link below. If it shows an error, tell your developer.'],
         'server_errors' => ['critical', 'Pages that crash', 'These pages show an error instead of the page. Google drops pages that keep failing.', 'Send this list to your developer; the error log has the details.'],
@@ -70,6 +71,14 @@ class SiteHealth
         $site = Seo::siteUrl();
         $this->host = (string) parse_url($site, PHP_URL_HOST);
         $this->origin = (parse_url($site, PHP_URL_SCHEME) ?: 'https').'://'.$this->host.(($port = parse_url($site, PHP_URL_PORT)) ? ':'.$port : '');
+
+        // A closed shop answers "back soon" (503) everywhere: say that, instead of reporting every page as broken.
+        if (config('marketplace.platform.maintenance')) {
+            $this->add('maintenance', $site, 'Shoppers and Google see the "back soon" page');
+            $this->checkSetup();
+
+            return $this->result();
+        }
 
         $this->checkRobots($site);
         $inSitemap = $this->checkSitemap($site);
