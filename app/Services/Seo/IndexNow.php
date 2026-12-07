@@ -73,7 +73,9 @@ class IndexNow
     /** Send everything waiting. Returns how many addresses went out. */
     public function flush(): int
     {
-        if (! self::enabled()) {
+        // While the shop is closed (maintenance mode) every page and the key file say "back soon":
+        // keep the list and send it once the shop is open again.
+        if (! self::enabled() || config('marketplace.platform.maintenance')) {
             return 0;
         }
         $rows = DB::table('indexnow_queue')->orderBy('id')->limit(10000)->get(['id', 'url']);

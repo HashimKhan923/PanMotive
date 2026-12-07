@@ -98,6 +98,22 @@ class IndexNowTest extends TestCase
         $this->assertSame(202, Cache::get(IndexNow::LAST)['status']);
     }
 
+    public function test_changes_wait_while_the_shop_is_closed_and_go_out_when_it_opens(): void
+    {
+        Http::fake(['*' => Http::response('', 200)]);
+        config(['marketplace.platform.maintenance' => true]);
+        $this->product();
+
+        $this->artisan('seo:indexnow');
+        Http::assertNothingSent();
+        $this->assertSame(1, IndexNow::pendingCount());
+
+        config(['marketplace.platform.maintenance' => false]);
+        $this->artisan('seo:indexnow');
+        Http::assertSentCount(1);
+        $this->assertSame(0, IndexNow::pendingCount());
+    }
+
     public function test_nothing_is_queued_or_sent_when_switched_off(): void
     {
         config(['seo.indexnow.enabled' => false]);
