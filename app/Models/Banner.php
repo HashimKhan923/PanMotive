@@ -11,6 +11,7 @@ class Banner extends Model
 {
     /** Where on the homepage a banner can go. */
     public const PLACEMENTS = [
+        'hero' => 'Top of homepage, right half (photo slider)',
         'below_categories' => 'Under "Shop by category"',
         'below_deals' => 'Under "Today\'s deals"',
         'below_listings' => 'Under "New listings"',
@@ -58,6 +59,14 @@ class Banner extends Model
             default => 'live',
         };
     }
+
+    /** Transitions the hero photo slider can use (Admin → Content → Homepage). */
+    public const HERO_EFFECTS = [
+        'cut' => 'Forward cut wipe (brand angle)',
+        'zoom' => 'Fade and zoom',
+        'slide' => 'Slide with depth',
+        'mix' => 'Mix all three',
+    ];
 
     public function placementLabel(): string
     {

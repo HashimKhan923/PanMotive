@@ -541,3 +541,10 @@ a.adm-card:hover, .adm-card-link:hover { border-color: rgb(var(--c-accent) / .45
 @media (prefers-reduced-motion: reduce) {
     .pm-banner-kenburns, .pm-banner-float { animation: none; }
 }
+
+/* Homepage hero photo slider (components/home/hero-slider.blade.php + js/hero-slider.js). */
+.pm-hero-slider { touch-action: pan-y; }
+.pm-hero-slide { visibility: hidden; z-index: 1; }
+.pm-hero-slide.is-active { visibility: visible; z-index: 2; }
+.pm-hero-slide.is-entering { visibility: visible; z-index: 3; }
+.pm-hero-band { position: absolute; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; background: #E51B2B; }

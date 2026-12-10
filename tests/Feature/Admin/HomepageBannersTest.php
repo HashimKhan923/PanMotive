@@ -186,4 +186,55 @@ class HomepageBannersTest extends TestCase
         $this->actingAs($buyer)->delete(route('admin.banners.destroy', $banner))->assertForbidden();
         $this->assertModelExists($banner);
     }
+    public function test_hero_slide_needs_a_photo_but_no_words_and_plays_in_the_hero(): void
+    {
+        $admin = $this->admin();
+        $slide = ['eyebrow' => '', 'title' => '', 'subtitle' => '', 'button_label' => '', 'button_url' => '', 'placement' => 'hero'];
+
+        // No photo: refused with a plain message.
+        $this->actingAs($admin)->post(route('admin.banners.store'), $this->fields($slide))->assertSessionHasErrors('image');
+        // Too small for the big upright frame.
+        $this->actingAs($admin)->post(route('admin.banners.store'), $this->fields($slide + ['image' => UploadedFile::fake()->image('s.jpg', 700, 500)]))->assertSessionHasErrors('image');
+
+        $this->actingAs($admin)->post(route('admin.banners.store'), $this->fields($slide + ['image' => UploadedFile::fake()->image('a.jpg', 1600, 2000)]))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->post(route('admin.banners.store'), $this->fields(['eyebrow' => 'New in', 'title' => 'Coilovers for every build', 'placement' => 'hero', 'sort_order' => 2, 'image' => UploadedFile::fake()->image('b.jpg', 1600, 2000)]))->assertSessionHasNoErrors();
+        $this->assertSame(2, Banner::where('placement', 'hero')->count());
+        $this->assertSame('', Banner::where('sort_order', 1)->value('title'));
+
+        // Editing the photo-only slide keeps its photo without uploading it again.
+        $first = Banner::where('sort_order', 1)->first();
+        $this->actingAs($admin)->patch(route('admin.banners.update', $first), $this->fields($slide))->assertSessionHasNoErrors();
+        $this->actingAs($admin)->get(route('admin.banners.index'))->assertOk()->assertSee('Photo slide (no words)');
+
+        $html = $this->asVisitor()->get(rtrim(config('app.url'), '/').'/')->assertOk()
+            ->assertSee('data-hero-slider', false)
+            ->assertSee('data-effect="cut"', false)
+            ->assertSee('Coilovers for every build')
+            ->assertSee('href="/shop?category=brakes"', false)
+            ->assertSee('aria-label="Next photo"', false)
+            ->getContent();
+        // Hero slides never also show as a wide banner further down.
+        $this->assertStringNotContainsString('data-banner-rail', $html);
+    }
+
+    public function test_hero_buttons_and_slider_settings_are_editable(): void
+    {
+        $admin = $this->admin();
+        Banner::create(['title' => 'Only slide', 'placement' => 'hero', 'is_active' => true, 'image_path' => 'banners/x.jpg']);
+
+        $base = ['hero_line_1' => 'Find the part.', 'hero_text' => 'Great parts.', 'hero_slider_effect' => 'zoom', 'hero_slider_seconds' => 9];
+        $this->actingAs($admin)->post(route('admin.content.home'), ['hero_slider_effect' => 'spin'] + $base)->assertSessionHasErrors('hero_slider_effect');
+        $this->actingAs($admin)->post(route('admin.content.home'), $base + ['hero_button_1_label' => 'Go', 'hero_button_1_url' => 'javascript:alert(1)'])->assertSessionHasErrors('hero_button_1_url');
+        $this->actingAs($admin)->post(route('admin.content.home'), $base + [
+            'hero_button_1_label' => 'Browse brakes', 'hero_button_1_url' => '/shop?category=brakes',
+            'hero_slider_captions' => '1',
+        ])->assertSessionHas('success');
+
+        $html = $this->asVisitor()->get(rtrim(config('app.url'), '/').'/')->assertOk()
+            ->assertSee('Browse brakes')
+            ->assertSee('data-effect="zoom"', false)->assertSee('data-seconds="9"', false)
+            ->getContent();
+        // One slide: no carousel controls.
+        $this->assertStringNotContainsString('aria-label="Next photo"', $html);
+    }
 }

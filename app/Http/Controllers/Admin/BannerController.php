@@ -47,7 +47,7 @@ class BannerController extends Controller
 
     public function update(Request $request, Banner $banner)
     {
-        $data = $this->validated($request);
+        $data = $this->validated($request, $banner);
         $old = $banner->image_path;
 
         if ($request->hasFile('image')) {
@@ -79,14 +79,17 @@ class BannerController extends Controller
         return redirect()->route('admin.banners.index')->with('success', 'Banner deleted.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Banner $banner = null): array
     {
         // A page on this site ("/deals") or a full web address. Never javascript: or other schemes.
         $link = ['nullable', 'string', 'max:500', 'regex:~^(/(?!/)\S*|https?://[^\s/]+\.\S*)$~i'];
 
+        $hero = $request->input('placement') === 'hero';
+        $hasPhoto = $banner?->image_path && ! $request->boolean('remove_image');
         $data = $request->validate([
             'eyebrow' => 'nullable|string|max:40',
-            'title' => 'required|string|max:120',
+            // A hero slide is a photo: the words on it are optional.
+            'title' => $hero ? 'nullable|string|max:120' : 'required|string|max:120',
             'subtitle' => 'nullable|string|max:280',
             'button_label' => 'nullable|string|max:30|required_with:button_url',
             'button_url' => [...$link, 'required_with:button_label'],
@@ -98,15 +101,18 @@ class BannerController extends Controller
             'sort_order' => 'nullable|integer|min:0|max:999',
             'starts_at' => 'nullable|date',
             'ends_at' => 'nullable|date|after:starts_at',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:5120|dimensions:min_width=600,min_height=300',
+            'image' => [$hero && ! $hasPhoto ? 'required' : 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120',
+                $hero ? 'dimensions:min_width=800,min_height=800' : 'dimensions:min_width=600,min_height=300'],
         ], [
+            'image.required' => 'A slide for the top of the homepage needs a photo.',
             'button_url.regex' => 'Use a page on this site, like /deals, or a full address starting with https://.',
             'second_url.regex' => 'Use a page on this site, like /deals, or a full address starting with https://.',
             'ends_at.after' => 'The end must be after the start.',
-            'image.dimensions' => 'The photo must be at least 600 × 300 pixels.',
+            'image.dimensions' => $hero ? 'A hero slide photo must be at least 800 × 800 pixels (best: 1600 × 2000, upright).' : 'The photo must be at least 600 × 300 pixels.',
         ]);
 
         $data['style'] = $data['look'];
+        $data['title'] = (string) ($data['title'] ?? '');   // hero slides may have no words
         unset($data['image'], $data['look']);
 
         return $data + [

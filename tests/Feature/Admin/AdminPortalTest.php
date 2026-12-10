@@ -597,7 +597,7 @@ class AdminPortalTest extends TestCase
     {
         $admin = $this->admin();
         $this->actingAs($admin)->post(route('admin.content.home'), [
-            'hero_badge' => 'Now open', 'hero_line_1' => 'Parts <b>you</b> need.', 'hero_line_2' => 'Second line.', 'hero_accent' => 'Today.', 'hero_text' => 'Great parts.',
+            'hero_badge' => 'Now open', 'hero_line_1' => 'Parts <b>you</b> need.', 'hero_line_2' => 'Second line.', 'hero_accent' => 'Today.', 'hero_text' => 'Great parts.', 'hero_slider_effect' => 'cut', 'hero_slider_seconds' => 6,
         ])->assertSessionHas('success');
 
         $html = $this->get(AdminNav::site('home'))->assertOk()->assertSee('Now open')->assertSee('Today.')->getContent();

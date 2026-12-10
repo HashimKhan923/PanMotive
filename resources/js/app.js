@@ -1,6 +1,7 @@
 import './bootstrap';
 import { initMotion, refreshMotion, pageTransition, flyToCart, initTilt, initProductMorph, animateAdded } from './motion';
 import { initBanners } from './banners';
+import { initHeroSlider } from './hero-slider';
 
 /* --- Rich text editor (Trix) — loaded only on pages that actually use it --- */
 function loadRichEditorIfNeeded() {
@@ -554,6 +555,7 @@ document.addEventListener('livewire:init', () => {
 function boot() {
     initMotion();
     initBanners();
+    initHeroSlider();
     initTilt();
     initProductMorph();
     loadRichEditorIfNeeded();
@@ -565,6 +567,7 @@ window.addEventListener('load', refreshMotion);
 document.addEventListener('livewire:navigated', () => {
     initMotion();
     initBanners();
+    initHeroSlider();
     pageTransition();
     loadRichEditorIfNeeded();
     window.Alpine?.store('wishlist')?.hydrate();

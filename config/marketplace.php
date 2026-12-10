@@ -240,6 +240,14 @@ return [
         'hero_point_1' => 'Search by part number',
         'hero_point_2' => 'Payment held until delivery',
         'hero_point_3' => 'Cashback on delivered orders',
+        'hero_button_1_label' => 'Shop all parts',
+        'hero_button_1_url' => '/shop',
+        'hero_button_2_label' => "Today's deals",
+        'hero_button_2_url' => '/deals',
+        // Right half of the hero: banners in the "hero" spot play as a photo slider.
+        'hero_slider_effect' => 'cut',      // cut | zoom | slide | mix
+        'hero_slider_seconds' => '6',
+        'hero_slider_captions' => '1',
     ],
 
     'offsite_ads' => [

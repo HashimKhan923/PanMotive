@@ -28,7 +28,7 @@
                                     @endif
                                 </span>
                                 <span class="min-w-0">
-                                    <span class="block truncate font-medium hover:text-accent">{{ $b->title }}</span>
+                                    <span class="block truncate font-medium hover:text-accent">{{ $b->title !== '' ? $b->title : 'Photo slide (no words)' }}</span>
                                     <span class="block truncate text-xs text-muted">{{ \App\Models\Banner::STYLES[$b->style] ?? $b->style }}@if ($b->button_url) · {{ $b->button_label }} → {{ \Illuminate\Support\Str::limit($b->button_url, 40) }}@endif</span>
                                 </span>
                             </a>

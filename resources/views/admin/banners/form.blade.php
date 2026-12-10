@@ -18,11 +18,16 @@
 
 <form method="POST" enctype="multipart/form-data"
       action="{{ $banner->exists ? route('admin.banners.update', $banner) : route('admin.banners.store') }}"
+      x-data="{ place: @js(old('placement', $banner->placement ?: 'hero')) }"
       class="grid gap-4 xl:grid-cols-3">
     @csrf
     @if ($banner->exists) @method('PATCH') @endif
 
     <div class="space-y-4 xl:col-span-2">
+        <div x-show="place === 'hero'" x-cloak class="rounded-xl bg-accent/10 px-4 py-3 text-sm text-fg ring-1 ring-accent/20">
+            <p class="font-semibold">This is a slide for the photo slider at the top of the homepage (right half).</p>
+            <p class="mt-1 text-muted">A photo is required. Best: an upright photo, 1600 × 2000 px (4:5), with the part in the middle. The words are optional and show over the bottom of the photo; the main button link makes the whole photo clickable. Colour and the second button are not used here. The transition and speed are set in Content → Homepage.</p>
+        </div>
         <x-admin.card title="Words">
             <div class="space-y-4">
                 <div>
@@ -30,8 +35,8 @@
                     <input id="bn-eyebrow" name="eyebrow" value="{{ old('eyebrow', $banner->eyebrow) }}" maxlength="40" class="input text-sm" placeholder="Winter sale">
                 </div>
                 <div>
-                    <label class="label" for="bn-title">Headline</label>
-                    <input id="bn-title" name="title" value="{{ old('title', $banner->title) }}" maxlength="120" class="input text-sm" required placeholder="Brake parts, up to 30% off">
+                    <label class="label" for="bn-title">Headline <span x-show="place === 'hero'" x-cloak class="font-normal text-muted">(optional)</span></label>
+                    <input id="bn-title" name="title" value="{{ old('title', $banner->title) }}" maxlength="120" class="input text-sm" x-bind:required="place !== 'hero'" placeholder="Brake parts, up to 30% off">
                 </div>
                 <div>
                     <label class="label" for="bn-subtitle">One line of detail <span class="font-normal text-muted">(optional)</span></label>
@@ -81,7 +86,7 @@
                 </fieldset>
 
                 <div>
-                    <label class="label" for="bn-image">Photo <span class="font-normal text-muted">(optional)</span></label>
+                    <label class="label" for="bn-image">Photo <span x-show="place !== 'hero'" class="font-normal text-muted">(optional)</span><span x-show="place === 'hero'" x-cloak class="font-normal text-accent">(required)</span></label>
                     @if ($banner->imageUrl())
                         <div class="mb-3 flex items-center gap-3">
                             <img src="{{ $banner->imageUrl() }}" alt="Current banner photo" class="h-20 w-36 rounded-lg object-cover ring-1 ring-line">
@@ -100,7 +105,7 @@
             <div class="space-y-4">
                 <div>
                     <label class="label" for="bn-place">Place on the homepage</label>
-                    <select id="bn-place" name="placement" class="input text-sm">
+                    <select id="bn-place" name="placement" x-model="place" class="input text-sm">
                         @foreach (\App\Models\Banner::PLACEMENTS as $value => $label)
                             <option value="{{ $value }}" @selected(old('placement', $banner->placement) === $value)>{{ $label }}</option>
                         @endforeach

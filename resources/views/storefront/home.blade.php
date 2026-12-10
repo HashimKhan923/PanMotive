@@ -9,6 +9,11 @@
         \App\Support\Seo\Seo::page()->schema($siteSchema);
     }
     $homeBanners = \App\Models\Banner::forHome();
+    $heroSlides = collect($homeBanners['hero'] ?? [])->filter(fn ($b) => $b->image_path)->values();
+    $heroButtons = collect([1, 2])->map(fn ($n) => [
+        'label' => config("marketplace.platform.hero_button_{$n}_label"),
+        'url' => config("marketplace.platform.hero_button_{$n}_url"),
+    ])->filter(fn ($b) => filled($b['label']) && filled($b['url']))->values();
     $featured = \App\Models\Product::listed()->original()->with('brand', 'seller.sellerProfile')->latest()->take(8)->get();
     $deals = \App\Models\Product::onDeal()->listed()->original()
         ->with('brand', 'seller.sellerProfile')->orderByRaw('(price - sale_price) / price DESC')->take(4)->get();
@@ -50,7 +55,7 @@
                 <x-ui.icon name="sparkles" class="w-4 h-4 text-fg" /> {{ config('marketplace.platform.hero_badge') }}
             </span>
             <h1 class="mt-5 text-4xl/[1.1] font-bold sm:text-5xl/[1.08] lg:text-6xl/[1.08]" data-split>
-                {{ config('marketplace.platform.hero_line_1') }}<br>{{ config('marketplace.platform.hero_line_2') }} <span class="pm-gradient-text">{{ config('marketplace.platform.hero_accent') }}</span>
+                {{ config('marketplace.platform.hero_line_1') }}@if (filled(config('marketplace.platform.hero_line_2')))<br>{{ config('marketplace.platform.hero_line_2') }}@endif <span class="pm-gradient-text">{{ config('marketplace.platform.hero_accent') }}</span>
             </h1>
             <p class="mt-5 max-w-md text-lg text-muted">
                 {{ config('marketplace.platform.hero_text') }}
@@ -60,10 +65,14 @@
                 @livewire('storefront.vehicle-selector')
             </div>
 
-            <div class="mt-5 flex flex-wrap gap-3">
-                <a href="{{ route('products.index') }}" data-magnetic class="btn-outline">Shop all parts <x-ui.icon name="arrow-right" class="w-4 h-4" /></a>
-                <a href="{{ route('deals.index') }}" data-magnetic class="btn-outline !bg-surface/70 backdrop-blur">Today's deals</a>
-            </div>
+            @if ($heroButtons->isNotEmpty())
+                <div class="mt-5 flex flex-wrap gap-3">
+                    @foreach ($heroButtons as $n => $btn)
+                        <a href="{{ $btn['url'] }}" @if (str_starts_with($btn['url'], 'http')) rel="noopener" @endif data-magnetic
+                           class="btn-outline {{ $n ? '!bg-surface/70 backdrop-blur' : '' }}">{{ $btn['label'] }} @if ($n === 0)<x-ui.icon name="arrow-right" class="w-4 h-4" />@endif</a>
+                    @endforeach
+                </div>
+            @endif
 
             <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
                 <span class="inline-flex items-center gap-1.5"><x-ui.icon name="check" class="w-4 h-4 text-fg" /> {{ config('marketplace.platform.hero_point_1') }}</span>
@@ -72,6 +81,14 @@
             </div>
         </div>
 
+        @if ($heroSlides->isNotEmpty())
+        <div data-reveal="scale" class="relative flex items-center">
+            <x-home.hero-slider :slides="$heroSlides"
+                :effect="config('marketplace.platform.hero_slider_effect')"
+                :seconds="config('marketplace.platform.hero_slider_seconds')"
+                :captions="config('marketplace.platform.hero_slider_captions') === '1'" />
+        </div>
+        @else
         <div data-reveal="scale" class="relative hidden lg:block">
             <div class="grid h-full grid-cols-2 gap-4">
                 @foreach ($featured->take(4) as $i => $p)
@@ -104,6 +121,7 @@
                 @endif
             </div>
         </div>
+        @endif
     </div>
 </section>
 

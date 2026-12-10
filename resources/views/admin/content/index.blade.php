@@ -45,12 +45,29 @@
         @csrf
         <div class="md:col-span-3"><label class="label" for="h-badge">Small badge</label><input id="h-badge" name="hero_badge" value="{{ old('hero_badge', config('marketplace.platform.hero_badge')) }}" maxlength="80" class="input text-sm"></div>
         <div><label class="label" for="h-1">Headline, line 1</label><input id="h-1" name="hero_line_1" value="{{ old('hero_line_1', config('marketplace.platform.hero_line_1')) }}" maxlength="40" class="input text-sm" required></div>
-        <div><label class="label" for="h-2">Headline, line 2</label><input id="h-2" name="hero_line_2" value="{{ old('hero_line_2', config('marketplace.platform.hero_line_2')) }}" maxlength="40" class="input text-sm" required></div>
+        <div><label class="label" for="h-2">Headline, line 2</label><input id="h-2" name="hero_line_2" value="{{ old('hero_line_2', config('marketplace.platform.hero_line_2')) }}" maxlength="40" class="input text-sm" placeholder="(optional)"></div>
         <div><label class="label" for="h-3">Highlighted word</label><input id="h-3" name="hero_accent" value="{{ old('hero_accent', config('marketplace.platform.hero_accent')) }}" maxlength="30" class="input text-sm"></div>
         <div class="md:col-span-3"><label class="label" for="h-t">Text under the headline</label><textarea id="h-t" name="hero_text" rows="2" maxlength="300" class="input text-sm" required>{{ old('hero_text', config('marketplace.platform.hero_text')) }}</textarea></div>
         @foreach ([1, 2, 3] as $i)
             <div><label class="label" for="h-p{{ $i }}">Tick point {{ $i }}</label><input id="h-p{{ $i }}" name="hero_point_{{ $i }}" value="{{ old('hero_point_'.$i, config('marketplace.platform.hero_point_'.$i)) }}" maxlength="60" class="input text-sm"></div>
         @endforeach
+        @foreach ([1 => 'First button', 2 => 'Second button'] as $i => $name)
+            <div><label class="label" for="h-b{{ $i }}">{{ $name }}: label</label><input id="h-b{{ $i }}" name="hero_button_{{ $i }}_label" value="{{ old('hero_button_'.$i.'_label', config('marketplace.platform.hero_button_'.$i.'_label')) }}" maxlength="30" class="input text-sm" placeholder="Leave both empty to hide it"></div>
+            <div class="md:col-span-2"><label class="label" for="h-u{{ $i }}">{{ $name }}: link</label><input id="h-u{{ $i }}" name="hero_button_{{ $i }}_url" value="{{ old('hero_button_'.$i.'_url', config('marketplace.platform.hero_button_'.$i.'_url')) }}" maxlength="300" class="input text-sm" placeholder="/shop or https://…"></div>
+        @endforeach
+
+        <div class="md:col-span-3 mt-3 border-t border-line/60 pt-4">
+            <p class="text-sm font-semibold">Photo slider (right half)</p>
+            <p class="mt-1 text-sm text-muted">The photos are banners in the spot <strong class="text-fg">“Top of homepage, right half”</strong>.
+                @if (Route::has('admin.banners.index'))<a href="{{ route('admin.banners.index') }}" class="font-semibold text-accent hover:underline">Add or change slides</a>.@endif
+                With no slides there, four of the newest listings show instead.</p>
+        </div>
+        <div><label class="label" for="h-fx">Transition between photos</label>
+            <select id="h-fx" name="hero_slider_effect" class="input text-sm">
+                @foreach (\App\Models\Banner::HERO_EFFECTS as $k => $label)<option value="{{ $k }}" @selected(old('hero_slider_effect', config('marketplace.platform.hero_slider_effect')) === $k)>{{ $label }}</option>@endforeach
+            </select></div>
+        <div><label class="label" for="h-sec">Seconds per photo</label><input id="h-sec" type="number" min="3" max="20" name="hero_slider_seconds" value="{{ old('hero_slider_seconds', config('marketplace.platform.hero_slider_seconds')) }}" class="input text-sm" required></div>
+        <div class="flex items-end pb-2"><label class="flex items-center gap-2 text-sm"><input type="checkbox" name="hero_slider_captions" value="1" @checked(old('hero_slider_captions', config('marketplace.platform.hero_slider_captions')) === '1') class="rounded text-accent focus:ring-accent"> Show each slide's words on the photo</label></div>
         <div class="md:col-span-3"><button class="btn-accent btn-sm">Save homepage</button></div>
     </form>
 </x-admin.card>
