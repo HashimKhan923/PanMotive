@@ -56,7 +56,9 @@
             @endif
         </nav>
 
-        <div class="mt-4 grid gap-10 lg:grid-cols-2" x-data="{ active: '{{ $mainUrl }}' }"
+        {{-- On wide screens the photo (plus its thumbnail row) is sized to the screen height, so the whole
+             photo, the title, price and Add to cart all show without scrolling. --}}
+        <div class="mt-4 grid grid-cols-1 gap-10 lg:grid-cols-[auto_1fr]" x-data="{ active: '{{ $mainUrl }}' }"
              x-init="$watch('active', () => {
                  const img = document.querySelector('#pdp-hero-{{ $product->id }} img');
                  if (img && ! matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -65,7 +67,10 @@
              })"
              x-on:variant-image-changed.window="if ($event.detail.productId === {{ $product->id }}) active = $event.detail.url">
             {{-- gallery --}}
-            <div data-reveal="slide-right">
+            <div data-reveal="slide-right" data-fit-top
+                 class="min-w-0 lg:w-[var(--pdp-photo-w)] lg:min-w-[22rem] lg:self-start"
+                 {{-- Room left under the header (--fit-top is set by measureFitTop); the thumbnail row takes ~1/5 more. --}}
+                 style="--pdp-photo-w: min(36rem, calc((100svh - var(--fit-top, 12rem) - 2rem){{ $media->count() > 1 ? ' / 1.2' : '' }}))">
                 <div id="pdp-hero-{{ $product->id }}" class="card aspect-square overflow-hidden"
                      x-data="{ z: false, ox: '50%', oy: '50%' }"
                      @mousemove="const r = $el.getBoundingClientRect(); ox = ((($event.clientX - r.left) / r.width) * 100) + '%'; oy = ((($event.clientY - r.top) / r.height) * 100) + '%'"
@@ -95,7 +100,7 @@
                 @if ($fits = $product->vehicleLabel())
                     <span class="text-xs font-semibold uppercase tracking-[.14em] text-accent">Fits {{ $fits }}</span>
                 @endif
-                <h1 class="mt-1.5 text-xl font-semibold leading-snug tracking-tight sm:text-2xl sm:leading-[1.25]">{{ $product->title }}</h1>
+                <h1 class="mt-1.5 text-xl font-semibold leading-snug tracking-tight [overflow-wrap:anywhere] sm:text-2xl sm:leading-[1.25]">{{ $product->title }}</h1>
 
                 <div class="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
                     @if ($product->seller?->sellerProfile?->rating > 0)
@@ -352,7 +357,7 @@
         </div>
 
         {{-- ===== details ===== --}}
-        <div class="mt-14 grid gap-12 lg:grid-cols-[1fr_340px]">
+        <div class="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div class="space-y-12">
                 @if ($product->description)
                     <section data-reveal>

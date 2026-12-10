@@ -48,8 +48,8 @@
 {{-- One charcoal panel, edge to edge: the words and vehicle finder stay still on the left (lined up with
      the page's content column), the admin's photos change on the right behind the brand's slanted red
      edge and run out to the screen edge (Admin → Content → Homepage). --}}
-{{-- On wide screens it fills exactly the screen under the header (hero-slider.js measures where it starts). --}}
-<section data-hero-fit class="pm-banner pm-hero-panel relative isolate overflow-hidden bg-brand text-brand-fg lg:h-[calc(100svh-var(--pm-hero-top,8.75rem))] lg:min-h-[30rem] lg:max-h-[64rem]">
+{{-- On wide screens it fills exactly the screen under the header (hero-slider.js measureFitTop() measures where it starts). --}}
+<section data-fit-top class="pm-banner pm-hero-panel relative isolate overflow-hidden bg-brand text-brand-fg lg:h-[calc(100svh-var(--fit-top,8.75rem))] lg:min-h-[30rem] lg:max-h-[64rem]">
     <div class="pm-aurora -z-10 opacity-60" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="pm-banner-glow" aria-hidden="true"></div>
     <div class="pm-grain pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
