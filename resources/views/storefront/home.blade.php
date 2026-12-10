@@ -48,16 +48,17 @@
 {{-- One charcoal panel, edge to edge: the words and vehicle finder stay still on the left (lined up with
      the page's content column), the admin's photos change on the right behind the brand's slanted red
      edge and run out to the screen edge (Admin → Content → Homepage). --}}
-<section class="pm-banner pm-hero-panel relative isolate overflow-hidden bg-brand text-brand-fg">
+{{-- On wide screens it fills exactly the screen under the header (hero-slider.js measures where it starts). --}}
+<section data-hero-fit class="pm-banner pm-hero-panel relative isolate overflow-hidden bg-brand text-brand-fg lg:h-[calc(100svh-var(--pm-hero-top,8.75rem))] lg:min-h-[30rem] lg:max-h-[64rem]">
     <div class="pm-aurora -z-10 opacity-60" aria-hidden="true"><span></span><span></span><span></span></div>
     <div class="pm-banner-glow" aria-hidden="true"></div>
     <div class="pm-grain pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
 
-    <div class="relative grid lg:grid-cols-[1.12fr_1fr]">
-        <div data-reveal="slide-up" class="relative z-10 flex flex-col justify-center px-4 py-10 sm:px-6 sm:py-12 lg:py-16 lg:pr-6 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
+    <div class="relative grid lg:h-full lg:grid-cols-[1.12fr_1fr]">
+        <div data-reveal="slide-up" class="relative z-10 flex flex-col justify-center px-4 py-10 sm:px-6 sm:py-12 lg:py-10 lg:pr-6 lg:pl-[max(2rem,calc((100vw-80rem)/2+2rem))]">
             <x-home.hero-words :buttons="$heroButtons" dark />
         </div>
-        <div class="relative order-first h-80 sm:h-[28rem] lg:order-none lg:h-auto lg:min-h-[36rem]">
+        <div class="relative order-first h-80 sm:h-[28rem] lg:order-none lg:h-full">
             <x-home.hero-slider :slides="$heroSlides"
                 :effect="config('marketplace.platform.hero_slider_effect')"
                 :seconds="config('marketplace.platform.hero_slider_seconds')"

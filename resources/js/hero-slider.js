@@ -17,7 +17,18 @@ const EFFECTS = ['cut', 'zoom', 'slide'];
 const SLANT = 22; // how far (in % of the width) the top of the cut edge leads the bottom
 const running = [];
 
+// The full-width hero panel fills the screen under the header: tell the CSS where the panel starts.
+let fitPanel = null;
+function measureHeroTop() {
+    if (!fitPanel || !fitPanel.isConnected) return;
+    const top = Math.max(0, Math.round(fitPanel.getBoundingClientRect().top + window.scrollY));
+    fitPanel.style.setProperty('--pm-hero-top', `${top}px`);
+}
+window.addEventListener('resize', measureHeroTop, { passive: true });
+
 export function initHeroSlider() {
+    fitPanel = document.querySelector('[data-hero-fit]');
+    measureHeroTop();
     running.splice(0).forEach((stop) => stop());
     document.querySelectorAll('[data-hero-slider]').forEach((root) => {
         try {
