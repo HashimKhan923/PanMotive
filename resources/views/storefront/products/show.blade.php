@@ -56,8 +56,8 @@
             @endif
         </nav>
 
-        {{-- On wide screens the photo (plus its thumbnail row) is sized to the screen height, so the whole
-             photo, the title, price and Add to cart all show without scrolling. --}}
+        {{-- On wide screens the photo is sized to the screen height, with its thumbnails in a column on its
+             left, so the whole photo, the title, price and Add to cart all show without scrolling. --}}
         <div class="mt-4 grid grid-cols-1 gap-10 lg:grid-cols-[auto_1fr]" x-data="{ active: '{{ $mainUrl }}' }"
              x-init="$watch('active', () => {
                  const img = document.querySelector('#pdp-hero-{{ $product->id }} img');
@@ -68,10 +68,10 @@
              x-on:variant-image-changed.window="if ($event.detail.productId === {{ $product->id }}) active = $event.detail.url">
             {{-- gallery --}}
             <div data-reveal="slide-right" data-fit-top
-                 class="min-w-0 lg:w-[var(--pdp-photo-w)] lg:min-w-[22rem] lg:self-start"
-                 {{-- Room left under the header (--fit-top is set by measureFitTop); the thumbnail row takes ~1/5 more. --}}
-                 style="--pdp-photo-w: min(36rem, calc((100svh - var(--fit-top, 12rem) - 2rem){{ $media->count() > 1 ? ' / 1.2' : '' }}))">
-                <div id="pdp-hero-{{ $product->id }}" class="card aspect-square overflow-hidden"
+                 class="min-w-0 lg:flex lg:items-start lg:gap-3 lg:self-start"
+                 {{-- The room left under the header (--fit-top is set by measureFitTop). --}}
+                 style="--pdp-photo-w: min(36rem, calc(100svh - var(--fit-top, 12rem) - 2rem))">
+                <div id="pdp-hero-{{ $product->id }}" class="card aspect-square overflow-hidden lg:w-[var(--pdp-photo-w)] lg:min-w-[20rem] lg:shrink-0"
                      x-data="{ z: false, ox: '50%', oy: '50%' }"
                      @mousemove="const r = $el.getBoundingClientRect(); ox = ((($event.clientX - r.left) / r.width) * 100) + '%'; oy = ((($event.clientY - r.top) / r.height) * 100) + '%'"
                      @mouseenter="z = true" @mouseleave="z = false">
@@ -81,12 +81,12 @@
                          :style="z ? `transform: scale(2); transform-origin: ${ox} ${oy}` : ''">
                 </div>
                 @if ($media->count() > 1)
-                    {{-- Square (1:1) thumbnails, five to a row across the photo's width. --}}
-                    <div class="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-5">
+                    {{-- Square (1:1) thumbnails: five to a row under the photo on phones, a column on its left on wide screens. --}}
+                    <div class="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-5 lg:order-first lg:mt-0 lg:flex lg:max-h-[var(--pdp-photo-w)] lg:w-[4.5rem] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:[scrollbar-width:none]">
                         @foreach ($media as $m)
                             <button type="button" @click="active = '{{ $m->getUrl('webp') ?: $m->getUrl() }}'"
                                     aria-label="Show photo {{ $loop->iteration }}"
-                                    class="aspect-square w-full overflow-hidden rounded-xl border-2 bg-surface transition hover:border-fg/40"
+                                    class="aspect-square w-full shrink-0 overflow-hidden rounded-xl border-2 bg-surface transition hover:border-fg/40"
                                     :class="active === '{{ $m->getUrl('webp') ?: $m->getUrl() }}' ? 'border-accent' : 'border-line'">
                                 <img src="{{ $m->getUrl('thumb') ?: $m->getUrl() }}" alt="" class="h-full w-full object-cover">
                             </button>
