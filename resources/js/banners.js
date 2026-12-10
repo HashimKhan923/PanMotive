@@ -179,7 +179,8 @@ function setup(rail) {
         if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1, 1); }
         if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1, -1); }
     });
-    on(rail, 'focusin', () => { focused = true; syncPlayback(); });
+    // Only keyboard focus pauses; a mouse click on the arrows must not stop autoplay for good.
+    on(rail, 'focusin', (e) => { focused = e.target.matches(':focus-visible'); syncPlayback(); });
     on(rail, 'focusout', (e) => { if (!rail.contains(e.relatedTarget)) { focused = false; syncPlayback(); } });
     on(rail, 'pointerenter', () => { hovering = true; syncPlayback(); });
     on(rail, 'pointerleave', () => { hovering = false; syncPlayback(); });

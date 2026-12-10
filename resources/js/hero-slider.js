@@ -6,7 +6,7 @@
  *   zoom  – the new photo fades in from a soft blur and a slight zoom
  *   slide – the new photo slides over the old one, its picture moving slower (depth)
  *   mix   – takes turns through all three
- * Photos drift slowly (CSS Ken Burns). Autoplay is shown as a filling segment and pauses on hover,
+ * Photos drift slowly (CSS Ken Burns). Autoplay is shown as a filling segment and pauses only for
  * keyboard focus, a hidden tab, or when the slider is off screen. Swipe works on touch screens.
  * Under prefers-reduced-motion nothing moves or plays by itself; the buttons still switch photos.
  */
@@ -54,7 +54,6 @@ function setup(root) {
     let busy = false;
     let progress = null;
     let onScreen = false;
-    let hovering = false;
     let focused = false;
     const undo = [];
     const on = (target, type, fn, opts) => {
@@ -88,7 +87,7 @@ function setup(root) {
 
     function syncPlayback() {
         if (!progress) return;
-        onScreen && !hovering && !focused && !document.hidden ? progress.play() : progress.pause();
+        onScreen && !focused && !document.hidden ? progress.play() : progress.pause();
     }
 
     function startProgress() {
@@ -196,10 +195,10 @@ function setup(root) {
         if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1, 1); }
         if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1, -1); }
     });
-    on(root, 'focusin', () => { focused = true; syncPlayback(); });
+    // Autoplay keeps going under the mouse and after a click on the arrows. It pauses only while someone
+    // moves through the slider with the keyboard (Tab), so they can read and act on a slide.
+    on(root, 'focusin', (e) => { focused = e.target.matches(':focus-visible'); syncPlayback(); });
     on(root, 'focusout', (e) => { if (!root.contains(e.relatedTarget)) { focused = false; syncPlayback(); } });
-    on(root, 'pointerenter', (e) => { if (e.pointerType === 'mouse') { hovering = true; syncPlayback(); } });
-    on(root, 'pointerleave', () => { hovering = false; syncPlayback(); });
     on(document, 'visibilitychange', syncPlayback);
 
     // Swipe on touch screens; a swipe must not also open the slide's link.
