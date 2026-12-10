@@ -107,7 +107,7 @@
                         <div class="group relative flex-1">
                             <div class="w-full rounded-t bg-chart/70 transition group-hover:bg-accent"
                                  style="height: {{ max(2, round($p['total'] / $max * 150)) }}px"></div>
-                            <div class="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-brand px-2 py-1 text-[10px] text-brand-fg group-hover:block">
+                            <div class="pointer-events-none absolute -top-9 left-1/2 hidden -translate-x-1/2 whitespace-nowrap rounded bg-brand px-2 py-1 text-xs text-brand-fg group-hover:block">
                                 {{ \Illuminate\Support\Carbon::parse($p['date'])->format('M j') }} · ${{ number_format($p['total'], 0) }}
                             </div>
                         </div>

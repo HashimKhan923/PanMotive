@@ -43,7 +43,7 @@
                                             ${{ number_format($line['unit_price'], 2) }} each
                                             @if ($line['unit_price'] < $line['list_unit_price'])
                                                 <span class="text-emerald-600 line-through decoration-1">${{ number_format($line['list_unit_price'], 2) }}</span>
-                                                <span class="rounded bg-emerald-500/10 px-1 text-[10px] font-semibold text-emerald-600">volume price</span>
+                                                <span class="rounded bg-emerald-500/10 px-1 text-xs font-semibold text-emerald-600">volume price</span>
                                             @endif
                                         </span>
                                         <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">

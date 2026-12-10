@@ -65,7 +65,7 @@
         </x-admin.card>
 
         <x-admin.card title="Placeholders" subtitle="Click one to add it where your cursor is. They’re replaced with real details when the email is sent.">
-            <ul class="space-y-2 text-[13px]">
+            <ul class="space-y-2 text-sm">
                 @foreach ($default['vars'] as $var => $about)
                     <li class="flex items-center justify-between gap-3">
                         <button type="button" @click="insert('{{ '{'.$var.'}' }}')" class="rounded-md bg-surface-2 px-2 py-1 font-mono text-xs hover:bg-accent/15">{{ '{'.$var.'}' }}</button>

@@ -90,9 +90,11 @@
         background: rgb(var(--c-accent) / 0.28);
     }
     h1, h2, h3, h4 {
-        @apply font-display tracking-tight text-fg;
+        @apply font-display text-fg;
         text-wrap: balance;
     }
+    /* Brand guide: display and headline sizes use -2% tracking; smaller text keeps default tracking. */
+    h1, h2 { letter-spacing: -0.02em; }
     a {
         @apply transition-colors;
     }
@@ -129,7 +131,7 @@
     }
 
     .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold
+        @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-semibold
                transition-[transform,background-color,box-shadow] duration-150 active:scale-[.97]
                focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50;
     }
@@ -137,7 +139,7 @@
     .btn-brand    { @apply btn bg-brand text-brand-fg hover:opacity-90; }
     .btn-outline  { @apply btn border border-line bg-surface text-fg hover:bg-surface-2; }
     .btn-ghost    { @apply btn bg-transparent text-fg hover:bg-surface-2; }
-    .btn-sm       { @apply px-3.5 py-2 text-xs rounded-lg; }
+    .btn-sm       { @apply min-h-9 px-3.5 py-2 text-sm rounded-lg; }
 
     .card {
         @apply rounded-2xl border border-line bg-surface shadow-card;
@@ -410,10 +412,10 @@ trix-editor {
     border-bottom-left-radius: .75rem; border-bottom-right-radius: .75rem;
     background: rgb(var(--c-surface));
     padding: .75rem 1rem;
-    font-size: 15px; color: rgb(var(--c-fg));
+    font-size: 16px; color: rgb(var(--c-fg));
 }
 trix-editor:focus { border-color: rgb(var(--c-fg)); outline: 1px solid rgb(var(--c-fg)); outline-offset: 0; }
-trix-editor h1 { margin: .25rem 0 .5rem; font-size: 1.125rem; line-height: 1.75rem; font-weight: 700; }
+trix-editor h1 { margin: .25rem 0 .5rem; font-size: 1.25rem; line-height: 1.75rem; font-weight: 700; }
 trix-editor ul { list-style: disc; padding-left: 1.25rem; }
 trix-editor ol { list-style: decimal; padding-left: 1.25rem; }
 trix-editor a { color: rgb(var(--c-accent-ink)); text-decoration: underline; }
@@ -439,11 +441,11 @@ trix-editor a { color: rgb(var(--c-accent-ink)); text-decoration: underline; }
 .adm-sidebar { background: rgb(var(--c-surface) / .86); border-right: 1px solid rgb(var(--c-line) / .7); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
 .adm-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--c-line)) transparent; }
 
-.adm-nav-link { position: relative; display: flex; align-items: center; gap: .625rem; border-radius: .625rem; padding: .45rem .75rem; font-size: 13px; font-weight: 500; color: rgb(var(--c-muted)); transition: background-color .18s, color .18s, transform .18s; }
+.adm-nav-link { position: relative; display: flex; align-items: center; gap: .625rem; border-radius: .625rem; padding: .45rem .75rem; font-size: 14px; font-weight: 500; color: rgb(var(--c-muted)); transition: background-color .18s, color .18s, transform .18s; }
 .adm-nav-link:hover { background: rgb(var(--c-surface-2)); color: rgb(var(--c-fg)); transform: translateX(2px); }
 .adm-nav-link.is-active { background: rgb(var(--c-surface-2)); color: rgb(var(--c-fg)); font-weight: 600; }
 .adm-nav-link.is-active::before { content: ''; position: absolute; left: -.75rem; top: 22%; bottom: 22%; width: 3px; border-radius: 0 3px 3px 0; background: rgb(var(--c-accent)); box-shadow: 0 0 12px rgb(var(--c-accent)); }
-.adm-nav-badge { min-width: 1.15rem; border-radius: 999px; background: rgb(var(--c-accent)); padding: 0 .35rem; text-align: center; font-size: 10px; font-weight: 700; line-height: 1.15rem; color: rgb(var(--c-accent-fg)); }
+.adm-nav-badge { min-width: 1.15rem; border-radius: 999px; background: rgb(var(--c-accent)); padding: 0 .35rem; text-align: center; font-size: 12px; font-weight: 700; line-height: 1.15rem; color: rgb(var(--c-accent-fg)); }
 
 /* The portal top bars stay charcoal in light mode too (owner's request), like the shop header. */
 .adm-sidebar.pm-charcoal { background: rgb(var(--c-surface)); color: rgb(var(--c-fg)); }
@@ -463,8 +465,8 @@ trix-editor a { color: rgb(var(--c-accent-ink)); text-decoration: underline; }
 a.adm-card:hover, .adm-card-link:hover { border-color: rgb(var(--c-accent) / .45); transform: translateY(-2px); box-shadow: 0 14px 30px -18px rgb(21 25 30 / .5); }
 
 /* Tables */
-.adm-table { width: 100%; font-size: 13px; border-collapse: collapse; }
-.adm-table thead th { padding: .625rem 1rem; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: rgb(var(--c-muted)); border-bottom: 1px solid rgb(var(--c-line)); white-space: nowrap; }
+.adm-table { width: 100%; font-size: 14px; border-collapse: collapse; }
+.adm-table thead th { padding: .625rem 1rem; text-align: left; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: rgb(var(--c-muted)); border-bottom: 1px solid rgb(var(--c-line)); white-space: nowrap; }
 .adm-table th.num, .adm-table td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .adm-table tbody td { padding: .7rem 1rem; border-bottom: 1px solid rgb(var(--c-line) / .5); vertical-align: middle; }
 .adm-table tbody tr:last-child td { border-bottom: 0; }
@@ -476,7 +478,7 @@ a.adm-card:hover, .adm-card-link:hover { border-color: rgb(var(--c-accent) / .45
 @keyframes adm-row { from { opacity: 0; transform: translateY(5px); } }
 
 /* Status pills always carry a word, so meaning is never colour alone. */
-.adm-pill { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .125rem .55rem; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.adm-pill { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .125rem .55rem; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .adm-pill::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 .adm-pill-good { background: rgb(var(--c-success-bg)); color: rgb(var(--c-success)); }
 .adm-pill-warn { background: rgb(var(--c-warning-bg)); color: rgb(var(--c-warning)); }
@@ -493,7 +495,7 @@ a.adm-card:hover, .adm-card-link:hover { border-color: rgb(var(--c-accent) / .45
 @keyframes adm-grow { from { transform: scaleX(0); } }
 
 /* Tabs */
-.adm-tab { display: inline-flex; align-items: center; gap: .4rem; border-radius: .625rem; padding: .4rem .75rem; font-size: 13px; font-weight: 500; color: rgb(var(--c-muted)); white-space: nowrap; transition: background-color .15s, color .15s; }
+.adm-tab { display: inline-flex; align-items: center; gap: .4rem; border-radius: .625rem; padding: .4rem .75rem; font-size: 14px; font-weight: 500; color: rgb(var(--c-muted)); white-space: nowrap; transition: background-color .15s, color .15s; }
 .adm-tab:hover { background: rgb(var(--c-surface-2)); color: rgb(var(--c-fg)); }
 .adm-tab.is-active { background: rgb(var(--c-fg)); color: rgb(var(--c-bg)); font-weight: 600; }
 

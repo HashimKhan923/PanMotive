@@ -23,9 +23,9 @@
                             @if ($claim->orderItem?->order) · <a href="{{ route('admin.orders.show', $claim->orderItem->order) }}" class="hover:text-accent">{{ $claim->orderItem->order->order_number }}</a>@endif
                             · ${{ number_format((float) $claim->amount, 2) }}
                         </p>
-                        @if ($claim->detail)<p class="mt-2 text-[13px]">{{ $claim->detail }}</p>@endif
+                        @if ($claim->detail)<p class="mt-2 text-sm">{{ $claim->detail }}</p>@endif
                         @if ($claim->seller_response)
-                            <div class="mt-2 rounded-xl bg-surface-2 p-3 text-[13px]"><p class="mb-0.5 text-xs font-semibold text-muted">Seller's response</p>{{ $claim->seller_response }}</div>
+                            <div class="mt-2 rounded-xl bg-surface-2 p-3 text-sm"><p class="mb-0.5 text-xs font-semibold text-muted">Seller's response</p>{{ $claim->seller_response }}</div>
                         @endif
                     </div>
                     @can('refunds.issue')

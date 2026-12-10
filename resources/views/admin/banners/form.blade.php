@@ -73,7 +73,7 @@
                                         <span class="absolute left-3 top-7 block h-1.5 w-10 rounded-full {{ $value === 'light' ? 'bg-fg/30' : 'bg-white/50' }}"></span>
                                         <span class="absolute bottom-3 left-3 block h-3 w-9 rounded {{ $value === 'red' ? 'bg-white' : 'bg-accent' }}"></span>
                                     </span>
-                                    <span class="block bg-surface px-3 py-2 text-[13px] font-medium">{{ $label }}</span>
+                                    <span class="block bg-surface px-3 py-2 text-sm font-medium">{{ $label }}</span>
                                 </span>
                             </label>
                         @endforeach
@@ -85,11 +85,11 @@
                     @if ($banner->imageUrl())
                         <div class="mb-3 flex items-center gap-3">
                             <img src="{{ $banner->imageUrl() }}" alt="Current banner photo" class="h-20 w-36 rounded-lg object-cover ring-1 ring-line">
-                            <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" name="remove_image" value="1" class="rounded text-accent focus:ring-accent"> Remove this photo</label>
+                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remove_image" value="1" class="rounded text-accent focus:ring-accent"> Remove this photo</label>
                         </div>
                     @endif
                     <input id="bn-image" name="image" type="file" accept="image/jpeg,image/png,image/webp" class="block w-full text-sm text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:font-medium file:text-fg hover:file:bg-line">
-                    <p class="mt-1 text-xs text-muted">JPG, PNG or WebP, up to 5 MB, at least 600 × 300. A wide photo around 1600 × 900 looks best. It shows on the right with the brand's angled edge. Without a photo, the Panmotive mark shows instead.</p>
+                    <p class="mt-1 text-xs text-muted">JPG, PNG or WebP, up to 5 MB, at least 600 × 300. Best: a wide photo at least 2400 px across (brand guide), with the subject on the right and a calm area on the left. It shows on the right with the brand's angled edge. Without a photo, the Panmotive mark shows instead.</p>
                 </div>
             </div>
         </x-admin.card>
@@ -120,7 +120,7 @@
                     <input id="bn-end" name="ends_at" type="datetime-local" value="{{ old('ends_at', $local($banner->ends_at)) }}" class="input text-sm">
                     <p class="mt-1 text-xs text-muted">Times are the site's time zone ({{ config('app.timezone') }}).</p>
                 </div>
-                <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $banner->is_active)) class="rounded text-accent focus:ring-accent"> Switched on</label>
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $banner->is_active)) class="rounded text-accent focus:ring-accent"> Switched on</label>
                 <button class="btn-accent btn-sm w-full">{{ $banner->exists ? 'Save banner' : 'Create banner' }}</button>
                 @if ($banner->exists)
                     <p class="text-center text-xs text-muted">Status now: <x-admin.status :value="['live' => 'active', 'scheduled' => 'scheduled', 'ended' => 'expired', 'off' => 'off'][$banner->state()]" :label="ucfirst($banner->state())" /></p>

@@ -87,10 +87,10 @@
                                     <span class="font-medium hover:text-accent">{{ $c->name }}</span>
                                     <span class="mt-0.5 flex flex-wrap gap-1">
                                         @foreach ($insights->badges($c) as $b)
-                                            <span class="rounded px-1.5 text-[10px] font-semibold uppercase {{ $b === 'VIP' ? 'bg-accent text-accent-fg' : ($b === 'Lapsed' ? 'bg-rose-500/10 text-rose-600' : 'bg-surface-2 text-muted') }}">{{ $b }}</span>
+                                            <span class="rounded px-1.5 text-xs font-semibold uppercase {{ $b === 'VIP' ? 'bg-accent text-accent-fg' : ($b === 'Lapsed' ? 'bg-rose-500/10 text-rose-600' : 'bg-surface-2 text-muted') }}">{{ $b }}</span>
                                         @endforeach
                                         @foreach ($tags as $t)
-                                            <span class="rounded bg-sky-500/10 px-1.5 text-[10px] font-semibold text-sky-600">#{{ $t }}</span>
+                                            <span class="rounded bg-sky-500/10 px-1.5 text-xs font-semibold text-sky-600">#{{ $t }}</span>
                                         @endforeach
                                     </span>
                                 </span>

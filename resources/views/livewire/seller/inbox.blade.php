@@ -57,18 +57,18 @@
                                 <span class="truncate text-sm {{ $c->seller_unread > 0 ? 'font-bold' : 'font-semibold' }}">{{ $c->buyer->name }}</span>
                                 <span class="flex shrink-0 items-center gap-1">
                                     @if ($c->isOverdue())
-                                        <span class="rounded-full bg-rose-500/10 px-1.5 text-[10px] font-semibold text-rose-500">Overdue</span>
+                                        <span class="rounded-full bg-rose-500/10 px-1.5 text-xs font-semibold text-rose-500">Overdue</span>
                                     @elseif ($c->awaiting_reply_since && ! $c->closed)
-                                        <span class="rounded-full bg-amber-500/10 px-1.5 text-[10px] font-semibold text-amber-600">Reply</span>
+                                        <span class="rounded-full bg-amber-500/10 px-1.5 text-xs font-semibold text-amber-600">Reply</span>
                                     @endif
                                     @if ($c->seller_unread > 0)
-                                        <span class="rounded-full bg-accent px-1.5 text-[10px] font-bold text-accent-fg">{{ $c->seller_unread }}</span>
+                                        <span class="rounded-full bg-accent px-1.5 text-xs font-bold text-accent-fg">{{ $c->seller_unread }}</span>
                                     @endif
                                 </span>
                             </div>
                             <p class="truncate text-xs text-muted">{{ $c->product?->title ?? $c->subject }}</p>
                             <p class="mt-0.5 truncate text-xs text-muted">{{ $c->latestMessage->first()?->body }}</p>
-                            <p class="mt-0.5 text-[10px] text-muted">
+                            <p class="mt-0.5 text-xs text-muted">
                                 {{ optional($c->last_message_at ?? $c->created_at)->diffForHumans() }}
                                 @if ($c->awaiting_reply_since && ! $c->closed) · waiting {{ $c->awaiting_reply_since->diffForHumans(null, true) }} @endif
                             </p>
@@ -126,7 +126,7 @@
                                     </div>
                                 @endif
                                 <p class="whitespace-pre-wrap">{{ $m->body }}</p>
-                                <p class="mt-1 text-[10px] {{ $mine ? 'text-accent-fg/70' : 'text-muted' }}">
+                                <p class="mt-1 text-xs {{ $mine ? 'text-accent-fg/70' : 'text-muted' }}">
                                     {{ $m->created_at->format('M j, g:i A') }}
                                     @if ($mine && $context['lastMine']?->id === $m->id) · {{ $m->read_at ? 'Seen' : 'Delivered' }} @endif
                                 </p>
@@ -178,7 +178,7 @@
                                         @if (method_exists($photo, 'isPreviewable') && $photo->isPreviewable())
                                             <img src="{{ $photo->temporaryUrl() }}" class="h-16 w-16 rounded-lg object-cover" alt="">
                                         @else
-                                            <div class="grid h-16 w-16 place-items-center rounded-lg bg-surface-2 text-[10px] text-muted">file</div>
+                                            <div class="grid h-16 w-16 place-items-center rounded-lg bg-surface-2 text-xs text-muted">file</div>
                                         @endif
                                         <button type="button" wire:click="removePhoto({{ $i }})" class="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-fg text-bg" aria-label="Remove photo"><x-ui.icon name="x" class="w-4 h-4" /></button>
                                     </div>
@@ -191,7 +191,7 @@
                                       @keydown.ctrl.enter="$wire.reply()" @keydown.meta.enter="$wire.reply()"></textarea>
                             <button class="btn-accent btn-sm self-end" wire:loading.attr="disabled" wire:target="reply,photos">Send</button>
                         </div>
-                        <p class="mt-1 text-[10px] text-muted">Ctrl+Enter to send. Keep payments and contact details on Panmotive — it protects you in disputes.</p>
+                        <p class="mt-1 text-xs text-muted">Ctrl+Enter to send. Keep payments and contact details on Panmotive — it protects you in disputes.</p>
                         @error('body') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         @error('photos') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         @error('photos.*') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
@@ -209,15 +209,15 @@
                     <p class="text-xs text-muted">Panmotive member since {{ $active->buyer->created_at?->format('M Y') }}</p>
                     @if ($context['badges'])
                         <div class="mt-1.5 flex flex-wrap gap-1">
-                            @foreach ($context['badges'] as $b)<span class="pill text-[10px]">{{ $b }}</span>@endforeach
+                            @foreach ($context['badges'] as $b)<span class="pill text-xs">{{ $b }}</span>@endforeach
                         </div>
                     @endif
                 </div>
 
                 @if ($context['stats'])
                     <div class="grid grid-cols-2 gap-2">
-                        <div class="rounded-lg bg-surface-2 p-2"><p class="text-[10px] text-muted">Orders</p><p class="font-semibold">{{ $context['stats']->orders_count }}</p></div>
-                        <div class="rounded-lg bg-surface-2 p-2"><p class="text-[10px] text-muted">Spent with you</p><p class="font-semibold">${{ number_format((float) $context['stats']->spent, 2) }}</p></div>
+                        <div class="rounded-lg bg-surface-2 p-2"><p class="text-xs text-muted">Orders</p><p class="font-semibold">{{ $context['stats']->orders_count }}</p></div>
+                        <div class="rounded-lg bg-surface-2 p-2"><p class="text-xs text-muted">Spent with you</p><p class="font-semibold">${{ number_format((float) $context['stats']->spent, 2) }}</p></div>
                     </div>
                     @if (\App\Support\SellerContext::can('orders.view'))
                         <a href="{{ route('seller.customers.show', $active->buyer_id) }}" class="block text-xs font-medium text-accent hover:underline">Open customer profile →</a>
@@ -233,13 +233,13 @@
                             @foreach ($context['items'] as $item)
                                 <li class="rounded-lg border border-line p-2">
                                     <p class="truncate text-xs font-medium">{{ $item->product_title }}</p>
-                                    <p class="text-[11px] text-muted">
+                                    <p class="text-xs text-muted">
                                         <a href="{{ route('seller.orders.show', $item) }}" class="hover:text-accent">{{ $item->order?->order_number }}</a>
                                         · {{ $item->status->label() }}
                                         @if ($item->isLate()) · <span class="text-rose-500">late</span> @endif
                                     </p>
                                     @if ($item->trackingUrl())
-                                        <a href="{{ $item->trackingUrl() }}" target="_blank" rel="noopener" class="text-[11px] text-accent hover:underline">Track {{ $item->tracking_number }} ↗</a>
+                                        <a href="{{ $item->trackingUrl() }}" target="_blank" rel="noopener" class="text-xs text-accent hover:underline">Track {{ $item->tracking_number }} ↗</a>
                                     @endif
                                 </li>
                             @endforeach
@@ -251,7 +251,7 @@
                     <div>
                         <p class="text-xs font-semibold uppercase tracking-wide text-muted">Your notes</p>
                         @if ($context['note']->tags)
-                            <div class="mt-1 flex flex-wrap gap-1">@foreach ($context['note']->tags as $t)<span class="rounded bg-surface-2 px-1.5 text-[10px]">#{{ $t }}</span>@endforeach</div>
+                            <div class="mt-1 flex flex-wrap gap-1">@foreach ($context['note']->tags as $t)<span class="rounded bg-surface-2 px-1.5 text-xs">#{{ $t }}</span>@endforeach</div>
                         @endif
                         <p class="mt-1 whitespace-pre-wrap text-xs">{{ \Illuminate\Support\Str::limit($context['note']->notes, 300) }}</p>
                     </div>
@@ -264,7 +264,7 @@
                     @else
                         <button @click="confirm = !confirm" class="text-xs text-muted hover:text-rose-500">Block this buyer…</button>
                         <div x-show="confirm" x-cloak class="mt-2 space-y-2">
-                            <p class="text-[11px] text-muted">They won't be able to message you, make offers, ask on your listings or buy your items. Open orders are not affected.</p>
+                            <p class="text-xs text-muted">They won't be able to message you, make offers, ask on your listings or buy your items. Open orders are not affected.</p>
                             <input wire:model="blockReason" class="input h-8 text-xs" placeholder="Reason (private)" maxlength="255">
                             <button wire:click="toggleBlock" class="btn-sm rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white">Block buyer</button>
                         </div>
@@ -291,7 +291,7 @@
                                 <li class="rounded-xl border p-3 {{ $editingReplyId === $r->id ? 'border-accent' : 'border-line' }}" wire:key="sr-{{ $r->id }}">
                                     <div class="flex items-start justify-between gap-2">
                                         <p class="text-sm font-semibold">{{ $r->title }}</p>
-                                        <span class="shrink-0 text-[10px] text-muted">used {{ $r->use_count }}×</span>
+                                        <span class="shrink-0 text-xs text-muted">used {{ $r->use_count }}×</span>
                                     </div>
                                     <p class="mt-1 line-clamp-2 text-xs text-muted">{{ $r->body }}</p>
                                     <div class="mt-2 flex gap-3 text-xs">
@@ -318,7 +318,7 @@
                             <textarea wire:model="replyBody" rows="7" class="input text-sm" maxlength="2000" placeholder="Hi {buyer_first_name}, …"></textarea>
                             @error('replyBody') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         </div>
-                        <div class="rounded-lg bg-surface-2 p-2 text-[11px] text-muted">
+                        <div class="rounded-lg bg-surface-2 p-2 text-xs text-muted">
                             @foreach (\App\Models\SellerSavedReply::PLACEHOLDERS as $token => $label)
                                 <button type="button" class="mr-1 mb-1 rounded bg-surface px-1.5 font-mono hover:text-accent" title="{{ $label }}"
                                         @click="$wire.replyBody = ($wire.replyBody || '') + '{{ $token }}'">{{ $token }}</button>

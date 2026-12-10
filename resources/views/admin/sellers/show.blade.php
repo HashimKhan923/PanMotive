@@ -97,7 +97,7 @@
 
         @if ($history->isNotEmpty())
             <x-admin.card title="Admin history">
-                <ul class="space-y-2.5 text-[13px]">
+                <ul class="space-y-2.5 text-sm">
                     @foreach ($history as $h)
                         <li><p class="font-medium">{{ $h->description }}@if ($h->getExtraProperty('reason'))<span class="font-normal text-muted"> — {{ $h->getExtraProperty('reason') }}</span>@endif</p>
                             <p class="text-xs text-muted">{{ $h->causer?->name ?? 'System' }} · {{ $h->created_at->diffForHumans() }}</p></li>
@@ -109,7 +109,7 @@
 
     <div class="space-y-4">
         <x-admin.card title="Scorecard" :subtitle="'Last '.($score['window_days'] ?? 90).' days, the same numbers the seller sees'">
-            <dl class="space-y-2 text-[13px] tabular-nums">
+            <dl class="space-y-2 text-sm tabular-nums">
                 <div class="flex justify-between gap-3"><dt class="text-muted">Fulfilled orders</dt><dd class="font-semibold">{{ number_format((int) ($score['fulfilled_orders'] ?? 0)) }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">On-time shipping</dt><dd class="font-semibold">{{ $score['on_time_ship_rate'] ?? 0 }}%</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Defect rate</dt><dd class="font-semibold">{{ $score['defect_rate'] ?? 0 }}%</dd></div>
@@ -122,7 +122,7 @@
         </x-admin.card>
 
         <x-admin.card title="Business">
-            <dl class="space-y-2 text-[13px]">
+            <dl class="space-y-2 text-sm">
                 <div class="flex justify-between gap-3"><dt class="text-muted">Type</dt><dd class="uppercase">{{ $profile->business_type }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Identity check</dt><dd><x-admin.status :value="$verification?->status ?? 'none'" :label="$verification ? ucfirst($verification->status) : 'Not submitted'" /></dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Stripe payouts</dt><dd><x-admin.status :value="$profile->stripe_onboarding_complete ? 'active' : 'pending'" :label="$profile->stripe_onboarding_complete ? 'Connected' : 'Not connected'" /></dd></div>
@@ -151,7 +151,7 @@
                         <select id="t-tier" name="tier" class="input text-sm">
                             @foreach ($tiers as $key => $t)<option value="{{ $key }}" @selected($profile->tier === $key)>{{ $t['label'] }}</option>@endforeach
                         </select></div>
-                    <label class="flex items-center gap-2 text-[13px]"><input type="hidden" name="locked" value="0"><input type="checkbox" name="locked" value="1" @checked($profile->tier_locked) class="rounded text-accent focus:ring-accent"> Lock it, so automatic scoring won't change it</label>
+                    <label class="flex items-center gap-2 text-sm"><input type="hidden" name="locked" value="0"><input type="checkbox" name="locked" value="1" @checked($profile->tier_locked) class="rounded text-accent focus:ring-accent"> Lock it, so automatic scoring won't change it</label>
                     <div><label class="label" for="t-why">Reason</label><input id="t-why" name="reason" maxlength="255" class="input text-sm" required></div>
                     <button class="btn-outline btn-sm w-full">Save tier</button>
                 </form>

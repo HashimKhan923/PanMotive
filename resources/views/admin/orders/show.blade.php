@@ -56,14 +56,14 @@
                             @if (! in_array($item->status, [OrderStatus::Refunded, OrderStatus::Cancelled, OrderStatus::Placed], true))
                                 <x-admin.action :url="route('admin.order-items.refund', $item)" label="Refund" size="xs" tone="danger" reason confirm="Refund buyer" :title="'Refund $'.number_format($paidFor[$item->id], 2)"
                                                 :body="$item->payout_released_at ? 'The seller was already paid, so that payout is pulled back from them first. This moves real money.' : 'The buyer gets back what they paid for this line, the same way they paid. This moves real money.'">
-                                    <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" name="include_shipping" value="1" class="rounded text-accent focus:ring-accent"> Also refund the order's ${{ number_format((float) $order->shipping_total, 2) }} shipping</label>
+                                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="include_shipping" value="1" class="rounded text-accent focus:ring-accent"> Also refund the order's ${{ number_format((float) $order->shipping_total, 2) }} shipping</label>
                                 </x-admin.action>
                             @endif
                         @endcan
                     </div>
                 </div>
 
-                <dl class="mt-4 grid grid-cols-2 gap-3 border-t border-line/60 pt-3 text-[13px] sm:grid-cols-4">
+                <dl class="mt-4 grid grid-cols-2 gap-3 border-t border-line/60 pt-3 text-sm sm:grid-cols-4">
                     <div><dt class="text-xs text-muted">Line total</dt><dd class="font-semibold tabular-nums">${{ number_format((float) $item->line_total, 2) }}</dd></div>
                     <div><dt class="text-xs text-muted">Commission ({{ rtrim(rtrim(number_format((float) $item->commission_rate, 2), '0'), '.') }}%)</dt><dd class="font-semibold tabular-nums">${{ number_format((float) $item->platform_fee_amount, 2) }}</dd></div>
                     <div><dt class="text-xs text-muted">Seller payout</dt><dd class="font-semibold tabular-nums">${{ number_format((float) $item->seller_payout_amount, 2) }}</dd></div>
@@ -78,7 +78,7 @@
             @else
                 <ol class="space-y-3 border-l border-line pl-4">
                     @foreach ($timeline as $event)
-                        <li class="relative text-[13px]">
+                        <li class="relative text-sm">
                             <span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-accent ring-4 ring-surface"></span>
                             @php($kind = $event->status instanceof \BackedEnum ? $event->status->value : $event->status)
                             <p class="font-medium">{{ match ($kind) { 'seller_note' => 'Store note'.($event->changedBy ? ' from '.$event->changedBy->name : ''), 'staff_note' => 'Staff note'.($event->changedBy ? ' from '.$event->changedBy->name : '').' (hidden from the seller)', default => \App\Enums\OrderStatus::tryFrom($kind)?->label() ?? ucfirst(str_replace('_', ' ', $kind)) } }}</p>
@@ -90,10 +90,10 @@
             @endif
             <form method="POST" action="{{ route('admin.orders.note', $order) }}" class="mt-4 flex flex-wrap gap-2 border-t border-line/60 pt-4">
                 @csrf
-                <select name="order_item_id" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="Which item">
+                <select name="order_item_id" class="input h-9 !w-auto !py-0 text-sm" aria-label="Which item">
                     @foreach ($order->items as $item)<option value="{{ $item->id }}">{{ \Illuminate\Support\Str::limit($item->product_title, 30) }}</option>@endforeach
                 </select>
-                <input name="note" maxlength="1000" required placeholder="Add a staff note" aria-label="Staff note" class="input h-9 min-w-[200px] flex-1 !py-0 text-[13px]">
+                <input name="note" maxlength="1000" required placeholder="Add a staff note" aria-label="Staff note" class="input h-9 min-w-[200px] flex-1 !py-0 text-sm">
                 <button class="btn-outline btn-sm">Add note</button>
             </form>
         </x-admin.card>
@@ -105,7 +105,7 @@
         </x-admin.card>
 
         <x-admin.card title="Payment">
-            <dl class="space-y-2 text-[13px] tabular-nums">
+            <dl class="space-y-2 text-sm tabular-nums">
                 <div class="flex justify-between"><dt class="text-muted">Paid with</dt><dd>{{ \App\Support\OrderInsight::paymentMethod($order) }}</dd></div>
                 <div class="flex justify-between"><dt class="text-muted">Items</dt><dd>${{ number_format((float) $order->subtotal, 2) }}</dd></div>
                 <div class="flex justify-between"><dt class="text-muted">Shipping</dt><dd>${{ number_format((float) $order->shipping_total, 2) }}</dd></div>
@@ -137,7 +137,7 @@
             @if ($address)
                 <x-slot:actions><x-copy-button :text="\App\Support\OrderInsight::addressText($address)" label="Copy address" /></x-slot:actions>
             @endif
-            <address class="space-y-0.5 text-[13px] not-italic text-muted">
+            <address class="space-y-0.5 text-sm not-italic text-muted">
                 @foreach (collect($address)->only(['name', 'line1', 'line2', 'address_line1', 'address_line2', 'city', 'state', 'postal_code', 'zip', 'country', 'phone'])->filter() as $line)
                     <p>{{ is_scalar($line) ? $line : '' }}</p>
                 @endforeach

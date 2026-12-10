@@ -116,7 +116,7 @@
            :class="sidebar ? 'translate-x-0' : '-translate-x-full'">
         <div class="pm-charcoal flex h-16 items-center gap-2 border-b border-line bg-brand px-5 text-fg">
             <x-ui.logo class="h-[21px] w-auto" />
-            <span class="ml-1 rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-muted">Seller</span>
+            <span class="ml-1 rounded bg-surface-2 px-1.5 py-0.5 text-xs font-semibold uppercase text-muted">Seller</span>
         </div>
 
         <nav class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto p-3 text-sm"
@@ -151,7 +151,7 @@
                             <span class="flex-1 text-left">{{ $group['label'] }}</span>
                             @if ($group['badge'] > 0)
                                 <span x-show="! isOpen('{{ $group['label'] }}')"
-                                      class="rounded-full bg-accent px-1.5 text-[10px] font-bold text-accent-fg">{{ $group['badge'] }}</span>
+                                      class="rounded-full bg-accent px-1.5 text-xs font-bold text-accent-fg">{{ $group['badge'] }}</span>
                             @elseif ($group['active'])
                                 <span x-show="! isOpen('{{ $group['label'] }}')" class="h-1.5 w-1.5 rounded-full bg-accent"></span>
                             @endif
@@ -166,7 +166,7 @@
                                           {{ $navItemActive($route) ? 'bg-surface-2 text-fg' : 'text-muted hover:bg-surface-2 hover:text-fg' }}">
                                     <span class="flex-1">{{ $label }}</span>
                                     @if ($badge > 0)
-                                        <span class="rounded-full bg-accent px-1.5 text-[10px] font-bold text-accent-fg">{{ $badge }}</span>
+                                        <span class="rounded-full bg-accent px-1.5 text-xs font-bold text-accent-fg">{{ $badge }}</span>
                                     @endif
                                 </a>
                             @endforeach
@@ -195,7 +195,7 @@
                 <p class="truncate text-sm font-semibold">
                     {{ $sellerProfile?->business_name ?? 'Your store' }}
                     @if (\App\Support\SellerContext::isTeamMember())
-                        <span class="ml-1 rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-fg">{{ \App\Support\SellerContext::membership()->role }}</span>
+                        <span class="ml-1 rounded bg-surface-2 px-1.5 py-0.5 text-xs font-semibold uppercase text-fg">{{ \App\Support\SellerContext::membership()->role }}</span>
                     @endif
                 </p>
                 @if ($sellerProfile && $sellerProfile->rating_count > 0)
@@ -211,7 +211,7 @@
                 <a href="{{ route('seller.notifications.index') }}" class="relative btn-ghost !p-2.5" aria-label="Notifications">
                     <x-ui.icon name="bell" class="w-6 h-6" />
                     @if ($unreadNotes > 0)
-                        <span class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-fg">{{ $unreadNotes }}</span>
+                        <span class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-accent-fg">{{ $unreadNotes }}</span>
                     @endif
                 </a>
 

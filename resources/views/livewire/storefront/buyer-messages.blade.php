@@ -12,7 +12,7 @@
                             <div class="flex items-center justify-between gap-2">
                                 <span class="truncate text-sm font-semibold">{{ $c->seller->sellerProfile?->business_name ?? $c->seller->name }}</span>
                                 @if ($c->buyer_unread > 0)
-                                    <span class="shrink-0 rounded-full bg-accent px-1.5 text-[10px] font-bold text-accent-fg">{{ $c->buyer_unread }}</span>
+                                    <span class="shrink-0 rounded-full bg-accent px-1.5 text-xs font-bold text-accent-fg">{{ $c->buyer_unread }}</span>
                                 @endif
                             </div>
                             <p class="truncate text-xs text-muted">{{ $c->product?->title ?? $c->subject }}</p>
@@ -53,7 +53,7 @@
                                     </div>
                                 @endif
                                 <p class="whitespace-pre-wrap">{{ $m->body }}</p>
-                                <p class="mt-1 text-[10px] {{ $mine ? 'text-accent-fg/70' : 'text-muted' }}">
+                                <p class="mt-1 text-xs {{ $mine ? 'text-accent-fg/70' : 'text-muted' }}">
                                     {{ $m->created_at->format('M j, g:i A') }}
                                     @if ($mine && $lastMine?->id === $m->id) · {{ $m->read_at ? 'Seen' : 'Delivered' }} @endif
                                 </p>
@@ -91,7 +91,7 @@
                         @error('body') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         @error('photos') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         @error('photos.*') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                        <p class="mt-1 text-[10px] text-muted">For your protection, keep payments and conversations on Panmotive.</p>
+                        <p class="mt-1 text-xs text-muted">For your protection, keep payments and conversations on Panmotive.</p>
                     </form>
                 @endif
             @endif

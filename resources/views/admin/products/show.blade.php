@@ -74,7 +74,7 @@
         </x-admin.card>
 
         <x-admin.card title="Details">
-            <dl class="space-y-2 text-[13px]">
+            <dl class="space-y-2 text-sm">
                 <div class="flex justify-between gap-3"><dt class="text-muted">Condition</dt><dd>{{ $product->conditionLabel() }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">SKU</dt><dd>{{ $product->sku ?: '—' }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Part number</dt><dd>{{ $product->part_number ?: '—' }}</dd></div>
@@ -89,7 +89,7 @@
 
         @if ($history->isNotEmpty())
             <x-admin.card title="Admin history">
-                <ul class="space-y-2.5 text-[13px]">
+                <ul class="space-y-2.5 text-sm">
                     @foreach ($history as $h)
                         <li><p class="font-medium">{{ $h->description }}</p><p class="text-xs text-muted">{{ $h->causer?->name ?? 'System' }} · {{ $h->created_at->diffForHumans() }}</p></li>
                     @endforeach

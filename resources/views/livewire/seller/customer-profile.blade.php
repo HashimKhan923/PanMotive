@@ -196,7 +196,7 @@
                     @else
                         <button @click="confirm = !confirm" class="text-xs text-muted hover:text-rose-500">Block this buyer…</button>
                         <div x-show="confirm" x-cloak class="mt-2 space-y-2">
-                            <p class="text-[11px] text-muted">For abusive buyers or repeated bad-faith returns. Blocks messages, offers, questions and new purchases from your store. Existing orders are not affected.</p>
+                            <p class="text-xs text-muted">For abusive buyers or repeated bad-faith returns. Blocks messages, offers, questions and new purchases from your store. Existing orders are not affected.</p>
                             <input wire:model="blockReason" class="input h-9 text-xs" placeholder="Reason (private)" maxlength="255">
                             <button wire:click="toggleBlock" class="w-full rounded-lg bg-rose-500 px-3 py-1.5 text-xs font-semibold text-white">Block buyer</button>
                         </div>

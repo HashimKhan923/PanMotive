@@ -59,7 +59,7 @@
                         </div>
                     @endforeach
                 </div>
-                <div class="mt-1.5 flex justify-between text-[10px] uppercase tracking-wide text-muted">
+                <div class="mt-1.5 flex justify-between text-xs uppercase tracking-wide text-muted">
                     <span>Paid</span><span>Accepted</span><span>Shipped</span><span>Out</span><span>Delivered</span>
                 </div>
             </div>

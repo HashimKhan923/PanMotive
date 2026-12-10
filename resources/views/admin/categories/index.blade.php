@@ -47,7 +47,7 @@
                                         </select></div>
                                     <div><label class="label">Sort order <span class="font-normal text-muted">(lower shows first)</span></label><input type="number" name="sort_order" min="0" max="9999" value="{{ $c->sort_order }}" class="input text-sm"></div>
                                     <div><label class="label">Description</label><textarea name="description" rows="2" maxlength="2000" class="input text-sm">{{ $c->description }}</textarea></div>
-                                    <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" name="is_active" value="1" @checked($c->is_active) class="rounded text-accent focus:ring-accent"> Show on the site</label>
+                                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_active" value="1" @checked($c->is_active) class="rounded text-accent focus:ring-accent"> Show on the site</label>
                                 </x-admin.action>
                                 <x-admin.action :url="route('admin.categories.destroy', $c)" method="DELETE" label="Delete" tone="danger" size="xs" :title="'Delete '.$c->name" :body="$c->kids?->isNotEmpty() ? 'Move or delete its subcategories first.' : 'Its listings move to the category you choose.'">
                                     <div><label class="label">Move its listings to</label>

@@ -21,11 +21,11 @@
 </x-admin.card>
 
 <x-admin.filters :search="$q" placeholder="Find a page (e.g. civic, headlights)">
-    <select name="type" class="input h-9 !py-0 text-[13px]" aria-label="Kind of page">
+    <select name="type" class="input h-9 !py-0 text-sm" aria-label="Kind of page">
         <option value="">All kinds</option>
         @foreach (\App\Support\Seo\Landing::TYPES as $k => $label)<option value="{{ $k }}" @selected($type === $k)>{{ $label }}</option>@endforeach
     </select>
-    <label class="flex items-center gap-1.5 text-[13px]"><input type="checkbox" name="custom" value="1" @checked(request()->boolean('custom')) class="rounded"> Only edited</label>
+    <label class="flex items-center gap-1.5 text-sm"><input type="checkbox" name="custom" value="1" @checked(request()->boolean('custom')) class="rounded"> Only edited</label>
 </x-admin.filters>
 
 <x-admin.card flush>

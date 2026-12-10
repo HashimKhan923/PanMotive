@@ -80,7 +80,7 @@
                             <a href="{{ $row['url'] }}" class="group flex items-center gap-3 rounded-xl p-2 transition hover:bg-surface-2">
                                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg"><x-ui.icon :name="$row['icon']" class="w-4 h-4" /></span>
                                 <span class="min-w-0 flex-1">
-                                    <span class="block truncate text-[13px] font-semibold group-hover:text-accent">{{ $row['label'] }}</span>
+                                    <span class="block truncate text-sm font-semibold group-hover:text-accent">{{ $row['label'] }}</span>
                                     <span class="block truncate text-xs text-muted">{{ $row['hint'] }}</span>
                                 </span>
                                 <span class="text-lg font-bold tabular-nums">{{ $row['count'] }}</span>
@@ -104,7 +104,7 @@
             <x-admin.card title="Recent admin activity">
                 <ol class="space-y-3 border-l border-line pl-4">
                     @foreach ($activity as $entry)
-                        <li class="relative text-[13px]">
+                        <li class="relative text-sm">
                             <span class="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-accent ring-4 ring-surface"></span>
                             <p class="font-medium">{{ $entry->description }}</p>
                             <p class="text-xs text-muted">{{ $entry->causer?->name ?? 'System' }} · {{ $entry->created_at->diffForHumans() }}</p>

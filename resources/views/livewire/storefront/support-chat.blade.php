@@ -19,7 +19,7 @@
             <span class="grid h-8 w-8 place-items-center rounded-full bg-accent text-accent-fg"><x-ui.icon name="sparkles" class="w-4 h-4" /></span>
             <div class="leading-tight">
                 <p class="text-sm font-semibold">Panmotive Support</p>
-                <p class="text-[11px] text-white/80">Orders, returns, shipping &amp; fitment</p>
+                <p class="text-xs text-white/80">Orders, returns, shipping &amp; fitment</p>
             </div>
         </div>
         <div class="flex-1 space-y-2 overflow-y-auto p-3 text-sm">

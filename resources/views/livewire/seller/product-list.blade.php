@@ -136,7 +136,7 @@
                                 </div>
                                 <div class="min-w-0">
                                     @if ($canManage)<a href="{{ route('seller.products.edit', $product) }}" class="line-clamp-1 font-medium hover:text-accent">{{ $product->title }}</a>@else<span class="line-clamp-1 font-medium">{{ $product->title }}</span>@endif
-                                    @if (isset($notOnGoogle[$product->id]))<span class="mt-0.5 inline-block rounded bg-amber-500/15 px-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-400" title="Open the listing to see what to fix">Not on Google</span>@endif
+                                    @if (isset($notOnGoogle[$product->id]))<span class="mt-0.5 inline-block rounded bg-amber-500/15 px-1.5 text-xs font-medium text-amber-700 dark:text-amber-400" title="Open the listing to see what to fix">Not on Google</span>@endif
                                     <p class="text-xs text-muted">{{ $product->part_number ? 'Part #'.$product->part_number : ($product->sku ?: '—') }}</p>
                                 </div>
                             </div>

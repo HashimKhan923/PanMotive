@@ -25,8 +25,8 @@
     <div class="space-y-4">
         <x-admin.card title="Publish">
             <div class="space-y-3">
-                <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" name="is_published" value="1" @checked(old('is_published', $page->is_published)) class="rounded text-accent focus:ring-accent"> Published on the site</label>
-                <label class="flex items-center gap-2 text-[13px]"><input type="checkbox" name="show_in_footer" value="1" @checked(old('show_in_footer', $page->show_in_footer)) class="rounded text-accent focus:ring-accent"> Link it in the site footer</label>
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="is_published" value="1" @checked(old('is_published', $page->is_published)) class="rounded text-accent focus:ring-accent"> Published on the site</label>
+                <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="show_in_footer" value="1" @checked(old('show_in_footer', $page->show_in_footer)) class="rounded text-accent focus:ring-accent"> Link it in the site footer</label>
                 <button class="btn-accent btn-sm w-full">Save page</button>
             </div>
         </x-admin.card>

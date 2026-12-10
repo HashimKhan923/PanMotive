@@ -47,7 +47,7 @@
             <thead><tr><th>Permission</th>@foreach ($roles as $label)<th class="text-center">{{ $label }}</th>@endforeach</tr></thead>
             <tbody>
                 @foreach ($groups as $group => $permissions)
-                    <tr><td colspan="{{ count($roles) + 1 }}" class="bg-surface-2/50 !py-1.5 text-[11px] font-bold uppercase tracking-wider text-muted">{{ $group }}</td></tr>
+                    <tr><td colspan="{{ count($roles) + 1 }}" class="bg-surface-2/50 !py-1.5 text-xs font-bold uppercase tracking-wider text-muted">{{ $group }}</td></tr>
                     @foreach ($permissions as $key => $label)
                         <tr>
                             <td>{{ $label }}</td>

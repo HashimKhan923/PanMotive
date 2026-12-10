@@ -9,7 +9,7 @@
 
 <x-admin.filters :search="request('q', '')" placeholder="Name, email or phone">
     @if ($tab)<input type="hidden" name="type" value="{{ $tab }}">@endif
-    <select name="sort" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="Sort">
+    <select name="sort" class="input h-9 !w-auto !py-0 text-sm" aria-label="Sort">
         <option value="">Newest first</option>
         <option value="spend" @selected(request('sort') === 'spend')>Highest spend</option>
     </select>

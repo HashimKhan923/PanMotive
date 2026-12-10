@@ -9,7 +9,7 @@
 
 <x-admin.filters :search="request('q', '')" placeholder="Store name or email">
     @if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
-    <select name="tier" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="Tier">
+    <select name="tier" class="input h-9 !w-auto !py-0 text-sm" aria-label="Tier">
         <option value="">All tiers</option>
         @foreach ($tiers as $key => $t)<option value="{{ $key }}" @selected(request('tier') === $key)>{{ $t['label'] }}</option>@endforeach
     </select>

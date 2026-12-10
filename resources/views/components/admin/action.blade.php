@@ -23,7 +23,7 @@
     $confirmBtn = $tone === 'danger' ? 'bg-rose-600 text-white hover:bg-rose-500' : 'bg-accent text-accent-fg hover:opacity-90';
 @endphp
 <div x-data="{ open: false }" class="inline-block" {{ $attributes->only('wire:key') }}>
-    <button type="button" @click="open = true" {{ $attributes->except('wire:key')->class("inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border font-semibold transition ".($size === 'xs' ? 'h-7 px-2.5 text-xs' : 'h-9 px-3.5 text-[13px]')." {$btn}") }}>
+    <button type="button" @click="open = true" {{ $attributes->except('wire:key')->class("inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border font-semibold transition ".($size === 'xs' ? 'h-7 px-2.5 text-xs' : 'h-9 px-3.5 text-sm')." {$btn}") }}>
         @if ($icon)<x-ui.icon :name="$icon" class="w-4 h-4" />@endif
         {{ $label }}
     </button>
@@ -51,8 +51,8 @@
                 @endif
 
                 <div class="mt-5 flex justify-end gap-2">
-                    <button type="button" @click="open = false" class="h-9 rounded-lg px-3.5 text-[13px] font-semibold text-muted hover:bg-surface-2">Cancel</button>
-                    <button class="h-9 rounded-lg px-4 text-[13px] font-semibold transition {{ $confirmBtn }}">{{ $confirm ?? $label }}</button>
+                    <button type="button" @click="open = false" class="h-9 rounded-lg px-3.5 text-sm font-semibold text-muted hover:bg-surface-2">Cancel</button>
+                    <button class="h-9 rounded-lg px-4 text-sm font-semibold transition {{ $confirmBtn }}">{{ $confirm ?? $label }}</button>
                 </div>
             </form>
         </div>

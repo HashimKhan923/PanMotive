@@ -14,7 +14,7 @@
 
 @if ($held->isNotEmpty())
     <x-admin.card title="Stores with payouts on hold" class="mb-4">
-        <ul class="space-y-2 text-[13px]">
+        <ul class="space-y-2 text-sm">
             @foreach ($held as $s)
                 <li class="flex flex-wrap justify-between gap-2">@can('sellers.approve')<a href="{{ route('admin.sellers.show', $s) }}" class="font-medium hover:text-accent">{{ $s->business_name }}</a>@else<span class="font-medium">{{ $s->business_name }}</span>@endcan<span class="text-muted">{{ $s->payouts_held_reason }}</span></li>
             @endforeach

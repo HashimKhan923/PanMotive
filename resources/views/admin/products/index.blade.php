@@ -9,12 +9,12 @@
 
 <x-admin.filters :search="request('q', '')" placeholder="Title, SKU or part number">
     @if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
-    <select name="category" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="Category">
+    <select name="category" class="input h-9 !w-auto !py-0 text-sm" aria-label="Category">
         <option value="">All categories</option>
         @foreach ($categories as $c)<option value="{{ $c->id }}" @selected((string) request('category') === (string) $c->id)>{{ $c->name }}</option>@endforeach
     </select>
     @if (request('quality'))<input type="hidden" name="quality" value="{{ request('quality') }}">@endif
-    <select name="stock" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="Stock">
+    <select name="stock" class="input h-9 !w-auto !py-0 text-sm" aria-label="Stock">
         <option value="">Any stock</option>
         <option value="in" @selected(request('stock') === 'in')>In stock</option>
         <option value="out" @selected(request('stock') === 'out')>Out of stock</option>
@@ -22,7 +22,7 @@
 </x-admin.filters>
 
 <div x-data="{ picked: [] }">
-    <div x-show="picked.length" x-cloak x-transition class="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2 text-[13px]">
+    <div x-show="picked.length" x-cloak x-transition class="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-accent/40 bg-accent/10 px-4 py-2 text-sm">
         <span class="font-semibold"><span x-text="picked.length"></span> selected</span>
         <span class="flex-1"></span>
         <template x-for="d in [['approve', 'Approve'], ['reject', 'Reject'], ['remove', 'Remove']]" :key="d[0]">
@@ -40,7 +40,7 @@
             <label class="label mt-4" for="bulk-why">Reason (sellers see this when a listing is taken down)</label>
             <textarea id="bulk-why" x-ref="bulkReason" name="reason" rows="3" maxlength="255" class="input text-sm"></textarea>
             <div class="mt-5 flex justify-end gap-2">
-                <button type="button" @click="$refs.bulk.close()" class="h-9 rounded-lg px-3.5 text-[13px] font-semibold text-muted hover:bg-surface-2">Cancel</button>
+                <button type="button" @click="$refs.bulk.close()" class="h-9 rounded-lg px-3.5 text-sm font-semibold text-muted hover:bg-surface-2">Cancel</button>
                 <button class="btn-accent btn-sm">Confirm</button>
             </div>
         </form>

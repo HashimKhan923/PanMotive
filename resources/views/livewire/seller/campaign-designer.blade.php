@@ -89,7 +89,7 @@
                                 <span x-text="t.label"></span>
                             </button>
                         </template>
-                        <p class="col-span-2 mt-1 text-[11px] text-muted">Drag a block onto the email, or click to add it.</p>
+                        <p class="col-span-2 mt-1 text-xs text-muted">Drag a block onto the email, or click to add it.</p>
                     </div>
 
                     <div x-show="tab === 'brand'" x-cloak class="mt-3 space-y-4 text-sm">
@@ -107,7 +107,7 @@
                             <div class="flex gap-2">
                                 <template x-for="s in [['rounded','8px'],['pill','999px'],['square','0']]" :key="s[0]">
                                     <button type="button" @click="brand.button = s[0]; commit()" :class="brand.button === s[0] ? 'ring-2 ring-accent' : ''" class="rounded-lg border border-line px-2 py-1.5">
-                                        <span class="block px-3 py-1 text-[11px] text-white" :style="'background:' + brand.color + ';border-radius:' + s[1]">Shop</span>
+                                        <span class="block px-3 py-1 text-xs text-white" :style="'background:' + brand.color + ';border-radius:' + s[1]">Shop</span>
                                     </button>
                                 </template>
                             </div>
@@ -119,7 +119,7 @@
                                 <button type="button" @click="brand.header = 'light'; commit()" :class="brand.header === 'light' ? 'ring-2 ring-accent' : ''" class="flex-1 rounded-lg border border-line bg-white px-3 py-2 text-[#15191E]">Light</button>
                             </div>
                         </div>
-                        <p class="text-[11px] text-muted">Your brand is saved for all your emails. Your store logo comes from Store settings.</p>
+                        <p class="text-xs text-muted">Your brand is saved for all your emails. Your store logo comes from Store settings.</p>
                     </div>
 
                     <div x-show="tab === 'save'" x-cloak class="mt-3 space-y-2 text-sm">
@@ -174,7 +174,7 @@
                                 <div class="h-6 rounded-full transition" :class="dropAt === blocks.length ? 'bg-accent/60' : ''" @dragover.prevent="dropAt = blocks.length" @drop.prevent="drop(blocks.length)"></div>
                             </div>
                         </div>
-                        <p class="mx-auto mt-3 max-w-[600px] text-center text-[11px] text-[#8A919C]">The unsubscribe link and your business address are added at the bottom of every email automatically.</p>
+                        <p class="mx-auto mt-3 max-w-[600px] text-center text-xs text-[#8A919C]">The unsubscribe link and your business address are added at the bottom of every email automatically.</p>
                     </div>
                 </section>
 
@@ -223,7 +223,7 @@
                                         <x-ui.icon name="upload" class="h-4 w-4" /> Upload image
                                         <input type="file" accept="image/png,image/jpeg,image/gif,image/webp" class="hidden" @change="$wire.set('photoFor', current().id); $wire.upload('photo', $event.target.files[0])">
                                     </label>
-                                    <p class="text-[11px] text-muted">JPG, PNG, GIF or WebP, up to 3 MB.</p>
+                                    <p class="text-xs text-muted">JPG, PNG, GIF or WebP, up to 3 MB.</p>
                                     <select @change="if ($event.target.value) { p.url = $event.target.value; commit() }" class="input h-9 text-sm">
                                         <option value="">…or use a product photo</option>
                                         <template x-for="c in catalog.filter(c => c.image)" :key="c.id"><option :value="c.image" x-text="c.title"></option></template>
@@ -260,7 +260,7 @@
                                         <template x-for="c in found()" :key="c.id">
                                             <button type="button" @click="p.product_id = c.id; commit()" :class="p.product_id === c.id ? 'bg-accent/10 ring-1 ring-accent' : 'hover:bg-surface-2'" class="flex w-full items-center gap-2 rounded-lg p-1.5 text-left">
                                                 <img :src="c.image || ''" alt="" class="h-9 w-9 shrink-0 rounded bg-surface-2 object-cover">
-                                                <span class="min-w-0 flex-1"><span class="block truncate text-xs font-medium" x-text="c.title"></span><span class="text-[11px] text-muted" x-text="c.price + (c.stock > 0 ? '' : ' · out of stock')"></span></span>
+                                                <span class="min-w-0 flex-1"><span class="block truncate text-xs font-medium" x-text="c.title"></span><span class="text-xs text-muted" x-text="c.price + (c.stock > 0 ? '' : ' · out of stock')"></span></span>
                                             </button>
                                         </template>
                                     </div>
@@ -296,7 +296,7 @@
                                     <select x-model="p.source" @change="commit()" class="input h-9 text-sm">
                                         <template x-for="(label, key) in sources" :key="key"><option :value="key" x-text="label" :selected="p.source === key"></option></template>
                                     </select>
-                                    <p class="text-[11px] text-muted" x-show="p.source === 'fits_vehicle'">Each person sees your parts that fit the vehicle in their garage. People without a vehicle see your bestsellers.</p>
+                                    <p class="text-xs text-muted" x-show="p.source === 'fits_vehicle'">Each person sees your parts that fit the vehicle in their garage. People without a vehicle see your bestsellers.</p>
                                     <input x-model="p.title" @input.debounce.400ms="commit()" class="input h-9 text-sm" placeholder="Title above the products">
                                     <label class="text-xs">How many: <input type="number" min="1" max="9" x-model.number="p.count" @change="commit()" class="input ml-1 inline-block h-8 w-16 text-sm"></label>
                                     <div class="flex gap-1">
@@ -323,7 +323,7 @@
                                 <div class="space-y-3">
                                     <textarea x-model="p.left" @input.debounce.400ms="commit()" rows="3" class="input text-sm" placeholder="Left column"></textarea>
                                     <textarea x-model="p.right" @input.debounce.400ms="commit()" rows="3" class="input text-sm" placeholder="Right column"></textarea>
-                                    <p class="text-[11px] text-muted">On phones the columns stack.</p>
+                                    <p class="text-xs text-muted">On phones the columns stack.</p>
                                 </div>
                             </template>
 
@@ -331,7 +331,7 @@
                                 <div class="space-y-3">
                                     <input x-model="p.url" @input.debounce.500ms="commit()" class="input h-9 text-sm" placeholder="YouTube link">
                                     <input x-model="p.caption" @input.debounce.400ms="commit()" class="input h-9 text-sm" placeholder="Caption">
-                                    <p class="text-[11px] text-muted">Email apps can’t play video, so we show the video’s picture with a play link.</p>
+                                    <p class="text-xs text-muted">Email apps can’t play video, so we show the video’s picture with a play link.</p>
                                 </div>
                             </template>
 
@@ -373,7 +373,7 @@
                 <ul class="mt-2 space-y-1.5 text-sm">
                     @foreach ($issues as $issue)
                         <li class="flex items-start gap-2">
-                            <span class="mt-0.5 shrink-0 rounded px-1.5 text-[10px] font-bold uppercase {{ ['error' => 'bg-rose-500/15 text-rose-600', 'warning' => 'bg-amber-500/15 text-amber-700', 'tip' => 'bg-surface-2 text-muted'][$issue['level']] }}">{{ ['error' => 'Fix', 'warning' => 'Check', 'tip' => 'Tip'][$issue['level']] }}</span>
+                            <span class="mt-0.5 shrink-0 rounded px-1.5 text-xs font-bold uppercase {{ ['error' => 'bg-rose-500/15 text-rose-600', 'warning' => 'bg-amber-500/15 text-amber-700', 'tip' => 'bg-surface-2 text-muted'][$issue['level']] }}">{{ ['error' => 'Fix', 'warning' => 'Check', 'tip' => 'Tip'][$issue['level']] }}</span>
                             <span>{{ $issue['text'] }}</span>
                         </li>
                     @endforeach

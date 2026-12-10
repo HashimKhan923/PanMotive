@@ -45,7 +45,7 @@
                         </div>
                     @endforeach
                 </div>
-                <div class="mt-2 flex justify-between text-[11px] text-muted"><span>Sent</span><span>24h</span><span>48h</span></div>
+                <div class="mt-2 flex justify-between text-xs text-muted"><span>Sent</span><span>24h</span><span>48h</span></div>
                 <div class="mt-2 flex gap-4 text-xs"><span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-fg/25"></span> Opens</span><span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-accent"></span> Clicks</span></div>
             </div>
 
@@ -66,7 +66,7 @@
                 @empty
                     <p class="mt-1 text-sm text-muted">No clicks yet.</p>
                 @endforelse
-                <p class="mt-4 text-[11px] text-muted">Clicks from email security scanners (they open every link automatically) are left out.</p>
+                <p class="mt-4 text-xs text-muted">Clicks from email security scanners (they open every link automatically) are left out.</p>
             </div>
         </div>
 

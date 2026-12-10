@@ -179,7 +179,7 @@
         <span class="pm-cut-bar" aria-hidden="true"></span>
         <div class="flex items-center gap-2">
             <h2 class="text-lg font-bold tracking-tight sm:text-xl">Featured parts</h2>
-            <span class="rounded-full bg-surface-2 px-2 py-0.5 text-[10px] font-semibold uppercase text-muted">Sponsored</span>
+            <span class="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold uppercase text-muted">Sponsored</span>
         </div>
         <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             @foreach ($sponsored as $ad)

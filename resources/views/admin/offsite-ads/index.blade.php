@@ -54,7 +54,7 @@
                 <button class="btn-accent btn-sm">Save spend</button>
             </form>
             @if ($spendRows->isNotEmpty())
-                <ul class="mt-4 divide-y divide-line/60 border-t border-line/60 text-[13px]">
+                <ul class="mt-4 divide-y divide-line/60 border-t border-line/60 text-sm">
                     @foreach ($spendRows as $s)
                         <li class="flex justify-between py-2"><span>{{ $s->month->format('M Y') }} · {{ $channels[$s->channel] ?? $s->channel }}</span><span class="font-medium tabular-nums">${{ number_format($s->amount, 2) }}</span></li>
                     @endforeach

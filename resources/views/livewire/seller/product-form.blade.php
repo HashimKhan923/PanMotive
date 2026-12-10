@@ -475,10 +475,10 @@
                             </div>
 
                             @if ($i === 0)
-                                <span class="absolute bottom-1 left-1 rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-fg">Cover</span>
+                                <span class="absolute bottom-1 left-1 rounded-full bg-accent px-1.5 py-0.5 text-xs font-semibold text-accent-fg">Cover</span>
                             @else
                                 <button type="button" wire:click="setCoverImage({{ $media->id }})"
-                                        class="absolute bottom-1 left-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-semibold text-white opacity-0 transition hover:bg-black/80 group-hover:opacity-100">
+                                        class="absolute bottom-1 left-1 rounded-full bg-black/60 px-1.5 py-0.5 text-xs font-semibold text-white opacity-0 transition hover:bg-black/80 group-hover:opacity-100">
                                     Make cover
                                 </button>
                             @endif

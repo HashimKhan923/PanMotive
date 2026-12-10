@@ -94,7 +94,7 @@
             <div class="rounded-xl border border-line bg-white p-4 text-left font-[arial,sans-serif]">
                 <p class="truncate text-xs text-[#4d5156]">panmotive.com › guides</p>
                 <p class="mt-1 line-clamp-1 text-lg leading-snug text-[#1a0dab]" x-text="(googleTitle() || 'Your guide title') + ' | Panmotive'"></p>
-                <p class="mt-1 line-clamp-2 text-[13px] leading-snug text-[#4d5156]" x-text="excerpt || 'Write a short description…'"></p>
+                <p class="mt-1 line-clamp-2 text-sm leading-snug text-[#4d5156]" x-text="excerpt || 'Write a short description…'"></p>
             </div>
         </x-admin.card>
 
@@ -103,7 +103,7 @@
             <ul class="space-y-2 text-sm">
                 <template x-for="c in checks()" :key="c.text">
                     <li class="flex items-start gap-2">
-                        <span class="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-bold" :class="c.ok ? 'bg-emerald-500 text-white' : 'bg-surface-2 text-muted'" x-text="c.ok ? '✓' : ''"></span>
+                        <span class="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full text-xs font-bold" :class="c.ok ? 'bg-emerald-500 text-white' : 'bg-surface-2 text-muted'" x-text="c.ok ? '✓' : ''"></span>
                         <span :class="c.ok ? '' : 'text-muted'" x-text="c.text"></span>
                     </li>
                 </template>

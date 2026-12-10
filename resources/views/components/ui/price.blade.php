@@ -8,9 +8,9 @@
     <span class="{{ $size }} font-bold text-fg">${{ number_format((float) $now, 2) }}</span>
     @if ($basis)<span class="text-xs text-muted">{{ $basis }}</span>@endif
     @if ($has)
-        <span class="text-[13px] text-muted line-through">${{ number_format((float) $price, 2) }}</span>
+        <span class="text-sm text-muted line-through">${{ number_format((float) $price, 2) }}</span>
         @if ($badge)
-            <span class="rounded bg-accent px-1.5 py-0.5 text-[11px] font-bold text-accent-fg">-{{ $off }}%</span>
+            <span class="rounded bg-accent px-1.5 py-0.5 text-xs font-bold text-accent-fg">-{{ $off }}%</span>
         @endif
     @endif
 </span>

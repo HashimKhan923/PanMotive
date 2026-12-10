@@ -29,7 +29,7 @@
                             @endphp
                             <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4 first:pt-0 last:pb-0">
                                 <div class="min-w-0 flex-1 basis-64">
-                                    <label for="{{ $id }}" class="text-[13px] font-semibold">{{ $field['label'] }}</label>
+                                    <label for="{{ $id }}" class="text-sm font-semibold">{{ $field['label'] }}</label>
                                     @isset($field['hint'])<p class="mt-0.5 text-xs text-muted">{{ $field['hint'] }}</p>@endisset
                                 </div>
                                 @if ($field['type'] === 'bool')

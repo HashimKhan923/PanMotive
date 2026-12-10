@@ -137,7 +137,7 @@
         @endcan
 
         <x-admin.card title="Buyer signals" subtitle="Patterns worth a look. High numbers alone don't prove abuse.">
-            <dl class="space-y-2 text-[13px] tabular-nums">
+            <dl class="space-y-2 text-sm tabular-nums">
                 @foreach ($signals as $label => $count)
                     <div class="flex justify-between gap-3"><dt class="text-muted">{{ $label }}</dt><dd class="font-semibold">{{ number_format($count) }}</dd></div>
                 @endforeach
@@ -145,7 +145,7 @@
         </x-admin.card>
 
         <x-admin.card title="Account">
-            <dl class="space-y-2 text-[13px]">
+            <dl class="space-y-2 text-sm">
                 <div class="flex justify-between gap-3"><dt class="text-muted">Joined</dt><dd>{{ $user->created_at->format('M j, Y') }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Email verified</dt><dd>{{ $user->email_verified_at ? 'Yes' : 'No' }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Roles</dt><dd class="capitalize">{{ $user->roles->pluck('name')->map(fn ($r) => str_replace('_', ' ', $r))->implode(', ') ?: 'Buyer' }}</dd></div>
@@ -154,7 +154,7 @@
 
         @if ($history->isNotEmpty())
             <x-admin.card title="Admin history">
-                <ul class="space-y-2.5 text-[13px]">
+                <ul class="space-y-2.5 text-sm">
                     @foreach ($history as $h)
                         <li><p class="font-medium">{{ $h->description }}</p><p class="text-xs text-muted">{{ $h->causer?->name ?? 'System' }} · {{ $h->created_at->diffForHumans() }}</p></li>
                     @endforeach

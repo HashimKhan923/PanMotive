@@ -33,7 +33,7 @@
                     <div class="flex flex-col items-center gap-1">
                         <span class="grid h-9 w-9 place-items-center rounded-full text-xs font-bold
                                      {{ $i <= $tierIndex ? 'bg-accent text-accent-fg' : 'bg-white/10 text-white/80' }}">{{ $i + 1 }}</span>
-                        <span class="text-[10px] {{ $i === $tierIndex ? 'text-white' : 'text-white/80' }}">{{ $tiers[$key]['label'] }}</span>
+                        <span class="text-xs {{ $i === $tierIndex ? 'text-white' : 'text-white/80' }}">{{ $tiers[$key]['label'] }}</span>
                     </div>
                 @endforeach
             </div>

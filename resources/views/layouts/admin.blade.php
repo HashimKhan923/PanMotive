@@ -29,15 +29,15 @@
         <a href="{{ route('admin.dashboard') }}" class="pm-charcoal flex h-16 shrink-0 items-center gap-2.5 border-b border-line bg-brand px-5 text-fg">
             <span class="leading-tight">
                 <x-ui.logo class="block h-[22px] w-auto" />
-                <span class="mt-1.5 block text-[10px] font-semibold uppercase tracking-[.18em] text-muted">Command center</span>
+                <span class="mt-1.5 block text-xs font-semibold uppercase tracking-[.18em] text-muted">Command center</span>
             </span>
         </a>
 
-        <nav data-adm-nav class="adm-scroll flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-2 text-[13px]" aria-label="Admin">
+        <nav data-adm-nav class="adm-scroll flex-1 space-y-5 overflow-y-auto px-3 pb-6 pt-2 text-sm" aria-label="Admin">
             @foreach ($nav as $group)
                 <div>
                     @if ($group['label'])
-                        <p class="mb-1 px-3 text-[10px] font-bold uppercase tracking-[.16em] text-muted">{{ $group['label'] }}</p>
+                        <p class="mb-1 px-3 text-xs font-bold uppercase tracking-[.16em] text-muted">{{ $group['label'] }}</p>
                     @endif
                     <div class="space-y-0.5">
                         @foreach ($group['items'] as $item)
@@ -59,7 +59,7 @@
                 <span class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2 text-xs font-bold text-fg">{{ strtoupper(mb_substr(auth()->user()->name, 0, 1)) }}</span>
                 <div class="min-w-0 flex-1 leading-tight">
                     <p class="truncate text-xs font-semibold">{{ auth()->user()->name }}</p>
-                    <p class="truncate text-[11px] capitalize text-muted">{{ str_replace('_', ' ', auth()->user()->getRoleNames()->first(fn ($role) => $role !== 'seller') ?? 'staff') }}</p>
+                    <p class="truncate text-xs capitalize text-muted">{{ str_replace('_', ' ', auth()->user()->getRoleNames()->first(fn ($role) => $role !== 'seller') ?? 'staff') }}</p>
                 </div>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
@@ -81,7 +81,7 @@
             <button type="button" @click="$dispatch('adm-palette')" class="adm-search-trigger flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 text-left text-sm text-muted sm:max-w-md">
                 <x-ui.icon name="search" class="w-4 h-4 shrink-0" />
                 <span class="min-w-0 flex-1 truncate">Search orders, people, parts, or jump to a page</span>
-                <kbd class="hidden rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold sm:block">Ctrl K</kbd>
+                <kbd class="hidden rounded-md border border-line bg-surface-2 px-1.5 py-0.5 text-xs font-semibold sm:block">Ctrl K</kbd>
             </button>
 
             <div class="ml-auto flex items-center gap-1">

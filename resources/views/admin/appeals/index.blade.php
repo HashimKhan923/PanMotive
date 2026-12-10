@@ -25,9 +25,9 @@
                             @endif
                             issued {{ $v->created_at->format('M j, Y') }}
                         </p>
-                        @if ($v->description)<p class="mt-2 text-[13px] text-muted">{{ $v->description }}</p>@endif
+                        @if ($v->description)<p class="mt-2 text-sm text-muted">{{ $v->description }}</p>@endif
                         @if ($v->appeal_text)
-                            <div class="mt-3 rounded-xl bg-surface-2 p-3 text-[13px]"><p class="mb-1 text-xs font-semibold text-muted">Seller's appeal</p>{{ $v->appeal_text }}</div>
+                            <div class="mt-3 rounded-xl bg-surface-2 p-3 text-sm"><p class="mb-1 text-xs font-semibold text-muted">Seller's appeal</p>{{ $v->appeal_text }}</div>
                         @endif
                     </div>
                     @if ($v->appeal_submitted_at && ! $v->appeal_decided_at)

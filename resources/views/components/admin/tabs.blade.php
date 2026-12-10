@@ -6,7 +6,7 @@
         <a href="{{ request()->fullUrlWithQuery([$param => $value === '' ? null : $value, 'page' => null]) }}" role="tab" aria-selected="{{ (string) $current === (string) $value ? 'true' : 'false' }}"
            @class(['adm-tab', 'is-active' => (string) $current === (string) $value])>
             {{ $label }}
-            @if ($count !== null)<span class="text-[11px] tabular-nums opacity-70">{{ number_format($count) }}</span>@endif
+            @if ($count !== null)<span class="text-xs tabular-nums opacity-70">{{ number_format($count) }}</span>@endif
         </a>
     @endforeach
 </div>

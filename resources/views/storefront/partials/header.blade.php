@@ -13,7 +13,7 @@
         class="site-header pm-charcoal sticky top-0 z-40 border-b border-line bg-brand/95 text-fg backdrop-blur-xl backdrop-saturate-150 transition-[transform,box-shadow] duration-300 ease-out">
     {{-- top strip --}}
     <div class="hidden border-b border-line bg-brand text-brand-fg lg:block">
-        <div class="container-x flex h-8 items-center justify-between text-[11px] tracking-wide">
+        <div class="container-x flex h-8 items-center justify-between text-xs tracking-wide">
             <div class="flex items-center gap-5">
                 <span class="inline-flex items-center gap-1.5"><x-ui.icon name="shield" class="w-4 h-4" /> Independent sellers across the US</span>
                 <span class="inline-flex items-center gap-1.5"><x-ui.icon name="truck" class="w-4 h-4" /> Payment held until delivery</span>
@@ -65,7 +65,7 @@
                         <a href="{{ route('messages.index') }}" class="flex items-center justify-between px-4 py-2 text-sm hover:bg-surface-2">
                             Messages
                             @if ($pmUnreadMsgs > 0)
-                                <span class="rounded-full bg-accent px-1.5 text-[10px] font-bold text-accent-fg">{{ $pmUnreadMsgs }}</span>
+                                <span class="rounded-full bg-accent px-1.5 text-xs font-bold text-accent-fg">{{ $pmUnreadMsgs }}</span>
                             @endif
                         </a>
                         <a href="{{ route('wishlist.index') }}" class="block px-4 py-2 text-sm hover:bg-surface-2">Saved items</a>
@@ -87,21 +87,21 @@
                :aria-label="`Compare, ${$store.compare.count} items`">
                 <x-ui.icon name="grid" class="w-6 h-6" />
                 <span x-show="$store.compare.count > 0" x-cloak x-text="$store.compare.count"
-                      class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-fg"></span>
+                      class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-accent-fg"></span>
             </a>
 
             <a href="{{ route('wishlist.index') }}" class="relative btn-ghost !p-2 !rounded-lg" x-data
                :aria-label="`Saved, ${$store.wishlist.count} items`">
                 <x-ui.icon name="heart" class="w-6 h-6" />
                 <span x-show="$store.wishlist.count > 0" x-cloak x-text="$store.wishlist.count"
-                      class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-fg"></span>
+                      class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-accent-fg"></span>
             </a>
 
             <a href="{{ route('cart.index') }}" id="cart-icon" class="relative btn-ghost !p-2 !rounded-lg"
                x-data="{}" :aria-label="`Cart, ${$store.cart.count} items`">
                 <x-ui.icon name="cart" class="w-6 h-6" />
                 <span x-show="$store.cart.count > 0" x-cloak x-text="$store.cart.count"
-                      class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-bold text-accent-fg">{{ $cartCount ?: '' }}</span>
+                      class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-accent-fg">{{ $cartCount ?: '' }}</span>
             </a>
 
             <button type="button" @click="open = true" class="btn-ghost !p-2 !rounded-lg lg:hidden" aria-label="Menu"><x-ui.icon name="menu" class="w-6 h-6" /></button>
@@ -110,7 +110,7 @@
 
     {{-- category nav --}}
     <div class="hidden border-t border-line lg:block">
-        <div class="container-x flex h-10 items-center gap-5 text-[13px] font-medium">
+        <div class="container-x flex h-10 items-center gap-5 text-sm font-medium">
             <a href="{{ route('products.index') }}" class="text-fg hover:text-accent">All parts</a>
             <a href="{{ route('find-parts') }}" class="inline-flex items-center gap-1 text-fg hover:text-accent">
                 <x-ui.icon name="search" class="w-4 h-4" /> Find parts

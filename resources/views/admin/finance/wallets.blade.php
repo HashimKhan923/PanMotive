@@ -13,7 +13,7 @@
 </div>
 
 <x-admin.filters :search="request('q', '')" placeholder="Buyer name or email">
-    <select name="type" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="Type">
+    <select name="type" class="input h-9 !w-auto !py-0 text-sm" aria-label="Type">
         <option value="">All types</option>
         @foreach ($types as $key => $label)<option value="{{ $key }}" @selected(request('type') === $key)>{{ $label }}</option>@endforeach
     </select>

@@ -22,13 +22,13 @@
                             @if ($rma->escalated_at && ! $rma->resolved_at)<x-admin.status value="escalated" />@endif
                             @if ($rma->isOverdue())<x-admin.status value="failed" label="Seller overdue" />@endif
                         </div>
-                        <p class="mt-1 text-[13px]">{{ $item?->product_title }} · ${{ number_format((float) $item?->line_total, 2) }}</p>
+                        <p class="mt-1 text-sm">{{ $item?->product_title }} · ${{ number_format((float) $item?->line_total, 2) }}</p>
                         <p class="mt-0.5 text-xs text-muted">
                             {{ $rma->user?->name ?? 'Guest' }} ·
                             @if ($item?->order)<a href="{{ route('admin.orders.show', $item->order) }}" class="hover:text-accent">{{ $item->order->order_number }}</a> ·@endif
                             {{ $item?->seller?->sellerProfile?->business_name }} · {{ $rma->created_at->format('M j, Y') }}
                         </p>
-                        <p class="mt-2 text-[13px]"><span class="font-medium">{{ ucfirst(str_replace('_', ' ', (string) $rma->reason)) }}</span>@if ($rma->detail)<span class="text-muted">: {{ $rma->detail }}</span>@endif</p>
+                        <p class="mt-2 text-sm"><span class="font-medium">{{ ucfirst(str_replace('_', ' ', (string) $rma->reason)) }}</span>@if ($rma->detail)<span class="text-muted">: {{ $rma->detail }}</span>@endif</p>
                         @if ($rma->resolution_note)<p class="mt-1 text-xs text-muted">Note: {{ $rma->resolution_note }}</p>@endif
                     </div>
                     <div class="flex flex-wrap items-center gap-2">

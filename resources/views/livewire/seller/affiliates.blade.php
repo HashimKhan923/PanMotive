@@ -59,7 +59,7 @@
                                     <button wire:click="pay({{ $a->id }})" class="btn-accent btn-sm">Pay ${{ number_format($payable, 2) }}</button>
                                 @endif
                                 @if (($pending = $a->pendingBalance()) > 0)
-                                    <p class="mt-1 text-[11px] text-muted">${{ number_format($pending, 2) }} pending — payable after the {{ config('marketplace.marketing.affiliate_hold_days') }}-day return window</p>
+                                    <p class="mt-1 text-xs text-muted">${{ number_format($pending, 2) }} pending — payable after the {{ config('marketplace.marketing.affiliate_hold_days') }}-day return window</p>
                                 @endif
                             @endif
                         </td>

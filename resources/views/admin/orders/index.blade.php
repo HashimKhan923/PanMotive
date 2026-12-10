@@ -14,8 +14,8 @@
 <x-admin.filters :search="request('q', '')" placeholder="Order number, buyer, or tracking number">
     @if ($status)<input type="hidden" name="status" value="{{ $status }}">@endif
     @if (request('seller'))<input type="hidden" name="seller" value="{{ request('seller') }}">@endif
-    <input type="date" name="from" value="{{ request('from') }}" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="From date">
-    <input type="date" name="to" value="{{ request('to') }}" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="To date">
+    <input type="date" name="from" value="{{ request('from') }}" class="input h-9 !w-auto !py-0 text-sm" aria-label="From date">
+    <input type="date" name="to" value="{{ request('to') }}" class="input h-9 !w-auto !py-0 text-sm" aria-label="To date">
 </x-admin.filters>
 
 <x-admin.card flush>

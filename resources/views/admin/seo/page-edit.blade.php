@@ -66,7 +66,7 @@
             <div class="rounded-xl border border-line bg-white p-4 font-[arial,sans-serif] text-left dark:bg-white">
                 <p class="truncate text-xs text-[#202124]">panmotive.com <span class="text-[#4d5156]" x-text="'› ' + path.replace(/^\//, '').split('/').join(' › ')"></span></p>
                 <p class="mt-1 line-clamp-1 text-lg leading-snug text-[#1a0dab]" x-text="(eff('title') + ' | Panmotive')"></p>
-                <p class="mt-1 line-clamp-2 text-[13px] leading-snug text-[#4d5156]" x-text="eff('description')"></p>
+                <p class="mt-1 line-clamp-2 text-sm leading-snug text-[#4d5156]" x-text="eff('description')"></p>
             </div>
         </x-admin.card>
 
@@ -75,7 +75,7 @@
             <ul class="space-y-2 text-sm">
                 <template x-for="c in checks()" :key="c.text">
                     <li class="flex items-start gap-2">
-                        <span class="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full text-[10px] font-bold"
+                        <span class="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full text-xs font-bold"
                               :class="c.ok ? 'bg-emerald-500 text-white' : 'bg-surface-2 text-muted'" x-text="c.ok ? '✓' : ''"></span>
                         <span :class="c.ok ? '' : 'text-muted'" x-text="c.text"></span>
                     </li>

@@ -3,7 +3,7 @@
 <ul {{ $attributes->class('space-y-3.5') }}>
     @foreach ($rows as $row)
         <li>
-            <div class="flex items-center justify-between gap-3 text-[13px]">
+            <div class="flex items-center justify-between gap-3 text-sm">
                 <span class="font-medium">{{ $row['label'] }}</span>
                 <span class="flex items-center gap-2">
                     <span class="font-semibold tabular-nums">{{ $row['value'] === null ? '—' : number_format($row['value'], 1).$row['suffix'] }}</span>

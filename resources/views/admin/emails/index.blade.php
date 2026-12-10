@@ -6,7 +6,7 @@
 <x-admin.header title="Emails" subtitle="Every email Panmotive sends, exactly as people receive it. Pick one, preview it, and use “Edit words” to change what it says." />
 
 @unless ($sending)
-    <div class="mb-4 flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-[13px]">
+    <div class="mb-4 flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
         <x-ui.icon name="alert" class="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
         <p><span class="font-semibold">Emails are not being delivered yet.</span> They are written to the server's log file. Connect an email service (Postmark, Resend or Amazon SES) in the server settings to start sending.</p>
     </div>
@@ -17,7 +17,7 @@
                editBase: @js(route('admin.emails.edit', 'emailkey')), editable: @js(array_keys(\App\Support\EmailTemplates::defaults())) }">
     <div class="space-y-4">
         <x-admin.card title="Sender settings" subtitle="Set on the server. Change them there if the addresses change.">
-            <dl class="space-y-3 text-[13px]">
+            <dl class="space-y-3 text-sm">
                 @foreach ($settings + ['Postal address in footer' => $postal ?? 'Not set yet'] as $label => $value)
                     <div>
                         <dt class="text-xs text-muted">{{ $label }}</dt>
@@ -37,8 +37,8 @@
                                     class="flex w-full items-start gap-3 px-5 py-3 text-left transition">
                                 <x-ui.icon name="mail" class="mt-0.5 h-4 w-4 shrink-0 text-muted" />
                                 <span class="min-w-0">
-                                    <span class="block text-[13px] font-medium" :class="key === @js($key) && 'text-accent'">{{ $email['label'] }}
-                                        @if (in_array($key, $edited, true))<span class="ml-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">Edited</span>@endif
+                                    <span class="block text-sm font-medium" :class="key === @js($key) && 'text-accent'">{{ $email['label'] }}
+                                        @if (in_array($key, $edited, true))<span class="ml-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">Edited</span>@endif
                                     </span>
                                     <span class="block text-xs text-muted">{{ $email['when'] }}</span>
                                 </span>

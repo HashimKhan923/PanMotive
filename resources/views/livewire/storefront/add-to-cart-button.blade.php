@@ -32,7 +32,7 @@
                             if (ok) setTimeout(() => state = 'idle', 1700);
                         }).catch(() => state = 'idle')"
                 :class="state === 'added' ? '!bg-emerald-500 !text-white !shadow-[0_8px_24px_-8px_rgb(16_185_129/.6)]' : ''"
-                class="btn-accent relative h-12 w-full overflow-hidden !py-0 text-[15px] transition-colors duration-300">
+                class="btn-accent relative h-12 w-full overflow-hidden !py-0 text-base transition-colors duration-300">
             <span x-show="state === 'idle'" class="inline-flex items-center gap-2">
                 <x-ui.icon name="cart" class="w-6 h-6" /> {{ $added ? 'Add another' : 'Add to cart' }}
             </span>

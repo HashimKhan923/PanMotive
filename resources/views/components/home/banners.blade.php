@@ -37,16 +37,17 @@
                     <div class="pm-banner-glow" aria-hidden="true"></div>
                     <div class="pm-grain pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
 
-                    <div class="relative grid min-h-[340px] md:grid-cols-[1.1fr_1fr] lg:min-h-[380px]">
+                    {{-- Brand guide banner shapes: 4:5 on phones, 16:9 on tablets, 3:1 wide banner on desktop (a minimum, so long words never clip). --}}
+                    <div class="relative grid aspect-[4/5] grid-rows-[minmax(12rem,1fr)_auto] sm:aspect-video sm:grid-rows-[minmax(16rem,1fr)_auto] md:grid-cols-[1.1fr_1fr] md:grid-rows-none lg:aspect-[3/1]">
                         {{-- words --}}
                         {{-- With slider controls, leave room under the buttons so the controls never cover them. --}}
                         <div class="relative z-10 flex flex-col justify-center px-7 py-9 sm:px-12 sm:py-12 lg:px-16 {{ $many ? 'pb-24 sm:pb-24 md:pb-12' : '' }}">
                             @if ($b->eyebrow)
-                                <p data-banner-in class="inline-flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[.2em] {{ $onDark ? 'text-white/80' : 'text-muted' }}">
+                                <p data-banner-in class="inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[.2em] {{ $onDark ? 'text-white/80' : 'text-muted' }}">
                                     <span class="h-px w-8 {{ $style === 'light' ? 'bg-accent' : 'bg-current' }}" aria-hidden="true"></span>{{ $b->eyebrow }}
                                 </p>
                             @endif
-                            <h2 data-banner-title class="mt-4 max-w-xl {{ $onDark ? 'text-white' : 'text-fg' }} text-3xl/[1.18] font-bold tracking-tight sm:text-4xl/[1.18] lg:text-[3.1rem]/[1.16]">{{ $b->title }}</h2>
+                            <h2 data-banner-title class="mt-4 max-w-xl {{ $onDark ? 'text-white' : 'text-fg' }} text-3xl/[1.18] font-bold tracking-tight sm:text-4xl/[1.18] lg:text-5xl/[1.16]">{{ $b->title }}</h2>
                             @if ($b->subtitle)
                                 <p data-banner-in class="mt-4 max-w-lg text-base sm:text-lg {{ $onDark ? 'text-white/85' : 'text-muted' }}">{{ $b->subtitle }}</p>
                             @endif
@@ -65,7 +66,7 @@
                         </div>
 
                         {{-- picture, or the brand mark when there's no photo --}}
-                        <div class="relative order-first h-48 sm:h-64 md:order-none md:h-auto" aria-hidden="true">
+                        <div class="relative order-first min-h-48 sm:min-h-64 md:order-none md:min-h-0" aria-hidden="true">
                             @if ($image)
                                 <div class="pm-banner-cut absolute inset-0">
                                     <div class="pm-banner-uncut absolute inset-0">
@@ -108,7 +109,7 @@
                         </button>
                     @endforeach
                 </div>
-                <span data-banner-count class="min-w-[3.25rem] text-center text-[11px] font-semibold tabular-nums tracking-wider">01 / {{ str_pad($banners->count(), 2, '0', STR_PAD_LEFT) }}</span>
+                <span data-banner-count class="min-w-[3.25rem] text-center text-xs font-semibold tabular-nums tracking-wider">01 / {{ str_pad($banners->count(), 2, '0', STR_PAD_LEFT) }}</span>
                 <button type="button" data-banner-next class="pm-tap relative grid h-7 w-7 place-items-center rounded-full transition hover:bg-white/15" aria-label="Next banner">
                     <x-ui.icon name="arrow-right" class="w-4 h-4" />
                 </button>

@@ -18,7 +18,7 @@
         <div class="flex items-center gap-2">
             <button @click="filters = true" class="btn-outline btn-sm lg:hidden">
                 <x-ui.icon name="filter" class="w-4 h-4" /> Filters
-                @if ($this->activeFilters)<span class="ml-1 rounded-full bg-accent px-1.5 text-[10px] text-accent-fg">{{ $this->activeFilters }}</span>@endif
+                @if ($this->activeFilters)<span class="ml-1 rounded-full bg-accent px-1.5 text-xs text-accent-fg">{{ $this->activeFilters }}</span>@endif
             </button>
             <label class="sr-only" for="pb-sort">Sort</label>
             <select id="pb-sort" wire:model.live="sort" class="input !w-auto !py-2 text-sm">
@@ -75,7 +75,7 @@
                     <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
                         @foreach ($sponsored as $ad)
                             <div class="relative" wire:key="spon-{{ $ad['source'] }}-{{ $ad['ref_id'] }}">
-                                <span class="absolute left-2 top-2 z-10 rounded-full bg-brand/85 px-2 py-0.5 text-[10px] font-semibold text-brand-fg">Ad</span>
+                                <span class="absolute left-2 top-2 z-10 rounded-full bg-brand/85 px-2 py-0.5 text-xs font-semibold text-brand-fg">Ad</span>
                                 <x-product-card :product="$ad['product']"
                                     :href="route('ad.click', ['source' => $ad['source'], 'ref' => $ad['ref_id'], 'p' => $ad['product']->id])" />
                                 @if ($ad['headline'])

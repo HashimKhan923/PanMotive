@@ -18,14 +18,14 @@
             <x-ui.icon name="search" class="w-6 h-6 shrink-0 text-muted" />
             <input x-ref="input" x-model="q" @input.debounce.220ms="search()" @keydown.arrow-down.prevent="move(1)" @keydown.arrow-up.prevent="move(-1)" @keydown.enter.prevent="go()"
                    type="text" placeholder="Order number, email, store, part, or page name" aria-label="Search"
-                   class="h-14 w-full border-0 bg-transparent px-0 text-[15px] text-fg placeholder:text-muted focus:ring-0">
+                   class="h-14 w-full border-0 bg-transparent px-0 text-base text-fg placeholder:text-muted focus:ring-0">
             <span x-show="loading" class="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-accent border-t-transparent"></span>
         </div>
         <ul class="adm-scroll max-h-[50vh] overflow-y-auto p-2" role="listbox">
             <template x-for="(row, i) in rows" :key="row.url + i">
                 <li role="option" :aria-selected="i === active">
                     <a :href="row.url" @mouseenter="active = i" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm" :class="i === active ? 'bg-surface-2 text-fg' : ''">
-                        <span class="w-16 shrink-0 text-[10px] font-bold uppercase tracking-wider text-muted" x-text="row.kind"></span>
+                        <span class="w-16 shrink-0 text-xs font-bold uppercase tracking-wider text-muted" x-text="row.kind"></span>
                         <span class="min-w-0 flex-1 truncate font-medium" x-text="row.label"></span>
                         <span class="shrink-0 truncate text-xs text-muted" x-text="row.group"></span>
                     </a>
@@ -33,7 +33,7 @@
             </template>
             <li x-show="!rows.length && !loading" class="px-3 py-8 text-center text-sm text-muted">Nothing found for that search.</li>
         </ul>
-        <div class="flex items-center gap-4 border-t border-line px-4 py-2 text-[11px] text-muted">
+        <div class="flex items-center gap-4 border-t border-line px-4 py-2 text-xs text-muted">
             <span>↑ ↓ to move</span><span>Enter to open</span><span>Esc to close</span>
         </div>
     </div>

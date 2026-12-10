@@ -28,7 +28,7 @@
         <ol class="space-y-3.5">
             @foreach ($funnel as $i => $step)
                 <li>
-                    <div class="flex items-baseline justify-between gap-3 text-[13px]">
+                    <div class="flex items-baseline justify-between gap-3 text-sm">
                         <span class="font-medium">{{ $step['label'] }}</span>
                         <span class="tabular-nums"><span class="font-semibold">{{ number_format($step['value']) }}</span>
                             @if ($i > 0 && $funnel[$i - 1]['value'] > 0)<span class="text-xs text-muted">{{ number_format($step['value'] / $funnel[$i - 1]['value'] * 100, 1) }}% of step before</span>@endif
@@ -49,7 +49,7 @@
                     @php($openable = auth()->user()->can('catalog.manage'))
                     <{{ $openable ? 'a' : 'div' }} @if ($openable) href="{{ route('admin.products.index', ['status' => 'active', 'quality' => $issue['filter']]) }}" @endif class="group flex items-center gap-3 rounded-xl p-2 transition hover:bg-surface-2">
                         <span class="min-w-0 flex-1">
-                            <span class="block text-[13px] font-semibold group-hover:text-accent">{{ $issue['label'] }}</span>
+                            <span class="block text-sm font-semibold group-hover:text-accent">{{ $issue['label'] }}</span>
                             <span class="block text-xs text-muted">{{ $issue['hint'] }}</span>
                         </span>
                         <span class="text-lg font-bold tabular-nums {{ $issue['count'] === 0 ? 'text-muted' : '' }}">{{ number_format($issue['count']) }}</span>

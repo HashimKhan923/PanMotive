@@ -71,7 +71,7 @@
                                 @else
                                     <div class="flex items-start justify-between gap-2">
                                         <div>
-                                            @if ($a->is_seller)<span class="mr-1 rounded bg-accent px-1.5 text-[10px] font-semibold uppercase text-accent-fg">Seller</span>@endif
+                                            @if ($a->is_seller)<span class="mr-1 rounded bg-accent px-1.5 text-xs font-semibold uppercase text-accent-fg">Seller</span>@endif
                                             {{ $a->body }}
                                             <span class="text-xs text-muted">— {{ $a->is_seller ? 'you' : ($a->user?->name ?? $a->author_name ?? 'Shopper') }}, {{ $a->created_at->diffForHumans() }}</span>
                                         </div>

@@ -29,12 +29,12 @@
                             <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent/5">
                                 <input type="checkbox" value="{{ $key }}" wire:model.live="channels" class="rounded border-line text-accent focus:ring-accent">
                                 {{ $cfg['label'] }}
-                                @if (($accounts[$key] ?? null)?->isLive() && $autoPost[$key])<span class="text-[10px] font-semibold text-emerald-600">AUTO</span>@endif
+                                @if (($accounts[$key] ?? null)?->isLive() && $autoPost[$key])<span class="text-xs font-semibold text-emerald-600">AUTO</span>@endif
                             </label>
                         @endforeach
                         @foreach ($soon as $key => $cfg)
                             <span class="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg border border-dashed border-line px-3 py-1.5 text-sm text-muted opacity-70" title="Coming soon">
-                                {{ $cfg['label'] }} <span class="rounded bg-surface-2 px-1 text-[10px] font-semibold uppercase">Soon</span>
+                                {{ $cfg['label'] }} <span class="rounded bg-surface-2 px-1 text-xs font-semibold uppercase">Soon</span>
                             </span>
                         @endforeach
                     </div>
@@ -169,7 +169,7 @@
                     </div>
                     <div class="mt-3 grid grid-cols-4 gap-1.5">
                         <template x-for="(d, key) in designs" :key="key">
-                            <button type="button" @click="design = key; applyDesign(); draw()" :class="design === key ? 'ring-2 ring-accent bg-accent/5' : 'bg-surface-2 hover:bg-surface'" class="rounded-lg px-1.5 py-2 text-[11px] font-medium leading-tight" x-text="d.label"></button>
+                            <button type="button" @click="design = key; applyDesign(); draw()" :class="design === key ? 'ring-2 ring-accent bg-accent/5' : 'bg-surface-2 hover:bg-surface'" class="rounded-lg px-1.5 py-2 text-xs font-medium leading-tight" x-text="d.label"></button>
                         </template>
                     </div>
                     <div class="mt-3 grid gap-2 sm:grid-cols-2">
@@ -183,7 +183,7 @@
                         </select>
                         <div class="flex gap-1">
                             <template x-for="(s, key) in sizes" :key="key">
-                                <button type="button" @click="size = key; draw()" :class="size === key ? 'bg-accent text-white' : 'bg-surface-2'" class="flex-1 rounded-md px-1 py-1.5 text-[11px]" x-text="s.short"></button>
+                                <button type="button" @click="size = key; draw()" :class="size === key ? 'bg-accent text-white' : 'bg-surface-2'" class="flex-1 rounded-md px-1 py-1.5 text-xs" x-text="s.short"></button>
                             </template>
                         </div>
                         <input x-model="headline" @input.debounce.200ms="draw()" class="input h-9 text-sm" placeholder="Big text">
@@ -221,7 +221,7 @@
                                 <div class="flex items-center gap-2 border-b border-[#E6E9ED] px-3 py-2">
                                     <span class="grid h-7 w-7 place-items-center rounded-full text-xs font-bold text-white" style="background: {{ $brandColor }}">{{ mb_strtoupper(mb_substr($storeName, 0, 1)) }}</span>
                                     <span class="text-sm font-semibold">{{ $storeName }}</span>
-                                    <span class="ml-auto text-[11px] text-[#8A919C]">{{ $platforms[$c]['label'] }}</span>
+                                    <span class="ml-auto text-xs text-[#8A919C]">{{ $platforms[$c]['label'] }}</span>
                                 </div>
                                 @if ($c === 'x')
                                     <p class="whitespace-pre-line px-3 py-2 text-sm">{{ Str::limit($text, 280) }}</p>
@@ -230,7 +230,7 @@
                                     @if ($img)<img src="{{ $img }}" alt="" class="{{ in_array($c, ['instagram', 'tiktok'], true) ? 'aspect-square' : ($c === 'pinterest' ? 'aspect-[2/3]' : 'aspect-video') }} w-full object-cover">@elseif (($platforms[$c]['needs_media'] ?? false))<div class="grid aspect-square place-items-center bg-[#F5F6F8] text-xs text-[#BB1220]">{{ $platforms[$c]['label'] }} needs an image</div>@endif
                                     <p class="whitespace-pre-line px-3 py-2 text-sm">@if (in_array($c, ['instagram', 'tiktok'], true))<strong>{{ Str::slug($storeName, '') }}</strong> @endif{{ in_array($c, ['instagram', 'tiktok'], true) && Str::length($text) > 125 ? Str::limit($text, 125, '') : $text }}@if (in_array($c, ['instagram', 'tiktok'], true) && Str::length($text) > 125)<span class="text-[#8A919C]">… more</span>@endif</p>
                                 @endif
-                                <div class="flex flex-wrap gap-x-3 border-t border-[#E6E9ED] px-3 py-1.5 text-[11px]">
+                                <div class="flex flex-wrap gap-x-3 border-t border-[#E6E9ED] px-3 py-1.5 text-xs">
                                     <span class="{{ Str::length($text) > $limit ? 'font-semibold text-[#BB1220]' : 'text-[#5E6672]' }}">{{ Str::length($text) }}/{{ $limit }} characters</span>
                                     @if ($c === 'instagram' && $tags > 30)<span class="font-semibold text-[#BB1220]">{{ $tags }} hashtags (max 30)</span>@endif
                                     @if ($c === 'x' && $tags > 3)<span class="text-[#B45309]">tip: 1–2 hashtags work best on X</span>@endif
@@ -257,7 +257,7 @@
                     <p class="font-semibold">{{ $calMonth->format('F Y') }}</p>
                     <button wire:click="$set('month', '{{ $calMonth->copy()->addMonth()->format('Y-m') }}')" class="btn-ghost btn-sm">→</button>
                 </div>
-                <div class="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase text-muted">
+                <div class="mt-3 grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase text-muted">
                     @foreach (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $d)<div>{{ $d }}</div>@endforeach
                 </div>
                 <div class="mt-1 grid grid-cols-7 gap-1">
@@ -265,15 +265,15 @@
                         @php($key = $day->format('Y-m-d'))
                         <div wire:key="day-{{ $key }}" @dragover.prevent @drop.prevent="if (drag) $wire.reschedule(drag, '{{ $key }}'); drag = null"
                              class="min-h-24 rounded-lg border p-1 text-left {{ $day->isSameMonth($calMonth) ? 'border-line bg-surface' : 'border-transparent bg-surface-2/50 opacity-60' }} {{ $day->isToday() ? 'ring-1 ring-accent' : '' }}">
-                            <p class="text-[11px] {{ $day->isToday() ? 'font-bold text-accent' : 'text-muted' }}">{{ $day->day }}</p>
+                            <p class="text-xs {{ $day->isToday() ? 'font-bold text-accent' : 'text-muted' }}">{{ $day->day }}</p>
                             @foreach (($calPosts[$key] ?? collect())->take(3) as $p)
                                 <div draggable="{{ $p->status === 'scheduled' ? 'true' : 'false' }}" @dragstart="drag = {{ $p->id }}" wire:key="cp-{{ $p->id }}"
                                      title="{{ Str::limit($p->body, 120) }}"
-                                     class="mt-0.5 truncate rounded px-1 py-0.5 text-[10px] {{ $p->status === 'scheduled' ? 'cursor-grab bg-accent/15 text-accent' : 'bg-emerald-500/10 text-emerald-700' }}">
+                                     class="mt-0.5 truncate rounded px-1 py-0.5 text-xs {{ $p->status === 'scheduled' ? 'cursor-grab bg-accent/15 text-accent' : 'bg-emerald-500/10 text-emerald-700' }}">
                                     {{ ($p->scheduled_at ?? $p->created_at)->format('g:ia') }} {{ $p->product?->title ?? Str::limit($p->body, 20) }}
                                 </div>
                             @endforeach
-                            @if (($calPosts[$key] ?? collect())->count() > 3)<p class="text-[10px] text-muted">+{{ $calPosts[$key]->count() - 3 }}</p>@endif
+                            @if (($calPosts[$key] ?? collect())->count() > 3)<p class="text-xs text-muted">+{{ $calPosts[$key]->count() - 3 }}</p>@endif
                         </div>
                     @endfor
                 </div>
@@ -392,7 +392,7 @@
                                         <span class="ml-1 text-xs font-normal {{ match ($t->status) { 'published', 'shared' => 'text-emerald-600', 'failed' => 'text-rose-500', default => 'text-muted' } }}">
                                             {{ match ($t->status) { 'share_kit' => 'ready to share', 'shared' => 'shared by you', 'published' => 'auto-posted', 'failed' => 'not posted', default => $t->status } }}
                                         </span>
-                                        @if ($t->caption)<span class="ml-1 rounded bg-surface-2 px-1 text-[10px] text-muted">own caption</span>@endif
+                                        @if ($t->caption)<span class="ml-1 rounded bg-surface-2 px-1 text-xs text-muted">own caption</span>@endif
                                     </p>
                                     <p class="text-xs text-muted">
                                         {{ number_format((int) $t->promoLink?->clicks) }} clicks · {{ (int) $t->promoLink?->orders }} orders · ${{ number_format((float) $t->promoLink?->revenue, 2) }}
@@ -443,10 +443,10 @@
                     </div>
                 @endif
                 <div class="grid grid-cols-4 gap-2 text-center">
-                    <div class="rounded-xl bg-surface-2 p-2"><p class="text-lg font-bold">{{ number_format($bioStats['views']) }}</p><p class="text-[11px] text-muted">visits</p></div>
-                    <div class="rounded-xl bg-surface-2 p-2"><p class="text-lg font-bold">{{ number_format($bioStats['clicks']) }}</p><p class="text-[11px] text-muted">taps</p></div>
-                    <div class="rounded-xl bg-surface-2 p-2"><p class="text-lg font-bold">{{ $bioStats['orders'] }}</p><p class="text-[11px] text-muted">orders</p></div>
-                    <div class="rounded-xl bg-surface-2 p-2"><p class="text-lg font-bold">${{ number_format($bioStats['revenue'], 0) }}</p><p class="text-[11px] text-muted">sales</p></div>
+                    <div class="rounded-xl bg-surface-2 p-2"><p class="text-lg font-bold">{{ number_format($bioStats['views']) }}</p><p class="text-xs text-muted">visits</p></div>
+                    <div class="rounded-xl bg-surface-2 p-2"><p class="text-lg font-bold">{{ number_format($bioStats['clicks']) }}</p><p class="text-xs text-muted">taps</p></div>
+                    <div class="rounded-xl bg-surface-2 p-2"><p class="text-lg font-bold">{{ $bioStats['orders'] }}</p><p class="text-xs text-muted">orders</p></div>
+                    <div class="rounded-xl bg-surface-2 p-2"><p class="text-lg font-bold">${{ number_format($bioStats['revenue'], 0) }}</p><p class="text-xs text-muted">sales</p></div>
                 </div>
                 <label class="flex items-center gap-2 text-sm"><input type="checkbox" wire:model="bio.enabled" class="rounded border-line text-accent"> Page is live</label>
                 <div>
@@ -553,7 +553,7 @@
                     <p class="mt-1 text-sm text-muted">These are coming soon. Until then, post the same caption and image yourself — your tracked links still count every click and sale.</p>
                     <div class="mt-4 flex flex-wrap gap-2">
                         @foreach ($soon as $key => $cfg)
-                            <span class="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-line px-3 py-1.5 text-sm text-muted">{{ $cfg['label'] }} <span class="rounded bg-surface-2 px-1 text-[10px] font-semibold uppercase">Coming soon</span></span>
+                            <span class="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-line px-3 py-1.5 text-sm text-muted">{{ $cfg['label'] }} <span class="rounded bg-surface-2 px-1 text-xs font-semibold uppercase">Coming soon</span></span>
                         @endforeach
                     </div>
                 </div>
@@ -563,10 +563,10 @@
             <aside class="card h-max p-6" data-reveal>
                 <h2 class="font-semibold">Before you connect</h2>
                 <ol class="mt-3 space-y-3 text-sm">
-                    <li class="flex gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">1</span><span>A <strong>Facebook business Page</strong> for your store (not your personal profile), and you are its <strong>admin</strong>.</span></li>
-                    <li class="flex gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">2</span><span>For Instagram: switch it to a <strong>Business or Creator</strong> account (Instagram → Settings → Account type).</span></li>
-                    <li class="flex gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">3</span><span><strong>Link Instagram to your Facebook Page</strong> (Page settings → Linked accounts → Instagram).</span></li>
-                    <li class="flex gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-[11px] font-bold text-white">4</span><span>Press <strong>Connect</strong>, log in to Facebook, tick your Page and Instagram, and allow posting.</span></li>
+                    <li class="flex gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-white">1</span><span>A <strong>Facebook business Page</strong> for your store (not your personal profile), and you are its <strong>admin</strong>.</span></li>
+                    <li class="flex gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-white">2</span><span>For Instagram: switch it to a <strong>Business or Creator</strong> account (Instagram → Settings → Account type).</span></li>
+                    <li class="flex gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-white">3</span><span><strong>Link Instagram to your Facebook Page</strong> (Page settings → Linked accounts → Instagram).</span></li>
+                    <li class="flex gap-2"><span class="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-accent text-xs font-bold text-white">4</span><span>Press <strong>Connect</strong>, log in to Facebook, tick your Page and Instagram, and allow posting.</span></li>
                 </ol>
                 <p class="mt-4 rounded-lg bg-surface-2 p-3 text-xs text-muted">Instagram doesn't make links in captions clickable, so Instagram posts say "link in bio". Put your <a href="{{ route('seller.social.index', ['tab' => 'bio']) }}" class="text-accent hover:underline">Link in bio</a> page in your Instagram profile.</p>
                 <p class="mt-3 text-xs text-muted">Panmotive only posts what you send from Social studio. You can disconnect any time.</p>

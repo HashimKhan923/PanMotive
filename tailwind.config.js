@@ -45,6 +45,21 @@ export default {
                 sans: ['Inter Variable', 'Inter', 'Arial', ...defaultTheme.fontFamily.sans],
                 display: ['Inter Variable', 'Inter', 'Arial', ...defaultTheme.fontFamily.sans],
             },
+            // Brand Guidelines 11/2026 type scale (px size / line height). Every size class lands on one
+            // of the seven steps: caption 12/16, supporting 14/20, body 16/24, subheading 20/28,
+            // section title 24/32, page title 32/40, display 48/56.
+            fontSize: {
+                xs: ['0.75rem', { lineHeight: '1rem' }],       // caption 12/16
+                sm: ['0.875rem', { lineHeight: '1.25rem' }],   // supporting 14/20
+                base: ['1rem', { lineHeight: '1.5rem' }],      // body 16/24
+                lg: ['1.25rem', { lineHeight: '1.75rem' }],    // subheading 20/28 (18px is not on the scale)
+                xl: ['1.25rem', { lineHeight: '1.75rem' }],    // subheading 20/28
+                '2xl': ['1.5rem', { lineHeight: '2rem' }],     // section title 24/32
+                '3xl': ['2rem', { lineHeight: '2.5rem' }],     // page title 32/40
+                '4xl': ['2rem', { lineHeight: '2.5rem' }],     // page title 32/40 (36px is not on the scale)
+                '5xl': ['3rem', { lineHeight: '3.5rem' }],     // display 48/56
+                '6xl': ['3rem', { lineHeight: '3.5rem' }],     // display 48/56 is the largest size
+            },
             colors: {
                 bg: withVar('--c-bg'),
                 surface: withVar('--c-surface'),

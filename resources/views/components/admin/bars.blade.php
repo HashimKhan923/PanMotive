@@ -10,7 +10,7 @@
     <ul {{ $attributes->class('space-y-3') }}>
         @foreach ($rows as $i => $row)
             <li>
-                <div class="flex items-baseline justify-between gap-3 text-[13px]">
+                <div class="flex items-baseline justify-between gap-3 text-sm">
                     @if (! empty($row['href']))
                         <a href="{{ $row['href'] }}" class="min-w-0 truncate font-medium hover:text-accent">{{ $row['label'] }}</a>
                     @else

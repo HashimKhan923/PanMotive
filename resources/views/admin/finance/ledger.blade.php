@@ -10,9 +10,9 @@
 </x-admin.header>
 
 <x-admin.filters>
-    <input type="date" name="from" value="{{ request('from') }}" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="From date">
-    <input type="date" name="to" value="{{ request('to') }}" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="To date">
-    <select name="seller_id" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="Seller">
+    <input type="date" name="from" value="{{ request('from') }}" class="input h-9 !w-auto !py-0 text-sm" aria-label="From date">
+    <input type="date" name="to" value="{{ request('to') }}" class="input h-9 !w-auto !py-0 text-sm" aria-label="To date">
+    <select name="seller_id" class="input h-9 !w-auto !py-0 text-sm" aria-label="Seller">
         <option value="">All sellers</option>
         @foreach ($sellers as $s)<option value="{{ $s->user_id }}" @selected((string) request('seller_id') === (string) $s->user_id)>{{ $s->business_name }}</option>@endforeach
     </select>

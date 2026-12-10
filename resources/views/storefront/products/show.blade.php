@@ -95,7 +95,7 @@
                 @if ($fits = $product->vehicleLabel())
                     <span class="text-xs font-semibold uppercase tracking-[.14em] text-accent">Fits {{ $fits }}</span>
                 @endif
-                <h1 class="mt-1.5 text-xl font-semibold leading-snug tracking-tight sm:text-[26px] sm:leading-[1.25]">{{ $product->title }}</h1>
+                <h1 class="mt-1.5 text-xl font-semibold leading-snug tracking-tight sm:text-2xl sm:leading-[1.25]">{{ $product->title }}</h1>
 
                 <div class="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted">
                     @if ($product->seller?->sellerProfile?->rating > 0)
@@ -112,11 +112,11 @@
                     @if ($pv->isNotEmpty())
                         @php($lo = $pv->min(fn ($v) => $v->effectivePrice()))
                         @php($hi = $pv->max(fn ($v) => $v->effectivePrice()))
-                        <span class="text-[26px] font-bold tracking-tight">
+                        <span class="text-2xl font-bold tracking-tight">
                             ${{ number_format($lo, 2) }}@if ($hi > $lo) <span class="text-muted">– ${{ number_format($hi, 2) }}</span>@endif
                         </span>
                     @else
-                        <x-ui.price :price="$product->price" :sale="$product->liveSalePrice()" :basis="$product->priceBasis()" size="text-[26px] tracking-tight" />
+                        <x-ui.price :price="$product->price" :sale="$product->liveSalePrice()" :basis="$product->priceBasis()" size="text-2xl tracking-tight" />
                     @endif
                 </div>
 

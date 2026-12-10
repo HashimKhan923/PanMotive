@@ -22,7 +22,7 @@
                             · {{ $q->created_at->format('M j, Y') }}
                         </p>
                         @foreach ($q->answers as $a)
-                            <div class="mt-2 rounded-xl bg-surface-2 p-3 text-[13px]"><p class="mb-0.5 text-xs font-semibold text-muted">{{ $a->is_seller ? 'Seller' : ($a->author_name ?? 'Shopper') }}</p>{{ $a->body }}</div>
+                            <div class="mt-2 rounded-xl bg-surface-2 p-3 text-sm"><p class="mb-0.5 text-xs font-semibold text-muted">{{ $a->is_seller ? 'Seller' : ($a->author_name ?? 'Shopper') }}</p>{{ $a->body }}</div>
                         @endforeach
                     </div>
                     <div class="flex items-center gap-2">

@@ -69,7 +69,7 @@
                                 <span class="flex min-w-0 items-center gap-2">
                                     <input type="checkbox" value="{{ $p->id }}" wire:model.live="saleProducts" class="rounded border-line text-accent focus:ring-accent">
                                     <span class="truncate">{{ $p->title }}</span>
-                                    @if ($onSale)<span class="shrink-0 text-[10px] text-amber-600">already on sale</span>@endif
+                                    @if ($onSale)<span class="shrink-0 text-xs text-amber-600">already on sale</span>@endif
                                 </span>
                                 <span class="shrink-0 text-xs">
                                     <span class="text-muted line-through">${{ number_format($p->price, 2) }}</span>

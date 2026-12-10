@@ -16,9 +16,9 @@
 
 <x-admin.filters>
     <label class="text-xs text-muted" for="f-from">From</label>
-    <input id="f-from" type="date" name="from" value="{{ $from->toDateString() }}" class="input h-9 !w-auto !py-0 text-[13px]">
+    <input id="f-from" type="date" name="from" value="{{ $from->toDateString() }}" class="input h-9 !w-auto !py-0 text-sm">
     <label class="text-xs text-muted" for="f-to">To</label>
-    <input id="f-to" type="date" name="to" value="{{ $to->toDateString() }}" class="input h-9 !w-auto !py-0 text-[13px]">
+    <input id="f-to" type="date" name="to" value="{{ $to->toDateString() }}" class="input h-9 !w-auto !py-0 text-sm">
 </x-admin.filters>
 
 <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-enter>
@@ -39,14 +39,14 @@
             <x-admin.bars :rows="collect($revenue)->filter()->map(fn ($value, $label) => ['label' => $label, 'value' => $value])->sortByDesc('value')->values()" prefix="$" :decimals="2" empty="No income in these dates." />
         </x-admin.card>
         <x-admin.card title="Money we hold for others" subtitle="Right now, whatever the dates">
-            <dl class="space-y-2.5 text-[13px] tabular-nums">
+            <dl class="space-y-2.5 text-sm tabular-nums">
                 <div class="flex justify-between gap-3"><dt class="text-muted">Owed to sellers</dt><dd class="font-semibold">${{ number_format($owedSellers, 2) }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Buyer wallets</dt><dd class="font-semibold">${{ number_format($walletOwed, 2) }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Seller ad credit</dt><dd class="font-semibold">${{ number_format($adCreditOwed, 2) }}</dd></div>
                 <div class="flex justify-between gap-3 border-t border-line/60 pt-2.5"><dt class="font-medium">Total</dt><dd class="font-bold">${{ number_format($owedSellers + $walletOwed + $adCreditOwed, 2) }}</dd></div>
             </dl>
             @if ($taxCollected > 0)
-                <p class="mt-3 border-t border-line/60 pt-2.5 text-[13px] text-muted">Sales tax collected in the selected dates, owed to the states: <span class="font-semibold text-fg tabular-nums">${{ number_format($taxCollected, 2) }}</span></p>
+                <p class="mt-3 border-t border-line/60 pt-2.5 text-sm text-muted">Sales tax collected in the selected dates, owed to the states: <span class="font-semibold text-fg tabular-nums">${{ number_format($taxCollected, 2) }}</span></p>
             @endif
         </x-admin.card>
     </div>

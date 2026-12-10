@@ -7,7 +7,7 @@
 <x-admin.tabs :tabs="$tabs" :current="$tab" />
 <x-admin.filters :search="request('q', '')" placeholder="Words in the review">
     <input type="hidden" name="status" value="{{ $tab }}">
-    <select name="rating" class="input h-9 !w-auto !py-0 text-[13px]" aria-label="Rating">
+    <select name="rating" class="input h-9 !w-auto !py-0 text-sm" aria-label="Rating">
         <option value="">Any rating</option>
         @foreach ([5, 4, 3, 2, 1] as $r)<option value="{{ $r }}" @selected((string) request('rating') === (string) $r)>{{ $r }} stars</option>@endforeach
     </select>
@@ -28,14 +28,14 @@
                             @if ($r->reported_at)<x-admin.status value="escalated" label="Reported" />@endif
                         </div>
                         @if ($r->title)<p class="mt-2 text-sm font-semibold">{{ $r->title }}</p>@endif
-                        <p class="mt-1 text-[13px] text-muted">{{ $r->body }}</p>
+                        <p class="mt-1 text-sm text-muted">{{ $r->body }}</p>
                         <p class="mt-2 text-xs text-muted">
                             {{ $r->user?->name ?? 'Unknown' }} on
                             @can('catalog.manage')<a href="{{ route('admin.products.show', $r->product_id) }}" class="hover:text-accent">{{ $r->product?->title }}</a>@else{{ $r->product?->title }}@endcan
                             · {{ $r->created_at->format('M j, Y') }}{{ $r->is_verified ? ' · Verified purchase' : '' }}
                         </p>
                         @if ($r->reported_at)
-                            <div class="mt-3 rounded-xl bg-surface-2 p-3 text-[13px]">
+                            <div class="mt-3 rounded-xl bg-surface-2 p-3 text-sm">
                                 <p class="text-xs font-semibold text-muted">Seller's report: {{ str_replace('_', ' ', (string) $r->report_reason) }}</p>
                                 @if ($r->report_note)<p class="mt-1">{{ $r->report_note }}</p>@endif
                             </div>
