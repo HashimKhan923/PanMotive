@@ -44,6 +44,32 @@
 @endphp
 
 {{-- ================= HERO ================= --}}
+@if ($heroSlides->isNotEmpty())
+{{-- One wide charcoal panel: the words and vehicle finder stay still on the left, the admin's photos
+     change on the right behind the brand's slanted red edge (Admin → Content → Homepage). --}}
+<section class="pm-grain relative isolate overflow-hidden bg-surface text-fg">
+    <div class="pm-aurora -z-10" aria-hidden="true"><span></span><span></span><span></span></div>
+    <div class="container-x py-6 lg:py-8">
+        <div data-reveal="scale" class="pm-banner pm-hero-panel relative isolate overflow-hidden rounded-3xl bg-brand text-brand-fg shadow-[0_40px_80px_-40px_rgb(23_24_29/.6)]">
+            <div class="pm-aurora -z-10 opacity-60" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="pm-banner-glow" aria-hidden="true"></div>
+            <div class="pm-grain pointer-events-none absolute inset-0 -z-10" aria-hidden="true"></div>
+
+            <div class="relative grid lg:grid-cols-[1.12fr_1fr]">
+                <div data-reveal="slide-up" class="relative z-10 flex flex-col justify-center px-6 py-9 sm:px-12 sm:py-12 lg:py-14 lg:pl-16 lg:pr-6">
+                    <x-home.hero-words :buttons="$heroButtons" dark />
+                </div>
+                <div class="relative order-first h-80 sm:h-[26rem] lg:order-none lg:h-auto lg:min-h-[34rem]">
+                    <x-home.hero-slider :slides="$heroSlides"
+                        :effect="config('marketplace.platform.hero_slider_effect')"
+                        :seconds="config('marketplace.platform.hero_slider_seconds')"
+                        :captions="config('marketplace.platform.hero_slider_captions') === '1'" />
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+@else
 <section class="pm-grain relative isolate overflow-hidden bg-surface text-fg">
     {{-- Drifting colour fields — pure CSS, paused for reduced-motion users. --}}
     <div class="pm-aurora -z-10" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -51,44 +77,9 @@
 
     <div class="container-x relative grid gap-12 py-16 lg:grid-cols-2 lg:py-24">
         <div data-reveal="slide-up" class="flex flex-col justify-center">
-            <span class="pill w-fit !bg-surface !text-muted ring-1 ring-line">
-                <x-ui.icon name="sparkles" class="w-4 h-4 text-fg" /> {{ config('marketplace.platform.hero_badge') }}
-            </span>
-            <h1 class="mt-5 text-4xl/[1.1] font-bold sm:text-5xl/[1.08] lg:text-6xl/[1.08]" data-split>
-                {{ config('marketplace.platform.hero_line_1') }}@if (filled(config('marketplace.platform.hero_line_2')))<br>{{ config('marketplace.platform.hero_line_2') }}@endif <span class="pm-gradient-text">{{ config('marketplace.platform.hero_accent') }}</span>
-            </h1>
-            <p class="mt-5 max-w-md text-lg text-muted">
-                {{ config('marketplace.platform.hero_text') }}
-            </p>
-
-            <div id="garage" class="mt-8 scroll-mt-24 rounded-2xl bg-surface/80 p-2 shadow-[0_24px_60px_-28px_rgb(23_24_29/.45)] ring-1 ring-line backdrop-blur-xl">
-                @livewire('storefront.vehicle-selector')
-            </div>
-
-            @if ($heroButtons->isNotEmpty())
-                <div class="mt-5 flex flex-wrap gap-3">
-                    @foreach ($heroButtons as $n => $btn)
-                        <a href="{{ $btn['url'] }}" @if (str_starts_with($btn['url'], 'http')) rel="noopener" @endif data-magnetic
-                           class="btn-outline {{ $n ? '!bg-surface/70 backdrop-blur' : '' }}">{{ $btn['label'] }} @if ($n === 0)<x-ui.icon name="arrow-right" class="w-4 h-4" />@endif</a>
-                    @endforeach
-                </div>
-            @endif
-
-            <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted">
-                <span class="inline-flex items-center gap-1.5"><x-ui.icon name="check" class="w-4 h-4 text-fg" /> {{ config('marketplace.platform.hero_point_1') }}</span>
-                <span class="inline-flex items-center gap-1.5"><x-ui.icon name="check" class="w-4 h-4 text-fg" /> {{ config('marketplace.platform.hero_point_2') }}</span>
-                <span class="inline-flex items-center gap-1.5"><x-ui.icon name="check" class="w-4 h-4 text-fg" /> {{ config('marketplace.platform.hero_point_3') }}</span>
-            </div>
+            <x-home.hero-words :buttons="$heroButtons" />
         </div>
 
-        @if ($heroSlides->isNotEmpty())
-        <div data-reveal="scale" class="relative flex items-center">
-            <x-home.hero-slider :slides="$heroSlides"
-                :effect="config('marketplace.platform.hero_slider_effect')"
-                :seconds="config('marketplace.platform.hero_slider_seconds')"
-                :captions="config('marketplace.platform.hero_slider_captions') === '1'" />
-        </div>
-        @else
         <div data-reveal="scale" class="relative hidden lg:block">
             <div class="grid h-full grid-cols-2 gap-4">
                 @foreach ($featured->take(4) as $i => $p)
@@ -121,9 +112,9 @@
                 @endif
             </div>
         </div>
-        @endif
     </div>
 </section>
+@endif
 
 {{-- ================= CATEGORIES (kept first, right under the hero) ================= --}}
 <section class="container-x py-16" data-reveal>

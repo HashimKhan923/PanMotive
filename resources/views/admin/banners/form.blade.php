@@ -26,7 +26,7 @@
     <div class="space-y-4 xl:col-span-2">
         <div x-show="place === 'hero'" x-cloak class="rounded-xl bg-accent/10 px-4 py-3 text-sm text-fg ring-1 ring-accent/20">
             <p class="font-semibold">This is a slide for the photo slider at the top of the homepage (right half).</p>
-            <p class="mt-1 text-muted">A photo is required. Best: an upright photo, 1600 × 2000 px (4:5), with the part in the middle. The words are optional and show over the bottom of the photo; the main button link makes the whole photo clickable. Colour and the second button are not used here. The transition and speed are set in Content → Homepage.</p>
+            <p class="mt-1 text-muted">A photo is required (at least 800 × 800). Best: 1600 × 2000 px or bigger, with the part in the middle: the photo fills the right half of the top panel and its edges may be trimmed. The words are optional and show over the bottom of the photo; the main button link makes the whole photo clickable. Colour and the second button are not used here. The transition and speed are set in Content → Homepage.</p>
         </div>
         <x-admin.card title="Words">
             <div class="space-y-4">

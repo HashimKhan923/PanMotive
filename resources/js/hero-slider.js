@@ -69,8 +69,7 @@ function setup(root) {
         });
         dots.forEach((dot, i) => {
             dot.setAttribute('aria-current', i === next ? 'true' : 'false');
-            // Segments before the current one stay full, like stories.
-            gsap.set(dot.querySelector('[data-fill]'), { scaleX: i < next || (reduce && i === next) ? 1 : 0 });
+            gsap.set(dot.querySelector('[data-fill]'), { scaleX: reduce && i === next ? 1 : 0 });
         });
         if (counter) counter.textContent = `${pad(next + 1)} / ${pad(total)}`;
         index = next;

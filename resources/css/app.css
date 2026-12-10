@@ -544,6 +544,13 @@ a.adm-card:hover, .adm-card-link:hover { border-color: rgb(var(--c-accent) / .45
 
 /* Homepage hero photo slider (components/home/hero-slider.blade.php + js/hero-slider.js). */
 .pm-hero-slider { touch-action: pan-y; }
+/* On wide screens the photo half leans like the brand's forward cut, with a red edge. */
+@media (min-width: 1024px) {
+    .pm-hero-cut { overflow: hidden; transform: skewX(-12deg); transform-origin: bottom left; left: 10%; right: -16%; }
+    .pm-hero-uncut { transform: skewX(12deg) scale(1.06); transform-origin: bottom left; }
+    .pm-hero-edge { position: absolute; top: 0; bottom: 0; left: 10%; z-index: 5; width: 7px; transform: skewX(-12deg) translateX(-7px); transform-origin: bottom left; }
+}
+@media (max-width: 1023.98px) { .pm-hero-edge { display: none; } .pm-hero-cut { overflow: hidden; } }
 .pm-hero-slide { visibility: hidden; z-index: 1; }
 .pm-hero-slide.is-active { visibility: visible; z-index: 2; }
 .pm-hero-slide.is-entering { visibility: visible; z-index: 3; }
