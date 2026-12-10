@@ -20,8 +20,13 @@ const running = [];
 // Blocks that size themselves to the screen (the homepage hero, the product photo) need to know
 // where they start on the page: [data-fit-top] gets --fit-top = its distance from the page top.
 export function measureFitTop() {
+    // The sticky site header's height, for things that stick just below it.
+    const header = document.querySelector('.site-header');
+    if (header) document.documentElement.style.setProperty('--site-header-h', `${header.offsetHeight}px`);
     document.querySelectorAll('[data-fit-top]').forEach((el) => {
-        el.style.setProperty('--fit-top', `${Math.max(0, Math.round(el.getBoundingClientRect().top + window.scrollY))}px`);
+        // A sticky element moves while scrolling; its (non-sticky) parent starts at the same place.
+        const from = el.dataset.fitTop === 'parent' ? el.parentElement : el;
+        el.style.setProperty('--fit-top', `${Math.max(0, Math.round(from.getBoundingClientRect().top + window.scrollY))}px`);
     });
 }
 window.addEventListener('resize', measureFitTop, { passive: true });
