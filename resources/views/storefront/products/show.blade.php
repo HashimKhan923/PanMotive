@@ -58,7 +58,7 @@
 
         {{-- On wide screens the photo half is as wide as the buy box and as tall as the screen allows, with the
              thumbnails in a column on its left, so the whole photo, the title, price and Add to cart all show
-             without scrolling. A photo that doesn't fill the frame sits on a soft blurred copy of itself. --}}
+             without scrolling. The photo fills the frame. --}}
         <div class="mt-4 grid grid-cols-1 gap-10 lg:mt-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]" x-data="{ active: '{{ $mainUrl }}' }"
              x-init="$watch('active', () => {
                  const img = document.querySelector('#pdp-hero-{{ $product->id }} img.zoom-img');
@@ -73,15 +73,13 @@
                  {{-- The room left under the header (--fit-top is set by measureFitTop). --}}
                  style="--pdp-photo-h: max(20rem, calc(100svh - var(--fit-top, 12rem) - 1.5rem))">
                 <div class="min-w-0 [container-type:inline-size] lg:flex-1">
-                <div id="pdp-hero-{{ $product->id }}" class="card relative aspect-square overflow-hidden lg:aspect-auto lg:h-[min(var(--pdp-photo-h),100cqw)]"
+                <div id="pdp-hero-{{ $product->id }}" class="card relative aspect-square overflow-hidden lg:aspect-auto lg:h-[min(var(--pdp-photo-h),100cqw)] lg:max-w-[calc(var(--pdp-photo-h)*1.12)]"
                      x-data="{ z: false, ox: '50%', oy: '50%' }"
                      @mousemove="const r = $el.getBoundingClientRect(); ox = ((($event.clientX - r.left) / r.width) * 100) + '%'; oy = ((($event.clientY - r.top) / r.height) * 100) + '%'"
                      @mouseenter="z = true" @mouseleave="z = false">
-                    <img :src="active" src="{{ $mainUrl }}" alt="" aria-hidden="true" decoding="async"
-                         class="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl">
                     <img :src="active" src="{{ $mainUrl }}" alt="{{ \App\Support\Seo\ListingSeo::imageAlt($product) }}" width="800" height="800"
                          data-vt-hero style="view-transition-name: product-hero"
-                         fetchpriority="high" class="zoom-img relative h-full w-full object-contain"
+                         fetchpriority="high" class="zoom-img h-full w-full object-cover"
                          :style="z ? `transform: scale(2); transform-origin: ${ox} ${oy}` : ''">
                 </div>
                 </div>
