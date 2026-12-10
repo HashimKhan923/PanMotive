@@ -46,7 +46,7 @@
             ?: ($media->first()?->getUrl('webp') ?: $product->getFirstMediaUrl('images') ?: '');
     @endphp
 
-    <div class="container-x py-6 lg:py-10">
+    <div class="container-x py-6 lg:pb-10 lg:pt-5">
         <nav class="text-xs text-muted" data-reveal>
             <a href="{{ route('home') }}" class="pm-tap relative hover:text-accent">Home</a> <span class="mx-1.5">/</span>
             <a href="{{ route('products.index') }}" class="pm-tap relative hover:text-accent">Shop</a>
@@ -56,11 +56,12 @@
             @endif
         </nav>
 
-        {{-- On wide screens the photo is sized to the screen height, with its thumbnails in a column on its
-             left, so the whole photo, the title, price and Add to cart all show without scrolling. --}}
-        <div class="mt-4 grid grid-cols-1 gap-10 lg:grid-cols-[auto_1fr]" x-data="{ active: '{{ $mainUrl }}' }"
+        {{-- On wide screens the photo half is as wide as the buy box and as tall as the screen allows, with the
+             thumbnails in a column on its left, so the whole photo, the title, price and Add to cart all show
+             without scrolling. A photo that doesn't fill the frame sits on a soft blurred copy of itself. --}}
+        <div class="mt-4 grid grid-cols-1 gap-10 lg:mt-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]" x-data="{ active: '{{ $mainUrl }}' }"
              x-init="$watch('active', () => {
-                 const img = document.querySelector('#pdp-hero-{{ $product->id }} img');
+                 const img = document.querySelector('#pdp-hero-{{ $product->id }} img.zoom-img');
                  if (img && ! matchMedia('(prefers-reduced-motion: reduce)').matches)
                      img.animate([{ opacity: .2, transform: 'scale(1.03)', filter: 'blur(6px)' }, { opacity: 1, transform: 'scale(1)', filter: 'blur(0)' }],
                                  { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
@@ -70,19 +71,23 @@
             <div data-reveal="slide-right" data-fit-top
                  class="min-w-0 lg:flex lg:items-start lg:gap-3 lg:self-start"
                  {{-- The room left under the header (--fit-top is set by measureFitTop). --}}
-                 style="--pdp-photo-w: min(36rem, calc(100svh - var(--fit-top, 12rem) - 2rem))">
-                <div id="pdp-hero-{{ $product->id }}" class="card aspect-square overflow-hidden lg:w-[var(--pdp-photo-w)] lg:min-w-[20rem] lg:shrink-0"
+                 style="--pdp-photo-h: max(20rem, calc(100svh - var(--fit-top, 12rem) - 1.5rem))">
+                <div class="min-w-0 [container-type:inline-size] lg:flex-1">
+                <div id="pdp-hero-{{ $product->id }}" class="card relative aspect-square overflow-hidden lg:aspect-auto lg:h-[min(var(--pdp-photo-h),100cqw)]"
                      x-data="{ z: false, ox: '50%', oy: '50%' }"
                      @mousemove="const r = $el.getBoundingClientRect(); ox = ((($event.clientX - r.left) / r.width) * 100) + '%'; oy = ((($event.clientY - r.top) / r.height) * 100) + '%'"
                      @mouseenter="z = true" @mouseleave="z = false">
+                    <img :src="active" src="{{ $mainUrl }}" alt="" aria-hidden="true" decoding="async"
+                         class="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl">
                     <img :src="active" src="{{ $mainUrl }}" alt="{{ \App\Support\Seo\ListingSeo::imageAlt($product) }}" width="800" height="800"
                          data-vt-hero style="view-transition-name: product-hero"
-                         fetchpriority="high" class="zoom-img h-full w-full object-cover"
+                         fetchpriority="high" class="zoom-img relative h-full w-full object-contain"
                          :style="z ? `transform: scale(2); transform-origin: ${ox} ${oy}` : ''">
+                </div>
                 </div>
                 @if ($media->count() > 1)
                     {{-- Square (1:1) thumbnails: five to a row under the photo on phones, a column on its left on wide screens. --}}
-                    <div class="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-5 lg:order-first lg:mt-0 lg:flex lg:max-h-[var(--pdp-photo-w)] lg:w-[4.5rem] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:[scrollbar-width:none]">
+                    <div class="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-5 lg:order-first lg:mt-0 lg:flex lg:max-h-[var(--pdp-photo-h)] lg:w-[4.5rem] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:[scrollbar-width:none]">
                         @foreach ($media as $m)
                             <button type="button" @click="active = '{{ $m->getUrl('webp') ?: $m->getUrl() }}'"
                                     aria-label="Show photo {{ $loop->iteration }}"
