@@ -61,7 +61,7 @@
     <span class="pm-hero-edge bg-accent" aria-hidden="true"></span>
 
     @if ($many)
-        <div class="absolute bottom-4 right-4 z-30 flex items-center gap-3 rounded-full bg-black/45 px-3 py-1.5 text-white backdrop-blur-md sm:bottom-6 sm:right-6">
+        <div class="absolute bottom-4 right-4 z-30 flex items-center gap-3 rounded-full bg-black/45 px-3 py-1.5 text-white backdrop-blur-md sm:bottom-6 sm:right-6 lg:right-[max(1.5rem,calc((100vw-80rem)/2+2rem))]">
             <button type="button" data-hero-prev class="pm-tap relative grid h-7 w-7 place-items-center rounded-full transition hover:bg-white/15" aria-label="Previous photo">
                 <x-ui.icon name="arrow-left" class="w-4 h-4" />
             </button>

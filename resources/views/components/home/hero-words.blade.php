@@ -10,7 +10,8 @@
     <x-ui.icon name="sparkles" class="w-4 h-4 {{ $dark ? 'text-white' : 'text-fg' }}" /> {{ $p('hero_badge') }}
 </span>
 <h1 class="mt-5 text-4xl/[1.1] font-bold sm:text-5xl/[1.08] {{ $dark ? 'text-white' : 'lg:text-6xl/[1.08]' }}" data-split>
-    {{ $p('hero_line_1') }}@if (filled($p('hero_line_2')))<br>{{ $p('hero_line_2') }}@endif <span class="{{ $dark ? 'text-accent' : 'pm-gradient-text' }}">{{ $p('hero_accent') }}</span>
+    {{-- Line 1, then line 2 (or the red words) on a new line. Big type, so brand red reads fine on charcoal. --}}
+    {{ $p('hero_line_1') }}@if (filled($p('hero_line_2')) || filled($p('hero_accent')))<br>@endif{{ $p('hero_line_2') }} <span class="{{ $dark ? 'text-[rgb(var(--c-accent))]' : 'pm-gradient-text' }}">{{ $p('hero_accent') }}</span>
 </h1>
 <p class="mt-5 max-w-md text-lg {{ $muted }}">
     {{ $p('hero_text') }}
