@@ -82,7 +82,7 @@ export const ProductCard = memo(function ProductCard({ product: p, width, index 
               {p.title}
             </Text>
             <View style={{ marginTop: 8 }}>
-              <Price price={p.price} sale={p.sale_price} basis={p.basis} />
+              <Price price={p.price} sale={p.sale_price} basis={p.basis} stacked />
             </View>
             <View style={styles.foot}>
               <Rating value={p.rating} count={p.rating_count} size={11} />
