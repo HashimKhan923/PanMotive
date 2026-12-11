@@ -28,16 +28,16 @@ class CatalogController extends Controller
         $present = new ShopPresenter;
         $vehicle = $garage->current();
 
-        $featured = Product::listed()->original()->with('seller.sellerProfile', 'media')->withCount('activeVariants')->latest()->take(8)->get();
+        $featured = Product::listed()->original()->with('seller.sellerProfile', 'media')->withCount('activeVariants')->latest()->take(10)->get();
         $deals = Product::onDeal()->listed()->original()->with('seller.sellerProfile', 'media')->withCount('activeVariants')
-            ->orderByRaw('(price - sale_price) / price DESC')->take(8)->get();
+            ->orderByRaw('(price - sale_price) / price DESC')->take(10)->get();
         $forVehicle = $vehicle
             ? Product::listed()->original()->whereHas('fitments', fn ($q) => $q->where('vehicles.id', $vehicle['id']))
-                ->with('seller.sellerProfile', 'media')->withCount('activeVariants')->latest()->take(8)->get()
+                ->with('seller.sellerProfile', 'media')->withCount('activeVariants')->latest()->take(10)->get()
             : collect();
         $fromFollowed = $request->user()
             ? Product::listed()->whereIn('seller_id', $request->user()->followedSellers()->pluck('users.id'))
-                ->with('seller.sellerProfile', 'media')->withCount('activeVariants')->latest()->take(8)->get()
+                ->with('seller.sellerProfile', 'media')->withCount('activeVariants')->latest()->take(10)->get()
             : collect();
 
         $present->prime($featured->concat($deals)->concat($forVehicle)->concat($fromFollowed));
@@ -54,6 +54,12 @@ class CatalogController extends Controller
                 'points' => array_values(array_filter([
                     config('marketplace.platform.hero_point_1'), config('marketplace.platform.hero_point_2'), config('marketplace.platform.hero_point_3'),
                 ])),
+                // The photo slider's settings (Admin → Content → Homepage); slides come in banners.hero.
+                'slider' => [
+                    'effect' => (string) config('marketplace.platform.hero_slider_effect', 'cut'),
+                    'seconds' => max(3, min(20, (int) config('marketplace.platform.hero_slider_seconds', 6))),
+                    'captions' => (bool) config('marketplace.platform.hero_slider_captions', true),
+                ],
             ],
             'announcement' => $this->announcement(),
             'garage' => $vehicle,
@@ -226,7 +232,7 @@ class CatalogController extends Controller
         $together = $load($companions['items']);
         $alsoViewed = $load($recs->alsoViewed($product->id));
         $sameCategory = Product::listed()->where('id', '!=', $product->id)->where('category_id', $product->category_id)
-            ->with('seller.sellerProfile', 'media')->withCount('activeVariants')->take(8)->get();
+            ->with('seller.sellerProfile', 'media')->withCount('activeVariants')->take(10)->get();
 
         return response()->json([
             'frequently_bought' => $present->cards($together),

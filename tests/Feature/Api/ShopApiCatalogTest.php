@@ -118,6 +118,7 @@ class ShopApiCatalogTest extends TestCase
         $home = $this->app_(['X-Vehicle-Id' => (string) $civic->id])->getJson('/api/shop/v1/home')->assertOk();
         $home->assertJsonPath('garage.id', $civic->id)->assertJsonPath('for_vehicle.0.id', $fits->id);
         $this->assertStringNotContainsString('ZHENGWO', $home->getContent());
+        $home->assertJsonPath('hero.slider.effect', 'cut')->assertJsonPath('hero.slider.seconds', 6)->assertJsonPath('hero.slider.captions', true);
 
         $res = $this->app_(['X-Vehicle-Id' => (string) $civic->id])->getJson('/api/shop/v1/products?q=fog')->assertOk();
         $cards = collect($res->json('products'))->keyBy('id');

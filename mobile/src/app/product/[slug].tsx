@@ -405,7 +405,11 @@ export default function ProductScreen() {
           <>
             <Gap />
             <SectionTitle title="More like this" />
-            <ProductRail products={related.data.related} />
+            <ProductRail
+              products={related.data.related}
+              moreHint={p?.category ? `All ${p.category.name}` : 'Browse all parts'}
+              onMore={() => router.push({ pathname: '/shop', params: p?.category ? { category: p.category.slug } : {} })}
+            />
           </>
         ) : null}
       </Animated.ScrollView>

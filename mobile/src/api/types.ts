@@ -112,7 +112,7 @@ export type Category = { id: number; name: string; slug: string; icon: string; c
 
 export type Banner = {
   id: number;
-  placement: 'below_categories' | 'below_deals' | 'below_listings';
+  placement: 'hero' | 'below_categories' | 'below_deals' | 'below_listings';
   style: 'charcoal' | 'red' | 'light';
   eyebrow: string | null;
   title: string;
@@ -123,7 +123,16 @@ export type Banner = {
 };
 
 export type Home = {
-  hero: { badge: string; line_1: string; line_2: string; accent: string; text: string; points: string[] };
+  hero: {
+    badge: string;
+    line_1: string;
+    line_2: string;
+    accent: string;
+    text: string;
+    points: string[];
+    /** The photo slider's settings; its slides are banners.hero. */
+    slider?: { effect: 'cut' | 'zoom' | 'slide' | 'mix'; seconds: number; captions: boolean };
+  };
   announcement: { text: string; tone: string; link: AppLink | null } | null;
   garage: { id: number; label: string } | null;
   categories: Category[];

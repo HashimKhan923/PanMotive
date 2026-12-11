@@ -21,13 +21,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { get } from '@/api/client';
 import type { Category, Home } from '@/api/types';
 import { BannerSlider } from '@/features/home/BannerSlider';
+import { HeroSlider } from '@/features/home/HeroSlider';
 import { openLink } from '@/nav/links';
 import { usePrefs } from '@/state/prefs';
 import { useGarage } from '@/state/session';
 import { Icon } from '@/ui/Icon';
 import { Logo } from '@/ui/Logo';
 import { Press } from '@/ui/Press';
-import { Gap, GUTTER, ProductGrid, ProductRail, SectionTitle } from '@/ui/Section';
+import { Gap, GUTTER, ProductRail, RAIL_MAX, SectionTitle } from '@/ui/Section';
 import { Skeleton } from '@/ui/Skeleton';
 import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
 import { Text } from '@/ui/Text';
@@ -46,8 +47,8 @@ export default function HomeScreen() {
 
   const home = useQuery({ queryKey: ['home', vehicle?.id ?? null], queryFn: ({ signal }) => get<Home>('/home', undefined, signal) });
   const recentQ = useQuery({
-    queryKey: ['recent', recent.slice(0, 8).join(',')],
-    queryFn: () => get<{ products: Home['new'] }>('/products/by-ids', { ids: recent.slice(0, 8).join(',') }),
+    queryKey: ['recent', recent.slice(0, RAIL_MAX).join(',')],
+    queryFn: () => get<{ products: Home['new'] }>('/products/by-ids', { ids: recent.slice(0, RAIL_MAX).join(',') }),
     enabled: recent.length > 0,
   });
   const d = home.data;
@@ -105,9 +106,11 @@ export default function HomeScreen() {
                   {d.hero.line_1}
                   {d.hero.line_2 ? `\n${d.hero.line_2}` : ''}
                 </Text>
-                <Text variant="hero" style={{ color: c.muted }}>
-                  {d.hero.accent}
-                </Text>
+                {d.hero.accent ? (
+                  <Text variant="hero" style={{ color: palette.red }}>
+                    {d.hero.accent}
+                  </Text>
+                ) : null}
               </Animated.View>
               <Animated.View entering={FadeInDown.delay(240).springify()}>
                 <Text variant="body" tone="muted" style={{ marginTop: 12 }}>
@@ -139,6 +142,12 @@ export default function HomeScreen() {
           ) : null}
         </Animated.View>
 
+        {banners.hero?.length ? (
+          <Animated.View entering={FadeInUp.delay(200).springify().damping(18)} style={{ marginTop: 22 }}>
+            <HeroSlider slides={banners.hero} settings={d?.hero.slider} />
+          </Animated.View>
+        ) : null}
+
         {d?.announcement ? (
           <Press onPress={() => openLink(d.announcement!.link)} style={[styles.announce, { backgroundColor: palette.red }]} haptic="selection">
             <Text variant="smallStrong" style={{ color: '#fff', flex: 1 }}>
@@ -163,13 +172,18 @@ export default function HomeScreen() {
           <>
             <Gap />
             <SectionTitle title="For your vehicle" subtitle={vehicle.label} action="See all" onAction={() => router.push({ pathname: '/shop', params: { vehicleId: String(vehicle.id) } })} />
-            <ProductRail products={d?.for_vehicle} loading={home.isLoading} />
+            <ProductRail
+              products={d?.for_vehicle}
+              loading={home.isLoading}
+              moreHint={`All parts for your ${vehicle.label}`}
+              onMore={() => router.push({ pathname: '/shop', params: { vehicleId: String(vehicle.id) } })}
+            />
           </>
         ) : null}
 
         <Gap />
         <SectionTitle title="Today's deals" action="See all deals" onAction={() => router.navigate('/deals')} />
-        <ProductRail products={d?.deals} loading={home.isLoading} />
+        <ProductRail products={d?.deals} loading={home.isLoading} moreHint="Every deal running now" onMore={() => router.navigate('/deals')} />
 
         {banners.below_deals?.length ? (
           <>
@@ -188,7 +202,7 @@ export default function HomeScreen() {
 
         <Gap />
         <SectionTitle title="New listings" action="Browse all parts" onAction={() => router.push('/shop')} />
-        <ProductGrid products={d?.new} loading={home.isLoading} />
+        <ProductRail products={d?.new} loading={home.isLoading} moreHint="Browse all new parts" onMore={() => router.push({ pathname: '/shop', params: { sort: 'newest' } })} />
 
         {recentQ.data?.products.length ? (
           <>
