@@ -51,7 +51,12 @@ export function MorphOverlay() {
     fade.value = 1;
     p.value = withSpring(1, spring.flight);
     // Hand over to the product page's own photo once it has landed.
-    fade.value = withDelay(520, withTiming(0, { duration: 220 }, (d) => d && runOnJS(useMorph.getState().done)()));
+    // Take the function out on the JS side: the animation thread cannot reach the store itself
+    // (calling useMorph.getState() inside the callback crashed the app on phones).
+    const finish = useMorph.getState().done;
+    fade.value = withDelay(520, withTiming(0, { duration: 220 }, (d) => {
+      if (d) runOnJS(finish)();
+    }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run]);
 

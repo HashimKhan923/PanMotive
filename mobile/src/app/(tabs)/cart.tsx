@@ -176,6 +176,8 @@ function Line({ line: l }: { line: CartLine }) {
     },
   });
 
+  // A plain function for the gesture thread to call back (it cannot reach into the mutation object).
+  const removeLine = () => remove.mutate();
   const swipe = Gesture.Pan()
     .activeOffsetX([-15, 15])
     .failOffsetY([-10, 10])
@@ -186,7 +188,7 @@ function Line({ line: l }: { line: CartLine }) {
       if (e.translationX < -110) {
         x.value = withTiming(-500, { duration: 200 });
         runOnJS(haptic)('medium');
-        runOnJS(remove.mutate)();
+        runOnJS(removeLine)();
       } else x.value = withSpring(0, spring.gentle);
     });
   const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
