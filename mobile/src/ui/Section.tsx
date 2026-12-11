@@ -151,17 +151,18 @@ function MoreCard({ width, label, hint, onPress }: { width: number; label: strin
         <View style={styles.more}>
           <View style={styles.moreCut} />
           <View style={styles.moreCut2} />
-          <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 14, padding: 16 }}>
+          <View style={{ flex: 1, justifyContent: 'space-between', padding: 16, paddingTop: 18 }}>
             <View style={styles.moreBtn}>
               <Animated.View style={arrow}>
                 <Icon name="arrow-right" size={24} color="#fff" />
               </Animated.View>
             </View>
-            <View style={{ alignItems: 'center', gap: 4 }}>
-              <Text variant="h3" style={{ color: '#fff' }} center>
+            <View style={{ gap: 4 }}>
+              <View style={styles.moreBar} />
+              <Text variant="h3" style={{ color: '#fff' }}>
                 {label}
               </Text>
-              <Text variant="small" style={{ color: 'rgba(255,255,255,0.72)' }} center>
+              <Text variant="small" style={{ color: 'rgba(255,255,255,0.72)' }} numberOfLines={3}>
                 {hint}
               </Text>
             </View>
@@ -219,8 +220,9 @@ const styles = StyleSheet.create({
   progress: { height: 3, borderRadius: 2, marginHorizontal: GUTTER, marginTop: 14, backgroundColor: 'rgba(127,134,146,0.22)', overflow: 'hidden' },
   progressThumb: { height: 3, borderRadius: 2, backgroundColor: palette.red },
   more: { flex: 1, minHeight: 220, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: palette.charcoal, borderWidth: 1, borderColor: '#3E4652' },
-  moreCut: { position: 'absolute', top: -20, bottom: -20, right: -40, width: 70, backgroundColor: palette.red, transform: [{ skewX: '-16deg' }], opacity: 0.95 },
-  moreCut2: { position: 'absolute', top: -20, bottom: -20, right: 38, width: 10, backgroundColor: palette.red, transform: [{ skewX: '-16deg' }], opacity: 0.55 },
+  moreCut: { position: 'absolute', top: -30, right: -34, width: 64, height: 150, backgroundColor: palette.red, transform: [{ skewX: '-16deg' }] },
+  moreCut2: { position: 'absolute', top: -30, right: 40, width: 9, height: 120, backgroundColor: palette.red, opacity: 0.5, transform: [{ skewX: '-16deg' }] },
+  moreBar: { width: 28, height: 4, backgroundColor: palette.red, transform: [{ skewX: '-16deg' }], marginBottom: 8, marginLeft: 1 },
   moreBtn: { width: 56, height: 56, borderRadius: 28, backgroundColor: palette.red, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: GUTTER },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 48, paddingHorizontal: 24 },
