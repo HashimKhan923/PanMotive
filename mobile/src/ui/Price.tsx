@@ -32,9 +32,13 @@ export function Price({ price, sale, basis = 'each', size = 'md', showOff = fals
             {basis}
           </Text>
         </View>
-        <Text variant="small" tone="muted" numberOfLines={1} style={onSale ? { textDecorationLine: 'line-through' } : undefined}>
-          {onSale ? money(price) : ' '}
-        </Text>
+        {onSale ? (
+          <Struck value={price} color={c.muted} own />
+        ) : (
+          <Text variant="small" numberOfLines={1}>
+            {' '}
+          </Text>
+        )}
       </View>
     );
   }
@@ -45,11 +49,7 @@ export function Price({ price, sale, basis = 'each', size = 'md', showOff = fals
       <Text variant="small" tone="muted">
         {basis}
       </Text>
-      {onSale && (
-        <Text variant="small" tone="muted" style={{ textDecorationLine: 'line-through' }}>
-          {money(price)}
-        </Text>
-      )}
+      {onSale && <Struck value={price} color={c.muted} />}
       {onSale && showOff && (
         <View style={[styles.off, { backgroundColor: c.accent }]}>
           <Text variant="smallStrong" style={{ color: '#fff' }}>
@@ -61,7 +61,23 @@ export function Price({ price, sale, basis = 'each', size = 'md', showOff = fals
   );
 }
 
+/**
+ * The old price with a line through it. The line is drawn as its own thin bar: Android sometimes
+ * drops textDecorationLine on text in a wrapping baseline row, which left $199.99 looking like a real price.
+ */
+function Struck({ value, color, own = false }: { value: number; color: string; own?: boolean }) {
+  return (
+    <View style={own ? { alignSelf: 'flex-start' } : undefined}>
+      <Text variant="small" tone="muted" numberOfLines={1} style={{ textDecorationLine: 'line-through' }}>
+        {money(value)}
+      </Text>
+      <View pointerEvents="none" style={[styles.strike, { backgroundColor: color }]} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  strike: { position: 'absolute', left: 0, right: 0, top: '52%', height: StyleSheet.hairlineWidth * 2 },
   row: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 },
   off: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'center' },
 });

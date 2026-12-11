@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { memo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { useAddToCart, useToggleWishlist } from '@/api/actions';
@@ -21,6 +21,14 @@ import { palette, radius } from '@/theme/tokens';
 type Props = { product: Card; width: number; index?: number };
 
 /**
+ * The text area under the photo has a fixed height (at normal text size: padding 24 + fit line 16 + 4 + two title lines 36
+ * + 8 + price 22 + crossed-out price 18 + 8 + rating row 30 = 166; text lines grow with the phone's text size, capped like <Text> at 1.4x). Grids (FlashList) then know every row's
+ * height up front, so rows can never overlap on Android.
+ */
+export const CARD_BODY_HEIGHT = Math.ceil(74 + 92 * Math.min(Math.max(PixelRatio.getFontScale(), 1), 1.4));
+export const cardHeight = (width: number) => width + CARD_BODY_HEIGHT;
+
+/**
  * The product card, same content and rules as the website's: live-deal price only, "Fits <make model>"
  * instead of the brand, stock warnings, the seller's rating when the part has no reviews yet.
  * Pressing it tilts it back slightly; opening it morphs the photo into the product page.
@@ -37,9 +45,9 @@ export const ProductCard = memo(function ProductCard({ product: p, width, index 
   };
 
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * STAGGER).springify().damping(18).stiffness(160)} style={{ width }}>
+    <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * STAGGER).springify().damping(18).stiffness(160)} style={{ width, height: cardHeight(width) }}>
       <Press onPress={open} scaleTo={0.97} haptic={false} accessibilityRole="link" accessibilityLabel={`${p.title}, $${p.effective_price.toFixed(2)}`}>
-        <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
+        <View style={[styles.card, { height: cardHeight(width), backgroundColor: c.surface, borderColor: c.line }]}>
           <View ref={imgRef} collapsable={false} style={{ width: width - 2, height: width - 2, backgroundColor: c.surface2 }}>
             {p.image ? (
               <Image source={p.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={260} recyclingKey={String(p.id)} />
@@ -155,7 +163,7 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', width: 34, height: 34, borderRadius: 17, borderWidth: 2, borderColor: palette.red },
   soldOut: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 5, alignItems: 'center', backgroundColor: 'rgba(21,25,30,0.85)' },
   low: { position: 'absolute', left: 8, bottom: 8, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 },
-  body: { padding: 12 },
+  body: { padding: 12, height: CARD_BODY_HEIGHT, overflow: 'hidden' },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 16 },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, minHeight: 30 },
   add: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
