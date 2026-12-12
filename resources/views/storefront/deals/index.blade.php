@@ -4,7 +4,8 @@
 @section('meta_description', 'Live discounts on brake kits, filters, sensors and more — verified sellers, escrow-protected checkout, cashback on delivery.')
 
 @section('content')
-<div class="container-x py-8 lg:py-12">
+@include('storefront.phone.deals')
+<div class="container-x hidden py-8 md:block lg:py-12">
     <div class="flex items-center gap-3" data-reveal>
         <span class="pill !bg-surface-2 !text-fg"><x-ui.icon name="sparkles" class="w-4 h-4" /> Live deals</span>
         <h1 class="text-2xl font-bold sm:text-3xl">Today's deals</h1>

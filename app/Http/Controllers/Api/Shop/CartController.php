@@ -183,50 +183,7 @@ class CartController extends Controller
     /** @return array<string, mixed> */
     private function summary(CartService $cart, CheckoutService $checkout, ?string $coupon = null, ?string $state = null): array
     {
-        $q = $checkout->quote($cart, request()->user(), $coupon, $state);
-        /** @var Collection $lines */
-        $lines = $q['lines'];
-
-        $groups = $lines->groupBy(fn ($l) => $l['product']->seller_id)->map(function ($group, $sellerId) use ($q) {
-            $sp = $group->first()['product']->seller?->sellerProfile;
-
-            return [
-                'seller' => $sp ? ['name' => $sp->business_name, 'slug' => $sp->slug, 'logo' => $sp->logoUrl(), 'away' => $sp->salesPaused()] : null,
-                'subtotal' => round($group->sum('line_total'), 2),
-                'shipping' => round((float) ($q['shipping_per_seller'][$sellerId] ?? 0), 2),
-                'lines' => $group->map(fn ($l) => [
-                    'product_id' => $l['cart_product_id'] ?? $l['product']->id,
-                    'variant_id' => $l['cart_variant_id'] ?? $l['variant']?->id,
-                    'slug' => $l['product']->slug,
-                    'title' => $l['product']->title,
-                    'variant' => $l['variant']?->label,
-                    'image' => $l['variant']?->imageUrl('thumb') ?: ($l['product']->getFirstMediaUrl('images', 'thumb') ?: null),
-                    'unit_price' => round((float) $l['unit_price'], 2),
-                    'list_unit_price' => round((float) ($l['list_unit_price'] ?? $l['unit_price']), 2),
-                    'quantity' => (int) $l['quantity'],
-                    'line_total' => round((float) $l['line_total'], 2),
-                    'max' => (int) ($l['variant']?->quantity ?? $l['product']->quantity),
-                ])->values(),
-            ];
-        })->values();
-
-        return [
-            'count' => (int) $lines->sum('quantity'),
-            'groups' => $groups,
-            'subtotal' => $q['subtotal'],
-            'shipping' => round($q['shipping'], 2),
-            'shipping_free' => $q['shipping_free'],
-            'free_threshold' => $q['free_threshold'],
-            'coupon_discount' => $q['coupon_discount'],
-            'coupon_message' => $q['coupon_message'],
-            'bundle_savings' => $q['bundle_savings'],
-            'bundles' => $q['bundles'],
-            'credits_available' => round((float) $q['credits_available'], 2),
-            'blocked' => $q['blocked_titles'],
-            'tax_note' => $q['tax_collecting'] ? 'Sales tax is added at checkout.' : null,
-            'fit' => $q['fit'],
-            'estimated_total' => $q['estimated_total'],
-        ];
+        return \App\Services\Shop\CartSummary::build($cart, $checkout, request()->user(), $coupon, $state);
     }
 
     private function problem(string $message, string $code = 'cart', int $status = 422): JsonResponse

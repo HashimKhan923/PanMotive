@@ -52,12 +52,12 @@ class HomeFeed
         ];
     }
 
-    /** The admin's announcement, if one is running (same rule for the app and the site). */
+    /** The admin's announcement, if one is running: ends at the exact time the admin set, like the website's bar. */
     public static function announcement(): ?array
     {
         $text = trim((string) config('marketplace.platform.announcement'));
         $until = config('marketplace.platform.announcement_until');
-        if ($text === '' || ($until && now()->gt(\Illuminate\Support\Carbon::parse($until)->endOfDay()))) {
+        if ($text === '' || ($until && ! now()->lt(\Illuminate\Support\Carbon::parse($until)))) {
             return null;
         }
 

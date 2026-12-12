@@ -1,4 +1,9 @@
-<div class="container-x py-8 lg:py-12" x-data="{ filters: false }">
+<div>
+{{-- Phones: the app's shop screen, rendered once on page load (Livewire updates only touch the desktop part). --}}
+@if (request()->routeIs('products.index'))
+    <div wire:ignore>@include('storefront.phone.shop')</div>
+@endif
+<div class="container-x hidden py-8 md:block lg:py-12" x-data="{ filters: false }">
     {{-- header --}}
     <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -115,4 +120,5 @@
             @endif
         </div>
     </div>
+</div>
 </div>

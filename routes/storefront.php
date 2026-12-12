@@ -90,6 +90,8 @@ Route::get('/wishlist/ids', [WishlistController::class, 'ids'])->name('wishlist.
 Route::post('/wishlist/toggle', [WishlistController::class, 'toggle'])->middleware('throttle:60,1')->name('wishlist.toggle');
 Route::get('/compare', ComparePage::class)->name('compare.index');
 Route::post('/compare/toggle', [CompareController::class, 'toggle'])->middleware('throttle:60,1')->name('compare.toggle');
+// Phone product page: the same back-in-stock toggle the app uses (signed-in shoppers).
+Route::post('/products/{productId}/stock-alert', [\App\Http\Controllers\Api\Shop\EngagementController::class, 'stockAlert'])->middleware(['auth', 'throttle:20,1'])->whereNumber('productId')->name('products.stock-alert');
 
 // Cart
 Route::get('/cart', CartPage::class)->name('cart.index');

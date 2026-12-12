@@ -20,6 +20,12 @@ class DealsController extends Controller
 
         Product::primeForCards($deals);
 
-        return view('storefront.deals.index', compact('deals', 'dealOfDay'));
+        // Phones get the app's Deals screen, built from the same card data as the app's API.
+        $deals->loadMissing('media')->loadCount('activeVariants');
+        $present = new \App\Http\Resources\Shop\ShopPresenter;
+        $cards = $present->cards($deals->getCollection());
+        $dotdCard = $dealOfDay ? $present->prime([$dealOfDay])->card($dealOfDay) : null;
+
+        return view('storefront.deals.index', compact('deals', 'dealOfDay', 'cards', 'dotdCard'));
     }
 }

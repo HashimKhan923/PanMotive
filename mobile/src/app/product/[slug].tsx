@@ -46,7 +46,7 @@ export default function ProductScreen() {
   const p = q.data;
   const related = useQuery({
     queryKey: ['related', p?.id],
-    queryFn: () => get<{ frequently_bought: ProductCard[]; also_viewed: ProductCard[]; related: ProductCard[] }>(`/products/${p!.id}/related`),
+    queryFn: () => get<{ frequently_bought: ProductCard[]; frequently_bought_title?: string; also_viewed: ProductCard[]; related: ProductCard[] }>(`/products/${p!.id}/related`),
     enabled: !!p,
   });
 
@@ -381,7 +381,7 @@ export default function ProductScreen() {
         {related.data?.frequently_bought.length ? (
           <>
             <Gap />
-            <SectionTitle title="Frequently bought together" />
+            <SectionTitle title={related.data.frequently_bought_title || 'Frequently bought together'} />
             <ProductRail products={related.data.frequently_bought} />
           </>
         ) : null}

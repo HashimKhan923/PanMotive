@@ -22,6 +22,7 @@ class CartPage extends Component
     {
         $cart->remove($productId, $variantId);
         $this->dispatch('cart-updated', count: $cart->itemCount());
+        $this->dispatch('toast', message: 'Removed from your cart');
     }
 
     public function moveToWishlist(int $productId, CartService $cart, WishlistService $wishlist, ?int $variantId = null): void
@@ -74,6 +75,8 @@ class CartPage extends Component
             'bundleSavings' => $bundle['total'],
             'bundlesApplied' => $bundle['applied'],
             'estimatedTotal' => round($subtotal + $estimate['shipping'] - $bundle['total'], 2),
+            // Phones get the app's cart screen, from the same summary the app API returns.
+            'phone' => \App\Services\Shop\CartSummary::build($cart, app(\App\Services\Orders\CheckoutService::class), auth()->user()),
         ]);
     }
 }

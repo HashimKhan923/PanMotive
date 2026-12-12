@@ -57,7 +57,13 @@ class ProductController extends Controller
         $recent = \App\Models\Product::primeForCards($recentlyViewed->products(excludeId: $product->id, limit: 6));
         $recentlyViewed->push($product->id);
 
-        return view('storefront.products.show', compact('product', 'recent', 'bundles'));
+        // Phones get the app's product screen, from the same data the app's API returns.
+        $details = app(\App\Services\Shop\ProductDetail::class);
+        $phone = $details->detail($product->loadMissing('media')->loadCount('activeVariants'), auth()->user());
+        $phoneRelated = $details->related($product);
+        $phoneRecent = (new \App\Http\Resources\Shop\ShopPresenter)->cards($recent);
+
+        return view('storefront.products.show', compact('product', 'recent', 'bundles', 'phone', 'phoneRelated', 'phoneRecent'));
     }
 
     /**

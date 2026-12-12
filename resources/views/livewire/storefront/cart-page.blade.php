@@ -1,4 +1,6 @@
-<div class="container-x py-10" data-reveal>
+<div>
+@include('storefront.phone.cart', ['cart' => $phone])
+<div class="container-x hidden py-10 md:block" data-reveal>
     <h1 class="text-2xl font-bold sm:text-3xl">Your cart</h1>
 
     @if ($groups->isEmpty())
@@ -91,4 +93,5 @@
             </div>
         </div>
     @endif
+</div>
 </div>

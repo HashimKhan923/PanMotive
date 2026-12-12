@@ -96,7 +96,8 @@ class HomepageBannersTest extends TestCase
             ->getContent();
 
         // Two in one place play as a slider with controls; one alone has none.
-        $this->assertSame(1, substr_count($html, 'aria-roledescription="carousel"'));
+        // One rail for the desktop layout and one in the phone layout (only one is ever displayed).
+        $this->assertSame(2, substr_count($html, 'aria-roledescription="carousel"'));
         $this->assertStringContainsString('aria-label="Next banner"', $html);
     }
 

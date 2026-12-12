@@ -364,6 +364,110 @@ window.addEventListener('alpine:init', () => {
         clear() { this.recent = []; try { localStorage.removeItem('pm-recent-searches'); } catch (e) {} },
     }));
 
+    /* Phone product grid (components/phone/grid.blade.php): loads the next page when the end scrolls into
+       view, like the app's FlashList onEndReached. Reads the next page's HTML and appends its cards. */
+    window.Alpine.data('paGrid', (next) => ({
+        next,
+        loading: false,
+        init() {
+            if (!('IntersectionObserver' in window)) return;
+            this.io = new IntersectionObserver((e) => { if (e[0].isIntersecting) this.load(); }, { rootMargin: '600px 0px' });
+            this.io.observe(this.$refs.more);
+        },
+        async load() {
+            if (!this.next || this.loading) return;
+            this.loading = true;
+            try {
+                const res = await window.fetch(this.next, { headers: { Accept: 'text/html' }, credentials: 'same-origin' });
+                const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+                const grid = doc.querySelector('[data-pa-grid]');
+                grid?.querySelectorAll(':scope > *').forEach((el) => this.$refs.grid.appendChild(document.importNode(el, true)));
+                this.next = doc.querySelector('[data-pa-next]')?.getAttribute('data-pa-next') || null;
+            } catch (e) {
+                // Offline or a server hiccup: fall back to a normal page load next time.
+                const url = this.next; this.next = null; if (url) window.location.href = url;
+            }
+            this.loading = false;
+        },
+        destroy() { this.io?.disconnect(); },
+    }));
+
+    /* Phone product screen (storefront/phone/product.blade.php) — options, quantity, buy bar and back-in-stock
+       alert, the same way the app's product screen works. */
+    window.Alpine.data('paProduct', (s) => ({
+        ...s,
+        y: 0,
+        photo: 0,
+        vphoto: 0,
+        viewer: false,
+        sheet: null,
+        qty: 1,
+        busy: false,
+        variantId: null,
+        init() {
+            if (s.variants.length) this.variantId = (s.variants.find((v) => v.in_stock) ?? s.variants[0]).id;
+            this.$watch('viewer', (v) => { document.documentElement.style.overflow = v || this.sheet ? 'hidden' : ''; });
+            this.$watch('sheet', (v) => { document.documentElement.style.overflow = v || this.viewer ? 'hidden' : ''; });
+        },
+        get variant() { return s.variants.find((v) => v.id === this.variantId) ?? null; },
+        get price() { return this.variant ? this.variant.price : s.price; },
+        get sale() { return this.variant ? this.variant.sale_price : s.sale; },
+        get stock() { return this.variant ? this.variant.stock : s.stock; },
+        get soldOut() { return this.stock <= 0; },
+        money(v) { return '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
+        pick(id) {
+            this.variantId = id;
+            this.qty = Math.min(this.qty, Math.max(1, this.stock));
+            const v = this.variant;
+            const at = v?.media_id ? s.gallery.findIndex((g) => g.id === v.media_id) : -1;
+            if (at >= 0) this.$refs.track.scrollTo({ left: at * this.$refs.track.clientWidth, behavior: 'smooth' });
+        },
+        add(buyNow = false) {
+            if (this.busy) return;
+            this.busy = true;
+            postJson('/cart/add', { product_id: s.id, product_variant_id: this.variantId, quantity: this.qty })
+                .then((d) => {
+                    window.Alpine.store('cart')?.set(d.count);
+                    if (buyNow) window.location.href = s.cart;
+                    else toast('Added to cart', 'success');
+                })
+                .catch(async (r) => {
+                    let message = 'Could not add to cart';
+                    try { message = (await r.json()).message || message; } catch (e) {}
+                    toast(message, 'error');
+                })
+                .finally(() => { this.busy = false; });
+        },
+        toggleAlert() {
+            if (this.paused || this.busy) return;
+            if (!s.signedIn) { window.location.href = s.login; return; }
+            this.busy = true;
+            postJson(`/products/${s.id}/stock-alert`, {})
+                .then((d) => { this.alert = d.stock_alert; toast(d.message, d.stock_alert ? 'success' : 'info'); })
+                .catch(() => toast("Couldn't save that. Try again.", 'error'))
+                .finally(() => { this.busy = false; });
+        },
+        share() {
+            if (navigator.share) navigator.share({ title: s.title, url: s.share }).catch(() => {});
+            else navigator.clipboard?.writeText(s.share).then(() => toast('Link copied', 'success'));
+        },
+    }));
+
+    /* The app's deal countdown (components/phone/countdown.blade.php). */
+    window.Alpine.data('paCountdown', (endsAt) => ({
+        left: 0, d: 0, h: 0, m: 0, s: 0, label: '',
+        init() { this.tick(); this.timer = setInterval(() => this.tick(), 1000); },
+        tick() {
+            this.left = Math.max(0, Math.floor((new Date(endsAt).getTime() - Date.now()) / 1000));
+            this.d = Math.floor(this.left / 86400); this.h = Math.floor((this.left % 86400) / 3600);
+            this.m = Math.floor((this.left % 3600) / 60); this.s = this.left % 60;
+            this.label = this.left > 0 ? `Ends in ${this.d} days ${this.h} hours ${this.m} minutes` : 'Ended';
+            if (this.left <= 0) clearInterval(this.timer);
+        },
+        pad(n) { return String(n).padStart(2, '0'); },
+        destroy() { clearInterval(this.timer); },
+    }));
+
     /* Search box suggestions (components/search-suggest.blade.php). */
     window.Alpine.data('searchSuggest', (endpoint) => ({
         q: '',
@@ -513,6 +617,16 @@ window.addEventListener('alpine:init', () => {
 });
 
 window.flyToCart = flyToCart;
+
+/* Keep a search in the shopper's recent searches (the phone Search tab shows them, like the app). */
+window.pmRememberSearch = (term) => {
+    term = String(term || '').trim();
+    if (term.length < 2) return;
+    try {
+        const list = JSON.parse(localStorage.getItem('pm-recent-searches') || '[]');
+        localStorage.setItem('pm-recent-searches', JSON.stringify([term, ...list.filter((t) => t.toLowerCase() !== term.toLowerCase())].slice(0, 8)));
+    } catch (e) {}
+};
 
 /* Quick add from a product card — no page load. Resolves on success, rejects (with a toast) on failure. */
 window.pmQuickAdd = (productId, cardEl) => {

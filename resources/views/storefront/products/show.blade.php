@@ -46,8 +46,11 @@
             ?: ($media->first()?->getUrl('webp') ?: $product->getFirstMediaUrl('images') ?: '');
     @endphp
 
-    <div class="container-x py-6 lg:pb-10 lg:pt-5">
-        <nav class="text-xs text-muted" data-reveal>
+    {{-- Phones: the app's product screen (storefront/phone/product.blade.php). Reviews and Q&A below are shared. --}}
+    @include('storefront.phone.product', ['d' => $phone])
+
+    <div class="container-x md:py-6 lg:pb-10 lg:pt-5">
+        <nav class="hidden text-xs text-muted md:block" data-reveal>
             <a href="{{ route('home') }}" class="pm-tap relative hover:text-accent">Home</a> <span class="mx-1.5">/</span>
             <a href="{{ route('products.index') }}" class="pm-tap relative hover:text-accent">Shop</a>
             @if ($product->category)
@@ -60,7 +63,7 @@
              cart show without scrolling), up to 1.12x as wide as tall and at most ~56% of the page, with the
              thumbnails in a column on its left. Its column is exactly as wide as the photo, so the gap to the
              buy box is the same with one photo or many, and it stays in view while the buy box scrolls by. --}}
-        <div class="mt-4 grid grid-cols-1 gap-10 lg:mt-3 lg:grid-cols-[auto_minmax(0,1fr)]" x-data="{ active: '{{ $mainUrl }}' }"
+        <div class="mt-4 hidden grid-cols-1 gap-10 md:grid lg:mt-3 lg:grid-cols-[auto_minmax(0,1fr)]" x-data="{ active: '{{ $mainUrl }}' }"
              x-init="$watch('active', () => {
                  const img = document.querySelector('#pdp-hero-{{ $product->id }} img.zoom-img');
                  if (img && ! matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -362,10 +365,10 @@
         </div>
 
         {{-- ===== details ===== --}}
-        <div class="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div class="mt-4 grid grid-cols-1 gap-12 md:mt-14 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div class="space-y-12">
                 @if ($product->description)
-                    <section data-reveal>
+                    <section class="hidden md:block" data-reveal>
                         <h2 class="text-lg font-bold">Description</h2>
                         <x-ui.rich-text :content="$product->description" class="mt-3" />
                         @if (is_array($product->bullet_points) && count($product->bullet_points))
@@ -379,7 +382,7 @@
                 @endif
 
                 @if ($product->attributeValues->isNotEmpty())
-                    <section data-reveal>
+                    <section class="hidden md:block" data-reveal>
                         <h2 class="text-lg font-bold">Specifications</h2>
                         <dl class="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line text-sm">
                             @foreach ($product->attributeValues as $av)
@@ -392,7 +395,7 @@
                     </section>
                 @endif
 
-                <section data-reveal>
+                <section class="hidden md:block" data-reveal>
                     <h2 class="text-lg font-bold">Vehicle fitment</h2>
                     @if ($product->fitments->isNotEmpty())
                         <div class="mt-3 overflow-x-auto rounded-xl border border-line">
@@ -431,7 +434,7 @@
             {{-- Only parts that suit the same vehicle: real "bought together" items, else other parts for this
                  vehicle; never parts for some other car. --}}
             @php($companions = app(\App\Services\Recommendations\RecommendationService::class)->companions($product))
-            <aside data-reveal>
+            <aside class="hidden md:block" data-reveal>
                 <h2 class="text-sm font-bold uppercase tracking-wide text-muted">{{ $companions['title'] }}</h2>
                 <div class="mt-4 space-y-3">
                     @forelse ($companions['items'] as $r)
@@ -449,9 +452,21 @@
             </aside>
         </div>
 
+        {{-- Phones: the app's rows under a product (same data as the app's /related). --}}
+        <div class="-mx-4 md:hidden">
+            @foreach ([[$phoneRelated['frequently_bought'], $phoneRelated['frequently_bought_title'] ?: 'Frequently bought together', null], [$phoneRelated['also_viewed'], 'Shoppers also viewed', null], [$phoneRelated['related'], 'More like this', true], [$phoneRecent, 'Recently viewed', null]] as [$rowCards, $rowTitle, $rowMore])
+                @if (! empty($rowCards))
+                    <div class="pa-gap"></div>
+                    <x-phone.section-title :title="$rowTitle" />
+                    <x-phone.rail :products="$rowCards" :more="$rowMore ? route('products.index', $product->category ? ['category' => $product->category->slug] : []) : null" :more-hint="$product->category ? 'All ' . $product->category->name : 'Browse all parts'" />
+                @endif
+            @endforeach
+            <div class="pa-gap"></div>
+        </div>
+
         @php($alsoViewed = \App\Models\Product::primeForCards(app(\App\Services\Recommendations\RecommendationService::class)->alsoViewed($product->id)))
         @if ($alsoViewed->isNotEmpty())
-            <section class="mt-16" data-reveal>
+            <section class="mt-16 hidden md:block" data-reveal>
                 <h2 class="text-lg font-bold">Customers also viewed</h2>
                 <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                     @foreach ($alsoViewed as $r)
@@ -462,7 +477,7 @@
         @endif
 
         @if ($recent->isNotEmpty())
-            <section class="mt-16" data-reveal>
+            <section class="mt-16 hidden md:block" data-reveal>
                 <h2 class="text-lg font-bold">Recently viewed</h2>
                 <div class="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                     @foreach ($recent as $r)
@@ -474,7 +489,7 @@
     </div>
     @if ($pdpStock > 0 && ! $sp?->salesPaused())
         <div data-sticky-buy aria-hidden="true" x-data
-             class="pm-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 backdrop-blur-xl">
+             class="pm-sticky-buy fixed hidden md:block inset-x-0 bottom-0 z-40 border-t border-line bg-surface/90 backdrop-blur-xl">
             <div class="container-x flex items-center gap-3 py-2.5">
                 <img src="{{ $mainUrl }}" alt="" width="40" height="40" loading="lazy" decoding="async" class="h-10 w-10 shrink-0 rounded-lg object-cover">
                 <p class="hidden min-w-0 flex-1 truncate text-sm font-semibold sm:block">{{ $product->title }}</p>
