@@ -1,0 +1,26 @@
+{{-- Inner pages on phones: the app's stack-screen header (back arrow, page title, search, cart).
+     Shown instead of the website header below md; the five tab screens draw their own tops. --}}
+@props(['title' => null])
+@php
+    $raw = trim(strip_tags(View::hasSection('title') ? View::yieldContent('title') : (string) $title));
+    $name = config('app.name');
+    // "Brake Pads | Panmotive" → "Brake Pads"; a bare "Panmotive" page shows the logo instead.
+    $label = trim(preg_replace('/\s*[|·—-]\s*' . preg_quote($name, '/') . '.*$/u', '', $raw));
+    $label = ($label === $name || request()->routeIs('products.show')) ? '' : $label;
+@endphp
+<header class="pa-backbar md:hidden">
+    <button type="button" class="pa-iconbtn" aria-label="Back"
+            onclick="if (history.length > 1 && document.referrer.indexOf(location.host) !== -1) history.back(); else location.href = '{{ route('home') }}'">
+        <x-ui.icon name="arrow-left" class="h-[22px] w-[22px]" />
+    </button>
+    @if ($label !== '')
+        <p class="pa-backbar-title">{{ $label }}</p>
+    @else
+        <a href="{{ route('home') }}" class="flex-1" aria-label="{{ $name }} home"><x-ui.logo class="h-[22px]" /></a>
+    @endif
+    <a href="{{ route('phone.search') }}" class="pa-iconbtn" aria-label="Search"><x-ui.icon name="search" class="h-[22px] w-[22px]" /></a>
+    <a href="{{ route('cart.index') }}" class="pa-iconbtn" x-data :aria-label="`Cart${$store.cart.count ? ', ' + $store.cart.count + ' items' : ''}`">
+        <x-ui.icon name="cart" class="h-[22px] w-[22px]" />
+        <span class="pa-badge" style="top: 2px; right: 0" x-show="$store.cart.count > 0" x-cloak x-text="$store.cart.count > 99 ? '99+' : $store.cart.count"></span>
+    </a>
+</header>

@@ -24,26 +24,12 @@ use Illuminate\Support\Facades\Cache;
 class CatalogController extends Controller
 {
     /** Everything the home screen shows, in one call. */
-    public function home(Request $request, GarageService $garage): JsonResponse
+    public function home(Request $request, \App\Services\Shop\HomeFeed $feed): JsonResponse
     {
         $present = new ShopPresenter;
-        $vehicle = $garage->current();
-
-        $featured = Product::listed()->original()->with('seller.sellerProfile', 'media')->withCount('activeVariants')->latest()->take(10)->get();
-        $deals = Product::onDeal()->listed()->original()->with('seller.sellerProfile', 'media')->withCount('activeVariants')
-            ->orderByRaw('(price - sale_price) / price DESC')->take(10)->get();
-        $forVehicle = $vehicle
-            ? Product::listed()->original()->whereHas('fitments', fn ($q) => $q->where('vehicles.id', $vehicle['id']))
-                ->with('seller.sellerProfile', 'media')->withCount('activeVariants')->latest()->take(10)->get()
-            : collect();
-        $fromFollowed = $request->user()
-            ? Product::listed()->whereIn('seller_id', $request->user()->followedSellers()->pluck('users.id'))
-                ->with('seller.sellerProfile', 'media')->withCount('activeVariants')->latest()->take(10)->get()
-            : collect();
-
-        $present->prime($featured->concat($deals)->concat($forVehicle)->concat($fromFollowed));
-
-        $banners = Banner::forHome();
+        $home = $feed->build($request->user());
+        $vehicle = $home['vehicle'];
+        $banners = $home['banners'];
 
         return response()->json([
             'hero' => [
@@ -64,12 +50,12 @@ class CatalogController extends Controller
             ],
             'announcement' => $this->announcement(),
             'garage' => $vehicle,
-            'categories' => Category::shopRoots()->take(12)->map(fn ($c) => $present->category($c))->values(),
+            'categories' => $home['categories']->map(fn ($c) => $present->category($c))->values(),
             'banners' => collect($banners)->map(fn ($group) => collect($group)->map(fn ($b) => $present->banner($b))->values()),
-            'deals' => $deals->map(fn ($p) => $present->card($p))->values(),
-            'for_vehicle' => $forVehicle->map(fn ($p) => $present->card($p))->values(),
-            'from_followed' => $fromFollowed->map(fn ($p) => $present->card($p))->values(),
-            'new' => $featured->map(fn ($p) => $present->card($p))->values(),
+            'deals' => $home['deals'],
+            'for_vehicle' => $home['for_vehicle'],
+            'from_followed' => $home['from_followed'],
+            'new' => $home['new'],
         ]);
     }
 

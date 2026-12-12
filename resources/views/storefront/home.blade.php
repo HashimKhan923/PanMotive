@@ -43,6 +43,9 @@
         ->flatten(1)->filter());
 @endphp
 
+{{-- Phones get the app's Home screen (storefront/phone/home.blade.php); the website layout is md and up. --}}
+<div class="md:hidden">@include('storefront.phone.home')</div>
+<div class="hidden md:block">
 {{-- ================= HERO ================= --}}
 @if ($heroSlides->isNotEmpty())
 {{-- One charcoal panel, edge to edge: the words and vehicle finder stay still on the left (lined up with
@@ -289,4 +292,5 @@
         <a href="{{ route('seller.onboarding.start') }}" data-magnetic class="btn-accent relative mt-6">Start selling <x-ui.icon name="arrow-right" class="w-4 h-4" /></a>
     </div>
 </section>
+</div>
 @endsection

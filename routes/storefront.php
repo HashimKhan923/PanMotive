@@ -31,6 +31,9 @@ Route::get('/', fn () => view('storefront.home'))->name('home');
 Route::get('/shop', ProductBrowse::class)->name('products.index');
 Route::get('/search/suggest', \App\Http\Controllers\Storefront\SearchSuggestController::class)->middleware('throttle:120,1')->name('search.suggest');
 Route::get('/deals', [DealsController::class, 'index'])->name('deals.index');
+// Phone layout tabs (the app's Search and Account screens); see PhoneController.
+Route::get('/search', [\App\Http\Controllers\Storefront\PhoneController::class, 'search'])->name('phone.search');
+Route::get('/account', [\App\Http\Controllers\Storefront\PhoneController::class, 'account'])->name('phone.account');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('products.show');
 // Vehicle, category and brand pages built from live listings (App\Services\Seo\LandingPages).
 Route::get('/parts/{a}/{b?}/{c?}/{d?}', [\App\Http\Controllers\Storefront\LandingController::class, 'parts'])

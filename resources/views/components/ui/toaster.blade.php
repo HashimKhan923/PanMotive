@@ -22,7 +22,7 @@
         if (window.Livewire) window.Livewire.on('toast', p => add(Array.isArray(p) ? p[0]?.message : p?.message, Array.isArray(p) ? p[0]?.kind : p?.kind));
      "
      aria-live="polite"
-     class="pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex flex-col items-center gap-2 px-4">
+     class="pm-toaster pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex flex-col items-center gap-2 px-4">
     <template x-for="toast in toasts" :key="toast.id">
         <div x-show="toast.show"
              x-transition:enter="transition duration-300 ease-[cubic-bezier(.22,1,.36,1)]"

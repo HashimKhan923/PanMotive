@@ -26,19 +26,32 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="min-h-screen bg-bg text-fg">
+@php
+    // Phones copy the app: the five tab screens get the floating tab bar; every other page gets the
+    // app's back-arrow top bar instead of the website header (resources/css/phone.css, under md).
+    $phoneTab = request()->routeIs('home', 'phone.search', 'deals.index', 'cart.index', 'phone.account');
+@endphp
+<body class="min-h-screen bg-bg text-fg{{ $phoneTab ? ' pa-has-tabbar' : '' }}">
 @include('partials.impersonation-banner')
+<div class="hidden md:block">
 @include('storefront.partials.announcement-bar')
     @include('storefront.partials.header')
 
     @livewire('storefront.garage-banner')
+</div>
+@unless ($phoneTab)
+    <x-phone.top-bar :title="$pageTitle" />
+@endunless
 
     <main>
         {{ $slot ?? '' }}
         @yield('content')
     </main>
 
-    @include('storefront.partials.footer')
+    <div class="hidden md:block">@include('storefront.partials.footer')</div>
+    @if ($phoneTab)
+        <x-phone.tab-bar />
+    @endif
 
     @livewire('storefront.support-chat')
 

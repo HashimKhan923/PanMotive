@@ -338,6 +338,32 @@ window.addEventListener('alpine:init', () => {
         },
     }));
 
+    /* Phone Search tab (storefront/phone/search.blade.php) — same as the app's Search screen. */
+    window.Alpine.data('phoneSearch', (endpoint) => ({
+        q: '',
+        results: null,
+        recent: [],
+        controller: null,
+        init() { try { this.recent = JSON.parse(localStorage.getItem('pm-recent-searches') || '[]').slice(0, 8); } catch (e) { this.recent = []; } },
+        async suggest() {
+            const term = this.q.trim();
+            if (term.length < 2) { this.results = null; return; }
+            this.controller?.abort();
+            this.controller = new AbortController();
+            try {
+                const res = await window.fetch(endpoint + '?q=' + encodeURIComponent(term), { headers: { Accept: 'application/json' }, signal: this.controller.signal });
+                if (res.ok && term === this.q.trim()) this.results = await res.json();
+            } catch (e) { /* aborted or offline */ }
+        },
+        remember(term) {
+            term = (term || '').trim();
+            if (term.length < 2) return;
+            this.recent = [term, ...this.recent.filter((t) => t.toLowerCase() !== term.toLowerCase())].slice(0, 8);
+            try { localStorage.setItem('pm-recent-searches', JSON.stringify(this.recent)); } catch (e) {}
+        },
+        clear() { this.recent = []; try { localStorage.removeItem('pm-recent-searches'); } catch (e) {} },
+    }));
+
     /* Search box suggestions (components/search-suggest.blade.php). */
     window.Alpine.data('searchSuggest', (endpoint) => ({
         q: '',
@@ -494,7 +520,9 @@ window.pmQuickAdd = (productId, cardEl) => {
     return postJson('/cart/add', { product_id: productId, quantity: 1 })
         .then((d) => {
             window.Alpine?.store('cart')?.set(d.count);
-            setTimeout(() => window.dispatchEvent(new Event('mini-cart:show')), 620);
+            // Phones copy the app: a short "Added to cart" toast, no slide-out mini-cart.
+            if (window.matchMedia('(max-width: 767px)').matches) toast('Added to cart', 'success');
+            else window.dispatchEvent(new Event('mini-cart:show'));
             return d;
         })
         .catch(async (r) => {
@@ -522,8 +550,9 @@ document.addEventListener('livewire:init', () => {
         const prev = store?.count ?? 0;
         store?.set(n);
         if (Number(n) > Number(prev)) {
-            // Let the fly-to-cart arc land, then peek the mini-cart.
-            setTimeout(() => window.dispatchEvent(new Event('mini-cart:show')), 620);
+            // Phones copy the app (a toast); larger screens peek the mini-cart.
+            if (window.matchMedia('(max-width: 767px)').matches) toast('Added to cart', 'success');
+            else window.dispatchEvent(new Event('mini-cart:show'));
         }
     });
     window.Livewire.on('wishlist-updated', (payload) => {

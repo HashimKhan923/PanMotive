@@ -1,4 +1,4 @@
-<div x-data="{ open: false }" class="pm-chat fixed bottom-5 right-5 z-50 transition-[bottom] duration-300">
+<div x-data="{ open: false }" @pm-chat-open.window="open = true" class="pm-chat fixed bottom-5 right-5 z-50 transition-[bottom] duration-300">
     <button @click="open = !open" x-bind:aria-expanded="open" aria-label="Open support chat"
             class="group relative grid h-12 w-12 place-items-center rounded-full bg-brand text-brand-fg shadow-[0_12px_30px_-10px_rgb(23_24_29/.6)] ring-1 ring-white/10 transition hover:scale-105 active:scale-95 dark:bg-accent dark:text-accent-fg">
         {{-- chat bubble ↔ close icon --}}
@@ -21,6 +21,7 @@
                 <p class="text-sm font-semibold">Panmotive Support</p>
                 <p class="text-xs text-white/80">Orders, returns, shipping &amp; fitment</p>
             </div>
+            <button type="button" @click="open = false" class="ml-auto p-1 text-white/80 md:hidden" aria-label="Close support chat"><x-ui.icon name="x" class="h-5 w-5" /></button>
         </div>
         <div class="flex-1 space-y-2 overflow-y-auto p-3 text-sm">
             @forelse ($messages as $msg)
