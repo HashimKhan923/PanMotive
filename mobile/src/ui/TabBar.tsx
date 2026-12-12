@@ -2,14 +2,14 @@ import type { BottomTabBarProps } from 'expo-router/build/layouts/Tabs';
 import { BlurView } from 'expo-blur';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCartCount } from '@/state/cart';
 import { Icon, type IconName } from '@/ui/Icon';
 import { haptic, Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
-import { spring } from '@/theme/motion';
+import { timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { palette } from '@/theme/tokens';
 
@@ -39,7 +39,7 @@ export function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
   const pill = useSharedValue(state.index);
   useEffect(() => {
-    pill.value = withSpring(state.index, spring.gentle);
+    pill.value = withTiming(state.index, timing.base);
   }, [pill, state.index]);
   const pillStyle = useAnimatedStyle(() => ({ transform: [{ translateX: pill.value * tabW + 8 }, { skewX: '-8deg' }] }));
 
@@ -97,11 +97,11 @@ function TabIcon({ icon, focused, badge }: { icon: IconName; focused: boolean; b
   const [last, setLast] = useState(badge);
 
   useEffect(() => {
-    lift.value = withSpring(focused ? 1 : 0, spring.snappy);
+    lift.value = withTiming(focused ? 1 : 0, timing.fast);
   }, [focused, lift]);
 
   useEffect(() => {
-    if (badge > last) pop.value = withSequence(withSpring(1.45, spring.pop), withSpring(1, spring.pop));
+    if (badge > last) pop.value = withTiming(1, timing.fast);
     setLast(badge);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [badge]);

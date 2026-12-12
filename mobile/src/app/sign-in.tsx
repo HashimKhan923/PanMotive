@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, post } from '@/api/client';
@@ -112,7 +113,7 @@ export default function SignInScreen() {
           </Press>
         </View>
 
-        <Animated.View entering={FadeInDown.springify()}>
+        <Animated.View entering={FadeInDown.duration(320).easing(easeOut)}>
           <Text variant="h1" style={{ marginTop: 28 }}>
             {mode === 'register' ? 'Create your account' : mode === 'forgot' ? 'Reset your password' : 'Welcome back'}
           </Text>
@@ -127,7 +128,7 @@ export default function SignInScreen() {
 
         {mode !== 'forgot' ? (
           <View style={[styles.tabs, { backgroundColor: c.surface2 }]}>
-            <Animated.View style={[styles.tabPill, { backgroundColor: c.bg, left: mode === 'register' ? '50%' : 4 }]} layout={LinearTransition.springify().damping(18)} />
+            <Animated.View style={[styles.tabPill, { backgroundColor: c.bg, left: mode === 'register' ? '50%' : 4 }]} layout={LinearTransition.duration(240).easing(easeOut)} />
             {tabs.map((t) => (
               <Press key={t} haptic="selection" onPress={() => setMode(t)} style={styles.tab} accessibilityState={{ selected: mode === t }}>
                 <Text variant="smallStrong" tone={mode === t ? 'fg' : 'muted'}>
@@ -138,7 +139,7 @@ export default function SignInScreen() {
           </View>
         ) : null}
 
-        <Animated.View layout={LinearTransition.springify()} style={{ gap: 12, marginTop: 20 }}>
+        <Animated.View layout={LinearTransition.duration(240).easing(easeOut)} style={{ gap: 12, marginTop: 20 }}>
           {mode === 'register' ? (
             <Animated.View entering={FadeIn}>
               <Input icon="user" placeholder="Full name" value={name} onChangeText={setName} error={errors.name} textContentType="name" autoComplete="name" />

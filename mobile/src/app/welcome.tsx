@@ -85,7 +85,7 @@ function Slide({ item, index, x, width }: { item: (typeof SLIDES)[number]; index
   // Each slide's icon and words move at different speeds as you swipe (depth).
   const iconStyle = useAnimatedStyle(() => {
     const p = (x.value - index * width) / width;
-    return { transform: [{ translateX: p * -120 }, { rotate: `${p * -20}deg` }, { scale: interpolate(Math.abs(p), [0, 1], [1, 0.6], Extrapolation.CLAMP) }], opacity: 1 - Math.min(1, Math.abs(p)) };
+    return { transform: [{ translateX: p * -80 }], opacity: 1 - Math.min(1, Math.abs(p)) };
   });
   const textStyle = useAnimatedStyle(() => {
     const p = (x.value - index * width) / width;

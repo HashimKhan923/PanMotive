@@ -6,6 +6,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { Easing, FadeInDown, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddToCart } from '@/api/actions';
@@ -108,7 +109,7 @@ function DealOfTheDay({ p }: { p: Card }) {
   const add = useAddToCart();
 
   return (
-    <Animated.View entering={FadeInDown.springify().damping(16)}>
+    <Animated.View entering={FadeInDown.duration(320).easing(easeOut)}>
       <Press onPress={() => router.push({ pathname: '/product/[slug]', params: { slug: p.slug } })} scaleTo={0.98} style={styles.dotd}>
         <LinearGradient colors={['#BB1220', '#E51B2B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <View style={styles.cut} />

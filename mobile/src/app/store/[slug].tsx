@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Share, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
-import Animated, { Extrapolation, FadeInDown, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
+import Animated, { Extrapolation, FadeInDown, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, get, post } from '@/api/client';
@@ -19,7 +19,7 @@ import { GUTTER, ProductRail } from '@/ui/Section';
 import { Skeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
-import { spring } from '@/theme/motion';
+import { easeOut, timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
 
@@ -86,7 +86,7 @@ export default function StoreScreen() {
     mutationFn: () => post<{ following: boolean; followers: number }>(`/stores/${slug}/follow`),
     onSuccess: (r) => {
       qc.setQueryData(['store', slug], (old: Store | undefined) => (old ? { ...old, following: r.following, followers: r.followers } : old));
-      pop.value = withSequence(withSpring(1.15, spring.pop), withSpring(1, spring.pop));
+      pop.value = withTiming(1, timing.fast);
       toast(r.following ? `Following ${s?.name}` : 'Unfollowed', r.following ? 'success' : 'info');
     },
     onError: (e) => toast(e instanceof ApiError ? e.message : 'Couldn\'t follow right now.', 'error'),
@@ -149,7 +149,7 @@ export default function StoreScreen() {
             <Skeleton width="80%" height={14} />
           </View>
         ) : (
-          <Animated.View entering={FadeInDown.springify()}>
+          <Animated.View entering={FadeInDown.duration(320).easing(easeOut)}>
             <Text variant="h1" style={{ marginTop: 10 }}>
               {s.name}
             </Text>

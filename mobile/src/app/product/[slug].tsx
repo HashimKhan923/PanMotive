@@ -4,16 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Share, StyleSheet, View, useWindowDimensions } from 'react-native';
 import RenderHtml from 'react-native-render-html';
-import Animated, {
-  Extrapolation,
-  FadeIn,
-  FadeInDown,
-  interpolate,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from 'react-native-reanimated';
+import Animated, { Extrapolation, FadeIn, FadeInDown, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddToCart, useToggleWishlist } from '@/api/actions';
@@ -34,7 +25,7 @@ import { Skeleton } from '@/ui/Skeleton';
 import type { HostView } from '@/ui/host';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
-import { spring } from '@/theme/motion';
+import { easeOut, timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
 
@@ -118,7 +109,7 @@ export default function ProductScreen() {
             </View>
           ) : (
             <>
-              <Animated.View entering={FadeInDown.springify().damping(18)}>
+              <Animated.View entering={FadeInDown.duration(320).easing(easeOut)}>
                 {p.fits_vehicle ? (
                   <Text variant="tiny" tone="accent" style={{ color: dark ? c.muted : c.accentInk }}>
                     Fits {p.fits_vehicle}
@@ -145,7 +136,7 @@ export default function ProductScreen() {
                 </View>
               </Animated.View>
 
-              <Animated.View entering={FadeInDown.delay(60).springify().damping(18)} style={{ marginTop: 16 }}>
+              <Animated.View entering={FadeInDown.delay(60).duration(320).easing(easeOut)} style={{ marginTop: 16 }}>
                 {p.price_range && !variant ? (
                   <Text variant="priceLarge">
                     {money(p.price_range.min)}
@@ -444,9 +435,9 @@ function FitCheck({ product: p }: { product: ProductDetail }) {
 
   useEffect(() => {
     tick.value = 0;
-    if (fits) tick.value = withSpring(1, spring.pop);
+    if (fits) tick.value = withTiming(1, timing.fast);
   }, [fits, tick]);
-  const tickStyle = useAnimatedStyle(() => ({ transform: [{ scale: tick.value }, { rotate: `${(1 - tick.value) * -45}deg` }] }));
+  const tickStyle = useAnimatedStyle(() => ({ opacity: 0.4 + tick.value * 0.6 }));
 
   const tone = fits ? { bg: c.successBg, fg: c.success } : vehicle && fits === false ? { bg: c.warningBg, fg: c.warning } : { bg: c.surface, fg: c.fg };
 
@@ -514,8 +505,6 @@ function SaveButton({ product }: { product: ProductDetail }) {
     <Press
       haptic="medium"
       onPress={() => {
-        pop.value = 0.6;
-        pop.value = withSpring(1, spring.pop);
         toggle.mutate(product);
       }}
       style={styles.round}
@@ -587,7 +576,7 @@ function BuyBar({ product: p, variantId, qty, soldOut, paused, price }: { produc
   const y = useSharedValue(120);
 
   useEffect(() => {
-    y.value = withSpring(0, spring.gentle);
+    y.value = withTiming(0, timing.base);
   }, [y]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
 

@@ -7,7 +7,7 @@ import { create } from 'zustand';
 import { Icon } from '@/ui/Icon';
 import { haptic } from '@/ui/Press';
 import { Text } from '@/ui/Text';
-import { spring } from '@/theme/motion';
+import { easeOut } from '@/theme/motion';
 import { palette, radius } from '@/theme/tokens';
 
 type Toast = { id: number; message: string; kind: 'success' | 'error' | 'info' };
@@ -24,7 +24,7 @@ export const toast = (message: string, kind: Toast['kind'] = 'success') => {
   useToasts.getState().push({ message, kind });
 };
 
-/** Toasts drop in from the top on a spring and stack, like the website's. */
+/** Toasts slide in from the top and stack, like the website's. */
 export function Toasts() {
   const list = useToasts((s) => s.list);
   const insets = useSafeAreaInsets();
@@ -50,9 +50,9 @@ function ToastItem({ toast: t }: { toast: Toast }) {
 
   return (
     <Animated.View
-      entering={SlideInUp.springify().damping(spring.snappy.damping).stiffness(spring.snappy.stiffness)}
+      entering={SlideInUp.duration(320).easing(easeOut)}
       exiting={FadeOutUp.duration(220)}
-      layout={LinearTransition.springify()}
+      layout={LinearTransition.duration(240).easing(easeOut)}
       style={[styles.toast, { backgroundColor: palette.charcoal, borderColor: 'rgba(255,255,255,0.08)' }]}>
       <View style={[styles.dot, { backgroundColor: t.kind === 'error' ? palette.red : t.kind === 'info' ? '#3E4652' : '#18794E' }]}>
         <Icon name={icon} size={16} color="#fff" />

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { type ReactNode } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/ui/Icon';
@@ -28,13 +29,13 @@ export function FormScreen({ title, intro, children, footer }: { title: string; 
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 120 + insets.bottom, gap: 12 }}>
         {intro ? (
-          <Animated.View entering={FadeInDown.springify()}>
+          <Animated.View entering={FadeInDown.duration(320).easing(easeOut)}>
             <Text variant="body" tone="muted">
               {intro}
             </Text>
           </Animated.View>
         ) : null}
-        <Animated.View entering={FadeInDown.delay(60).springify()} style={{ gap: 12 }}>
+        <Animated.View entering={FadeInDown.delay(60).duration(320).easing(easeOut)} style={{ gap: 12 }}>
           {children}
         </Animated.View>
       </ScrollView>

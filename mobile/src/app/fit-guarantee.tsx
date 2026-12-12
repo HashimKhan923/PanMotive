@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 
 import { Button } from '@/ui/Button';
 import { FormScreen } from '@/ui/FormScreen';
@@ -36,7 +37,7 @@ export default function FitGuaranteeScreen() {
 
   return (
     <FormScreen title="Fit Guarantee" footer={<Button title="Add your vehicle" icon="vehicle" size="lg" block onPress={() => router.push('/garage')} />}>
-      <Animated.View entering={FadeInDown.springify()} style={styles.hero}>
+      <Animated.View entering={FadeInDown.duration(320).easing(easeOut)} style={styles.hero}>
         <View style={styles.badge}>
           <Icon name="shield" size={28} color="#fff" />
         </View>
@@ -48,7 +49,7 @@ export default function FitGuaranteeScreen() {
         </Text>
       </Animated.View>
       {STEPS.map(([icon, title, body], i) => (
-        <Animated.View key={title} entering={FadeInRight.delay(100 + i * 90).springify()} style={[styles.step, { backgroundColor: c.surface, borderColor: c.line }]}>
+        <Animated.View key={title} entering={FadeInRight.delay(100 + i * 90).duration(320).easing(easeOut)} style={[styles.step, { backgroundColor: c.surface, borderColor: c.line }]}>
           <Icon name={icon} size={22} />
           <View style={{ flex: 1 }}>
             <Text variant="bodyStrong">{title}</Text>

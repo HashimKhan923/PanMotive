@@ -1,15 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, {
-  FadeInRight,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  withDelay,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeInRight, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 import type { ProductCard as Card } from '@/api/types';
 import { Icon } from '@/ui/Icon';
@@ -141,12 +132,12 @@ export function ProductRail({
 function MoreCard({ width, label, hint, onPress }: { width: number; label: string; hint: string; onPress: () => void }) {
   const nudge = useSharedValue(0);
   useEffect(() => {
-    nudge.value = withRepeat(withSequence(withTiming(1, { duration: 650, easing: easeOut }), withTiming(0, { duration: 650, easing: easeOut }), withDelay(900, withTiming(0, { duration: 0 }))), -1);
+    nudge.value = 0;
   }, [nudge]);
   const arrow = useAnimatedStyle(() => ({ transform: [{ translateX: nudge.value * 6 }] }));
 
   return (
-    <Animated.View entering={FadeInRight.delay(260).springify().damping(18)} style={{ width, flex: 1 }}>
+    <Animated.View entering={FadeInRight.delay(260).duration(320).easing(easeOut)} style={{ width, flex: 1 }}>
       <Press onPress={onPress} scaleTo={0.96} haptic="selection" accessibilityRole="button" accessibilityLabel={label} style={{ flex: 1 }}>
         <View style={styles.more}>
           <View style={styles.moreCut} />

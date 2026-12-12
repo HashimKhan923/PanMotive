@@ -3,7 +3,8 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from 'react-native';
-import Animated, { FadeIn, FadeInDown, LinearTransition, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, LinearTransition, FadeOut } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { get } from '@/api/client';
@@ -142,7 +143,7 @@ export default function ShopScreen() {
           </Press>
         ) : null}
         {chips.map((ch) => (
-          <Animated.View key={ch.key} entering={ZoomIn.springify()} exiting={ZoomOut.duration(150)} layout={LinearTransition.springify()}>
+          <Animated.View key={ch.key} entering={FadeIn.duration(320).easing(easeOut)} exiting={FadeOut.duration(150)} layout={LinearTransition.duration(240).easing(easeOut)}>
             <Press onPress={() => set(ch.key === 'make' ? { make: '', model: '' } : { [ch.key]: '' })} style={[styles.chip, { backgroundColor: c.fg, borderColor: c.fg }]} accessibilityLabel={`Remove ${ch.label}`}>
               <Text variant="smallStrong" style={{ color: c.bg }}>
                 {ch.label}
@@ -290,7 +291,7 @@ function Toggle({ on }: { on: boolean }) {
   const { c } = useTheme();
   return (
     <View style={[styles.toggle, { backgroundColor: on ? palette.red : c.surface2 }]}>
-      <Animated.View layout={LinearTransition.springify().damping(16)} style={[styles.knob, { alignSelf: on ? 'flex-end' : 'flex-start' }]} />
+      <Animated.View layout={LinearTransition.duration(240).easing(easeOut)} style={[styles.knob, { alignSelf: on ? 'flex-end' : 'flex-start' }]} />
     </View>
   );
 }

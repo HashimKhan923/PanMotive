@@ -9,7 +9,6 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiError } from '@/api/client';
-import { FlightOverlay } from '@/motion/Flight';
 import { ForwardCutOverlay } from '@/motion/ForwardCut';
 import { MorphOverlay } from '@/motion/Morph';
 import { Splash } from '@/motion/Splash';
@@ -51,7 +50,6 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           {ready && <Root />}
           <MorphOverlay />
-          <FlightOverlay />
           <ForwardCutOverlay />
           <Toasts />
           <Splash ready={ready} />

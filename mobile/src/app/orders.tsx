@@ -16,7 +16,7 @@ import { money } from '@/ui/Price';
 import { Empty, GUTTER } from '@/ui/Section';
 import { Skeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
-import { STAGGER } from '@/theme/motion';
+import { STAGGER, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
 
@@ -64,7 +64,7 @@ export default function OrdersScreen() {
             </Empty>
           }
           renderItem={({ item: o, index }) => (
-            <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * STAGGER).springify()} style={{ marginBottom: 12 }}>
+            <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * STAGGER).duration(320).easing(easeOut)} style={{ marginBottom: 12 }}>
               <Press onPress={() => router.push({ pathname: '/order/[number]', params: { number: o.number } })} scaleTo={0.98} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
                 <View style={styles.head}>
                   <View>

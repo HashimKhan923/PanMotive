@@ -11,7 +11,7 @@ import { Press } from '@/ui/Press';
 import { Empty, GUTTER } from '@/ui/Section';
 import { Skeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
-import { STAGGER } from '@/theme/motion';
+import { STAGGER, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
 
@@ -56,7 +56,7 @@ export default function MessagesScreen() {
           contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
           ListEmptyComponent={<Empty icon="message" title="No messages yet" body="Ask a seller about a part from its page, or contact them from an order." />}
           renderItem={({ item: m, index }) => (
-            <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * STAGGER).springify()}>
+            <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * STAGGER).duration(320).easing(easeOut)}>
               <Press onPress={() => router.push({ pathname: '/messages/[id]', params: { id: String(m.id) } })} scaleTo={0.98} style={[styles.row, { borderBottomColor: c.line }]}>
                 {m.seller?.logo ? (
                   <Image source={m.seller.logo} style={[styles.avatar, { backgroundColor: c.surface }]} contentFit="contain" />

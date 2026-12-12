@@ -18,7 +18,7 @@ import { GUTTER } from '@/ui/Section';
 import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
-import { STAGGER } from '@/theme/motion';
+import { STAGGER, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
 
@@ -119,7 +119,7 @@ export default function AccountScreen() {
         <LinearGradient colors={['#15191E', '#222830']} style={StyleSheet.absoluteFill} />
         <View style={styles.cut} />
         {user ? (
-          <Animated.View entering={FadeInDown.springify()} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Animated.View entering={FadeInDown.duration(320).easing(easeOut)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
             <View style={styles.avatar}>
               <Text variant="h2" style={{ color: '#fff' }}>
                 {user.name.charAt(0).toUpperCase()}
@@ -143,7 +143,7 @@ export default function AccountScreen() {
             </View>
           </Animated.View>
         ) : (
-          <Animated.View entering={FadeInDown.springify()}>
+          <Animated.View entering={FadeInDown.duration(320).easing(easeOut)}>
             <Logo height={24} wordColor="#fff" />
             <Text variant="h2" style={{ color: '#fff', marginTop: 16 }}>
               Sign in for the full Panmotive
@@ -160,7 +160,7 @@ export default function AccountScreen() {
       </View>
 
       {groups.map((g, gi) => (
-        <Animated.View key={g.title} entering={FadeInDown.delay((gi + 1) * STAGGER * 2).springify()} style={{ marginTop: 22, paddingHorizontal: GUTTER }}>
+        <Animated.View key={g.title} entering={FadeInDown.delay((gi + 1) * STAGGER * 2).duration(320).easing(easeOut)} style={{ marginTop: 22, paddingHorizontal: GUTTER }}>
           <Text variant="tiny" tone="muted" style={{ marginBottom: 8, marginLeft: 4 }}>
             {g.title}
           </Text>

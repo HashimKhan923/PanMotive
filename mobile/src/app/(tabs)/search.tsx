@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { get } from '@/api/client';
@@ -169,7 +170,7 @@ export default function SearchScreen() {
               <Text variant="h3">Shop by category</Text>
             </View>
             {cats.data?.map((cat, i) => (
-              <Animated.View key={cat.id} entering={FadeInDown.delay(i * 40).springify()}>
+              <Animated.View key={cat.id} entering={FadeInDown.delay(i * 40).duration(320).easing(easeOut)}>
                 <Press onPress={() => router.push({ pathname: '/shop', params: { category: cat.slug } })} scaleTo={0.98} style={[styles.cat, { borderColor: c.line }]}>
                   <View style={[styles.catIcon, { backgroundColor: c.surface2 }]}>
                     <Icon name={cat.icon} size={20} />

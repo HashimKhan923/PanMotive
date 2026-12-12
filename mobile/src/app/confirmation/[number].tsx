@@ -2,25 +2,24 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withDelay, withSpring, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeInUp, useAnimatedStyle, useSharedValue, withDelay, withTiming, FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { get } from '@/api/client';
-import { Confetti } from '@/motion/Confetti';
 import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { haptic } from '@/ui/Press';
 import { money } from '@/ui/Price';
 import { Text } from '@/ui/Text';
-import { spring } from '@/theme/motion';
+import { easeOut, timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
 
 type Status = { number: string; status: string; paid: boolean; total: number };
 
 /**
- * "Order placed!" — confetti, a big red tick that springs in, and the receipt sliding up. While Stripe
+ * "Order placed!" — a big red tick that fades in, and the receipt sliding up. While Stripe
  * confirms the payment (a few seconds) it checks the order and switches to "Paid" when it lands.
  */
 export default function ConfirmationScreen() {
@@ -46,18 +45,17 @@ export default function ConfirmationScreen() {
 
   const tick = useSharedValue(0);
   useEffect(() => {
-    tick.value = withDelay(250, withSpring(1, spring.pop));
+    tick.value = withDelay(250, withTiming(1, timing.base));
   }, [tick]);
-  const tickStyle = useAnimatedStyle(() => ({ transform: [{ scale: tick.value }, { rotate: `${(1 - tick.value) * -90}deg` }] }));
+  const tickStyle = useAnimatedStyle(() => ({ opacity: tick.value, transform: [{ translateY: (1 - tick.value) * 8 }] }));
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 40, paddingHorizontal: 24 }}>
-      <Confetti />
       <View style={{ alignItems: 'center' }}>
         <Animated.View style={[styles.tick, tickStyle]}>
           <Icon name="check" size={48} color="#fff" strokeWidth={3} />
         </Animated.View>
-        <Animated.View entering={FadeInUp.delay(350).springify()}>
+        <Animated.View entering={FadeInUp.delay(350).duration(320).easing(easeOut)}>
           <Text variant="h1" center style={{ marginTop: 22 }}>
             Order placed!
           </Text>
@@ -67,7 +65,7 @@ export default function ConfirmationScreen() {
         </Animated.View>
       </View>
 
-      <Animated.View entering={FadeInUp.delay(550).springify().damping(16)} style={[styles.receipt, { backgroundColor: c.surface, borderColor: c.line }]}>
+      <Animated.View entering={FadeInUp.delay(550).duration(320).easing(easeOut)} style={[styles.receipt, { backgroundColor: c.surface, borderColor: c.line }]}>
         <View style={styles.row}>
           <Text variant="small" tone="muted">
             Order
@@ -84,7 +82,7 @@ export default function ConfirmationScreen() {
           <Text variant="small" tone="muted">
             Payment
           </Text>
-          <Animated.View key={String(paid)} entering={ZoomIn.springify()} style={[styles.pill, { backgroundColor: paid ? c.successBg : c.surface2 }]}>
+          <Animated.View key={String(paid)} entering={FadeIn.duration(320).easing(easeOut)} style={[styles.pill, { backgroundColor: paid ? c.successBg : c.surface2 }]}>
             <Text variant="smallStrong" style={{ color: paid ? c.success : c.muted, fontSize: 12 }}>
               {paid ? 'Paid' : 'Confirming…'}
             </Text>
@@ -98,7 +96,7 @@ export default function ConfirmationScreen() {
         </View>
       </Animated.View>
 
-      <Animated.View entering={FadeInUp.delay(750).springify()} style={{ gap: 10, marginTop: 20 }}>
+      <Animated.View entering={FadeInUp.delay(750).duration(320).easing(easeOut)} style={{ gap: 10, marginTop: 20 }}>
         <Button title="Track this order" size="lg" icon="truck" onPress={() => router.replace({ pathname: '/order/[number]', params: { number } })} />
         <Button title="Keep shopping" kind="outline" size="lg" onPress={() => router.replace('/')} />
         {!signedIn ? (

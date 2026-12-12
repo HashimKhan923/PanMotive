@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { get } from '@/api/client';
@@ -38,7 +39,7 @@ export default function WishlistScreen() {
       </View>
       <ScrollView contentContainerStyle={{ padding: GUTTER, paddingBottom: insets.bottom + 40 }}>
         {dropped ? (
-          <Animated.View entering={FadeInDown.springify()} style={[styles.drop, { backgroundColor: c.successBg }]}>
+          <Animated.View entering={FadeInDown.duration(320).easing(easeOut)} style={[styles.drop, { backgroundColor: c.successBg }]}>
             <Icon name="price" size={18} color={c.success} />
             <Text variant="smallStrong" style={{ color: c.success, flex: 1 }}>
               {dropped} saved {dropped === 1 ? 'part has' : 'parts have'} dropped in price.
@@ -58,7 +59,7 @@ export default function WishlistScreen() {
         ) : (
           <View style={styles.grid}>
             {q.data.map((p, i) => (
-              <Animated.View key={p.id} layout={LinearTransition.springify()}>
+              <Animated.View key={p.id} layout={LinearTransition.duration(240).easing(easeOut)}>
                 <ProductCard product={p} width={cardW} index={i} />
                 {p.dropped_by ? (
                   <View style={[styles.badge, { backgroundColor: c.success }]}>

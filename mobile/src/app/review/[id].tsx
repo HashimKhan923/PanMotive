@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 
 import { ApiError, post } from '@/api/client';
 import { Button } from '@/ui/Button';
@@ -11,7 +11,7 @@ import { Area, FormScreen } from '@/ui/FormScreen';
 import { haptic, Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
-import { spring } from '@/theme/motion';
+import { timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { palette } from '@/theme/tokens';
 
@@ -69,7 +69,7 @@ function Star({ on, onPress }: { on: boolean; onPress: () => void; delay: number
     <Press
       haptic="selection"
       onPress={() => {
-        s.value = withSequence(withSpring(1.35, spring.pop), withSpring(1, spring.pop));
+        s.value = withTiming(1, timing.fast);
         onPress();
       }}
       accessibilityLabel={`${on ? 'Selected' : ''} star`}>

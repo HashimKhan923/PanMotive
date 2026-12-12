@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInRight, LinearTransition } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddToCart } from '@/api/actions';
@@ -68,7 +69,7 @@ export default function CompareScreen() {
             <View style={{ flexDirection: 'row' }}>
               <View style={{ width: 110 }} />
               {rows.map((p, i) => (
-                <Animated.View key={p.id} entering={FadeInRight.delay(i * 80).springify()} layout={LinearTransition.springify()} style={[styles.col, { borderColor: c.line, backgroundColor: c.surface }]}>
+                <Animated.View key={p.id} entering={FadeInRight.delay(i * 80).duration(320).easing(easeOut)} layout={LinearTransition.duration(240).easing(easeOut)} style={[styles.col, { borderColor: c.line, backgroundColor: c.surface }]}>
                   <Press onPress={() => toggle(p.id)} style={styles.remove} accessibilityLabel="Remove from compare">
                     <Icon name="x" size={16} />
                   </Press>

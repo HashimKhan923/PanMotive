@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/ui/Text';
-import { spring } from '@/theme/motion';
+import { timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 
 type Props = { open: boolean; onClose: () => void; title?: string; children: ReactNode; footer?: ReactNode; maxHeight?: number };
@@ -26,7 +26,7 @@ export function Sheet({ open, onClose, title, children, footer, maxHeight }: Pro
     if (open) {
       setMounted(true);
       y.value = height;
-      y.value = withSpring(0, spring.gentle);
+      y.value = withTiming(0, timing.base);
     } else if (mounted) {
       y.value = withTiming(height, { duration: 240 }, (d) => d && runOnJS(setMounted)(false));
     }
@@ -39,7 +39,7 @@ export function Sheet({ open, onClose, title, children, footer, maxHeight }: Pro
     })
     .onEnd((e) => {
       if (e.translationY > 120 || e.velocityY > 800) runOnJS(onClose)();
-      else y.value = withSpring(0, spring.gentle);
+      else y.value = withTiming(0, timing.base);
     });
 
   const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));

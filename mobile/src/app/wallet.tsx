@@ -4,6 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
 import { FlatList, Share, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 
 import { get } from '@/api/client';
 import { Button } from '@/ui/Button';
@@ -32,7 +33,7 @@ export default function WalletScreen() {
         <Skeleton height={160} radius={radius.xl} />
       ) : (
         <>
-          <Animated.View entering={FadeInDown.springify()} style={styles.card}>
+          <Animated.View entering={FadeInDown.duration(320).easing(easeOut)} style={styles.card}>
             <LinearGradient colors={['#BB1220', '#E51B2B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
             <View style={styles.cut} />
             <Text variant="tiny" style={{ color: 'rgba(255,255,255,0.85)' }}>

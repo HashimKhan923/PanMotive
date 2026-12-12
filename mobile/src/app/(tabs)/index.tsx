@@ -3,19 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
-import Animated, {
-  Extrapolation,
-  FadeInDown,
-  FadeInUp,
-  interpolate,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { Extrapolation, FadeInDown, FadeInUp, interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { get } from '@/api/client';
@@ -32,7 +20,7 @@ import { Gap, GUTTER, ProductRail, RAIL_MAX, SectionTitle } from '@/ui/Section';
 import { Skeleton } from '@/ui/Skeleton';
 import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
 import { Text } from '@/ui/Text';
-import { spring, STAGGER } from '@/theme/motion';
+import { STAGGER, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
 
@@ -95,13 +83,13 @@ export default function HomeScreen() {
           />
           {d ? (
             <>
-              <Animated.View entering={FadeInDown.delay(80).springify()} style={[styles.badge, { borderColor: c.line, backgroundColor: c.surface }]}>
+              <Animated.View entering={FadeInDown.delay(80).duration(320).easing(easeOut)} style={[styles.badge, { borderColor: c.line, backgroundColor: c.surface }]}>
                 <Icon name="sparkles" size={16} />
                 <Text variant="smallStrong" tone="muted">
                   {d.hero.badge}
                 </Text>
               </Animated.View>
-              <Animated.View entering={FadeInDown.delay(160).springify()}>
+              <Animated.View entering={FadeInDown.delay(160).duration(320).easing(easeOut)}>
                 <Text variant="hero" style={{ marginTop: 16 }}>
                   {d.hero.line_1}
                   {d.hero.line_2 ? `\n${d.hero.line_2}` : ''}
@@ -112,7 +100,7 @@ export default function HomeScreen() {
                   </Text>
                 ) : null}
               </Animated.View>
-              <Animated.View entering={FadeInDown.delay(240).springify()}>
+              <Animated.View entering={FadeInDown.delay(240).duration(320).easing(easeOut)}>
                 <Text variant="body" tone="muted" style={{ marginTop: 12 }}>
                   {d.hero.text}
                 </Text>
@@ -125,7 +113,7 @@ export default function HomeScreen() {
               <Skeleton width="60%" height={40} />
             </View>
           )}
-          <Animated.View entering={FadeInUp.delay(320).springify()}>
+          <Animated.View entering={FadeInUp.delay(320).duration(320).easing(easeOut)}>
             <GarageChip label={vehicle?.label ?? null} />
           </Animated.View>
           {d?.hero.points.length ? (
@@ -143,7 +131,7 @@ export default function HomeScreen() {
         </Animated.View>
 
         {banners.hero?.length ? (
-          <Animated.View entering={FadeInUp.delay(200).springify().damping(18)} style={{ marginTop: 22 }}>
+          <Animated.View entering={FadeInUp.delay(200).duration(320).easing(easeOut)} style={{ marginTop: 22 }}>
             <HeroSlider slides={banners.hero} settings={d?.hero.slider} />
           </Animated.View>
         ) : null}
@@ -239,14 +227,13 @@ export default function HomeScreen() {
   );
 }
 
-/** "Shopping for: 2019 Honda Civic" — or, with no vehicle yet, an invitation with a soft red pulse. */
+/** "Shopping for: 2019 Honda Civic" — or, with no vehicle yet, an invitation in red. */
 function GarageChip({ label }: { label: string | null }) {
   const { c } = useTheme();
   const pulse = useSharedValue(0);
 
   useEffect(() => {
-    if (!label) pulse.value = withRepeat(withSequence(withTiming(1, { duration: 1400 }), withTiming(0, { duration: 0 })), -1);
-    else pulse.value = 0;
+    pulse.value = 0;
   }, [label, pulse]);
   const ring = useAnimatedStyle(() => ({ opacity: label ? 0 : 0.55 * (1 - pulse.value), transform: [{ scale: 1 + pulse.value * 0.08 }] }));
 
@@ -289,7 +276,7 @@ function CategoryGrid({ categories }: { categories?: Category[] }) {
   return (
     <View style={styles.cats}>
       {categories.map((cat, i) => (
-        <Animated.View key={cat.id} entering={FadeInDown.delay(i * STAGGER).springify().damping(spring.gentle.damping)}>
+        <Animated.View key={cat.id} entering={FadeInDown.delay(i * STAGGER).duration(320).easing(easeOut)}>
           <Press onPress={() => router.push({ pathname: '/shop', params: { category: cat.slug } })} scaleTo={0.96} style={[styles.cat, { width: w, backgroundColor: c.surface, borderColor: c.line }]}>
             <View style={[styles.catIcon, { backgroundColor: c.surface2 }]}>
               <Icon name={cat.icon} size={22} />

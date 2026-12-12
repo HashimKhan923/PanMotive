@@ -11,7 +11,7 @@ import { Icon } from '@/ui/Icon';
 import { Rating } from '@/ui/Rating';
 import { GUTTER, SectionTitle } from '@/ui/Section';
 import { Text } from '@/ui/Text';
-import { timing } from '@/theme/motion';
+import { timing, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
 
@@ -53,7 +53,7 @@ export function ReviewsPreview({ product: p }: { product: ProductDetail }) {
         )}
       </View>
       {q.data?.reviews.slice(0, 3).map((r, i) => (
-        <Animated.View key={r.id} entering={FadeInRight.delay(i * 80).springify()} style={[styles.item, { borderColor: c.line }]}>
+        <Animated.View key={r.id} entering={FadeInRight.delay(i * 80).duration(320).easing(easeOut)} style={[styles.item, { borderColor: c.line }]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Rating value={r.rating} size={12} />
             {r.verified ? (

@@ -19,7 +19,7 @@ import { Sheet } from '@/ui/Sheet';
 import { Skeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
-import { timing } from '@/theme/motion';
+import { timing, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
 
@@ -116,7 +116,7 @@ export default function OrderScreen() {
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: GUTTER, paddingBottom: insets.bottom + 40 }} refreshControl={undefined}>
-          <Animated.View entering={FadeInDown.springify()} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
+          <Animated.View entering={FadeInDown.duration(320).easing(easeOut)} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <View>
                 <Text variant="small" tone="muted">
@@ -142,7 +142,7 @@ export default function OrderScreen() {
           ) : null}
 
           {o.items.map((it, i) => (
-            <Animated.View key={it.id} entering={FadeInDown.delay(80 + i * 70).springify()} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
+            <Animated.View key={it.id} entering={FadeInDown.delay(80 + i * 70).duration(320).easing(easeOut)} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
               <Press haptic={false} scaleTo={0.98} onPress={() => it.slug && router.push({ pathname: '/product/[slug]', params: { slug: it.slug } })} style={{ flexDirection: 'row', gap: 12 }}>
                 <Image source={it.image} style={[styles.img, { backgroundColor: c.surface2 }]} contentFit="cover" />
                 <View style={{ flex: 1 }}>
@@ -231,7 +231,7 @@ export default function OrderScreen() {
             </Animated.View>
           ))}
 
-          <Animated.View entering={FadeInDown.delay(200).springify()} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
+          <Animated.View entering={FadeInDown.delay(200).duration(320).easing(easeOut)} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
             <Text variant="h3" style={{ marginBottom: 8 }}>
               Summary
             </Text>
@@ -300,7 +300,7 @@ function Timeline({ steps }: { steps: Item['timeline'] }) {
   return (
     <View style={{ marginTop: 14 }}>
       {steps.map((s, i) => (
-        <Animated.View key={i} entering={FadeInLeft.delay(150 + i * 90).springify()} style={{ flexDirection: 'row', gap: 12 }}>
+        <Animated.View key={i} entering={FadeInLeft.delay(150 + i * 90).duration(320).easing(easeOut)} style={{ flexDirection: 'row', gap: 12 }}>
           <View style={{ alignItems: 'center' }}>
             <View style={[styles.dot, { backgroundColor: i === steps.length - 1 ? palette.red : c.fg }]} />
             {i < steps.length - 1 ? <View style={[styles.vline, { backgroundColor: c.line }]} /> : null}

@@ -2,13 +2,13 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
-import Animated, { type SharedValue, Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { type SharedValue, Extrapolation, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/ui/Icon';
 import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
-import { spring } from '@/theme/motion';
+import { timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 
 type Photo = { id: number | string; thumb: string; large: string };
@@ -94,7 +94,7 @@ function Viewer({ photos, start, open, onClose }: { photos: Photo[]; start: numb
       if (Math.abs(e.translationY) > 140 || Math.abs(e.velocityY) > 900) {
         drag.value = withTiming(Math.sign(e.translationY) * height, { duration: 200 }, () => runOnJS(close)());
       } else {
-        drag.value = withSpring(0, spring.gentle);
+        drag.value = withTiming(0, timing.base);
       }
     });
 
@@ -147,10 +147,10 @@ function ZoomImage({ uri, width, height }: { uri: string; width: number; height:
     .onEnd(() => {
       base.value = scale.value;
       if (scale.value <= 1.02) {
-        scale.value = withSpring(1);
+        scale.value = withTiming(1, timing.base);
         base.value = 1;
-        tx.value = withSpring(0);
-        ty.value = withSpring(0);
+        tx.value = withTiming(0, timing.base);
+        ty.value = withTiming(0, timing.base);
       }
     });
   const pan = Gesture.Pan()
@@ -163,15 +163,15 @@ function ZoomImage({ uri, width, height }: { uri: string; width: number; height:
       }
     })
     .onEnd(() => {
-      tx.value = withSpring(0);
-      ty.value = withSpring(0);
+      tx.value = withTiming(0, timing.base);
+      ty.value = withTiming(0, timing.base);
     })
     .enabled(true);
   const doubleTap = Gesture.Tap()
     .numberOfTaps(2)
     .onEnd(() => {
       const next = scale.value > 1 ? 1 : 2.5;
-      scale.value = withSpring(next, spring.gentle);
+      scale.value = withTiming(next, timing.base);
       base.value = next;
     });
 

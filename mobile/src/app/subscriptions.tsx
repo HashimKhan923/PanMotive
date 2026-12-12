@@ -3,6 +3,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Alert, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 
 import { ApiError, get, patch } from '@/api/client';
 import { Button } from '@/ui/Button';
@@ -36,7 +37,7 @@ export default function SubscriptionsScreen() {
         </Empty>
       ) : null}
       {q.data?.map((s, i) => (
-        <Animated.View key={s.id} entering={FadeInDown.delay(i * 60).springify()} layout={LinearTransition.springify()} style={[styles.card, { borderColor: c.line, backgroundColor: c.surface, opacity: s.status === 'cancelled' ? 0.55 : 1 }]}>
+        <Animated.View key={s.id} entering={FadeInDown.delay(i * 60).duration(320).easing(easeOut)} layout={LinearTransition.duration(240).easing(easeOut)} style={[styles.card, { borderColor: c.line, backgroundColor: c.surface, opacity: s.status === 'cancelled' ? 0.55 : 1 }]}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Image source={s.product?.image} style={[styles.img, { backgroundColor: c.surface2 }]} contentFit="cover" />
             <View style={{ flex: 1 }}>

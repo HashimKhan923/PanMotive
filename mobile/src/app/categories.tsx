@@ -10,7 +10,7 @@ import { Icon } from '@/ui/Icon';
 import { Press } from '@/ui/Press';
 import { Skeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
-import { STAGGER } from '@/theme/motion';
+import { STAGGER, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
 
@@ -23,7 +23,7 @@ export default function CategoriesScreen() {
       {!q.data
         ? [0, 1, 2, 3, 4].map((i) => <Skeleton key={i} height={70} radius={radius.lg} />)
         : q.data.map((cat, i) => (
-            <Animated.View key={cat.id} entering={FadeInDown.delay(i * STAGGER).springify()} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
+            <Animated.View key={cat.id} entering={FadeInDown.delay(i * STAGGER).duration(320).easing(easeOut)} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
               <Press onPress={() => router.push({ pathname: '/shop', params: { category: cat.slug } })} scaleTo={0.98} style={styles.head}>
                 <View style={[styles.icon, { backgroundColor: c.surface2 }]}>
                   <Icon name={cat.icon} size={22} />

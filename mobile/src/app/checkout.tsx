@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, post } from '@/api/client';
@@ -241,7 +242,7 @@ export default function CheckoutScreen() {
 function Section({ title, icon, delay, children }: { title: string; icon: string; delay: number; children: React.ReactNode }) {
   const { c } = useTheme();
   return (
-    <Animated.View entering={FadeInDown.delay(delay).springify().damping(18)} layout={LinearTransition.springify()} style={[styles.card, { borderColor: c.line, backgroundColor: c.surface }]}>
+    <Animated.View entering={FadeInDown.delay(delay).duration(320).easing(easeOut)} layout={LinearTransition.duration(240).easing(easeOut)} style={[styles.card, { borderColor: c.line, backgroundColor: c.surface }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <Icon name={icon} size={18} />
         <Text variant="h3">{title}</Text>

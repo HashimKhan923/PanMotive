@@ -2,21 +2,17 @@ import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-q
 
 import { ApiError, post } from '@/api/client';
 import type { Cart, ProductCard } from '@/api/types';
-import { flyToCart } from '@/motion/Flight';
 import { useSetCart } from '@/state/cart';
 import type { HostView } from '@/ui/host';
 import { toast } from '@/ui/Toast';
 
-/** Add to cart from anywhere: the photo flies to the cart tab, the badge pops, a toast confirms. */
+/** Add to cart from anywhere: the cart badge updates and a toast confirms. */
 export function useAddToCart() {
   const setCart = useSetCart();
 
   return useMutation({
     mutationFn: (v: { productId: number; variantId?: number | null; quantity?: number; from?: HostView | null; image?: string | null }) =>
       post<Cart>('/cart/items', { product_id: v.productId, variant_id: v.variantId ?? undefined, quantity: v.quantity ?? 1 }),
-    onMutate: (v) => {
-      flyToCart(v.from ?? null, v.image);
-    },
     onSuccess: (cart) => {
       setCart(cart);
       toast('Added to cart');

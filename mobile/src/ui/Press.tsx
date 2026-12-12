@@ -1,9 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import { type ReactNode } from 'react';
 import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { spring } from '@/theme/motion';
+import { timing } from '@/theme/motion';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -27,10 +27,10 @@ export const haptic = (kind: 'light' | 'medium' | 'heavy' | 'selection' | 'succe
 };
 
 /**
- * Everything tappable: springs down under the finger and back up, with a light tap of haptics.
+ * Everything tappable: dips very slightly under the finger and eases back, with a light tap of haptics.
  * The touch area is never smaller than 44 x 44 (hitSlop), like the website's .pm-tap.
  */
-export function Press({ style, children, scaleTo = 0.96, haptic: kind = 'light', onPressIn, onPressOut, onPress, hitSlop = 8, ...rest }: Props) {
+export function Press({ style, children, scaleTo = 0.98, haptic: kind = 'light', onPressIn, onPressOut, onPress, hitSlop = 8, ...rest }: Props) {
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
@@ -40,11 +40,11 @@ export function Press({ style, children, scaleTo = 0.96, haptic: kind = 'light',
       hitSlop={hitSlop}
       accessibilityRole={rest.accessibilityRole ?? 'button'}
       onPressIn={(e) => {
-        scale.value = withSpring(scaleTo, spring.snappy);
+        scale.value = withTiming(scaleTo, timing.fast);
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
-        scale.value = withSpring(1, spring.snappy);
+        scale.value = withTiming(1, timing.fast);
         onPressOut?.(e);
       }}
       onPress={(e) => {

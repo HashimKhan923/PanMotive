@@ -4,7 +4,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { FadeIn, FadeInUp, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, api, get } from '@/api/client';
@@ -110,7 +111,7 @@ export default function ThreadScreen() {
         contentContainerStyle={{ padding: 16, gap: 8 }}
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
         renderItem={({ item: m }) => (
-          <Animated.View entering={m.mine ? ZoomIn.springify().damping(16) : FadeInUp.springify()} style={{ alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
+          <Animated.View entering={m.mine ? FadeIn.duration(320).easing(easeOut) : FadeInUp.duration(320).easing(easeOut)} style={{ alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
             <View style={[styles.bubble, m.mine ? { backgroundColor: palette.red, borderBottomRightRadius: 6 } : { backgroundColor: c.surface2, borderBottomLeftRadius: 6 }]}>
               {m.photos.map((p) => (
                 <Image key={p} source={p} style={styles.photo} contentFit="cover" />

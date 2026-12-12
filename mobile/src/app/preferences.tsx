@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 
 import { ApiError, get, patch } from '@/api/client';
 import { usePush } from '@/notify/push';
@@ -52,7 +53,7 @@ export default function PreferencesScreen() {
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   const { c } = useTheme();
   return (
-    <Animated.View entering={FadeInDown.springify()} layout={LinearTransition}>
+    <Animated.View entering={FadeInDown.duration(320).easing(easeOut)} layout={LinearTransition}>
       <Text variant="tiny" tone="muted" style={{ marginBottom: 8, marginLeft: 4 }}>
         {title}
       </Text>
@@ -83,7 +84,7 @@ export function Switch({ label, hint, on, onToggle }: { label: string; hint?: st
         ) : null}
       </View>
       <View style={[styles.track, { backgroundColor: on ? palette.red : c.surface2 }]}>
-        <Animated.View layout={LinearTransition.springify().damping(16)} style={[styles.knob, { alignSelf: on ? 'flex-end' : 'flex-start' }]} />
+        <Animated.View layout={LinearTransition.duration(240).easing(easeOut)} style={[styles.knob, { alignSelf: on ? 'flex-end' : 'flex-start' }]} />
       </View>
     </Press>
   );

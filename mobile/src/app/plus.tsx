@@ -3,9 +3,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Alert, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
+import { easeOut } from '@/theme/motion';
 
 import { ApiError, get, post } from '@/api/client';
-import { Confetti } from '@/motion/Confetti';
 import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { FormScreen } from '@/ui/FormScreen';
@@ -63,7 +63,7 @@ export default function PlusScreen() {
             <Button title={signedIn ? `Join for ${money(p?.price ?? 0)}/year` : 'Sign in to join'} size="lg" block loading={join.isPending} onPress={() => (signedIn ? join.mutate() : router.push('/sign-in'))} />
           )
         }>
-        <Animated.View entering={FadeInDown.springify()} style={styles.hero}>
+        <Animated.View entering={FadeInDown.duration(320).easing(easeOut)} style={styles.hero}>
           <LinearGradient colors={['#15191E', '#2B323C']} style={StyleSheet.absoluteFill} />
           <View style={styles.cut} />
           <Logo variant="symbol" height={36} />
@@ -77,7 +77,7 @@ export default function PlusScreen() {
           </Text>
         </Animated.View>
         {perks.map((perk, i) => (
-          <Animated.View key={perk} entering={FadeInRight.delay(120 + i * 80).springify()} style={[styles.perk, { backgroundColor: c.surface, borderColor: c.line }]}>
+          <Animated.View key={perk} entering={FadeInRight.delay(120 + i * 80).duration(320).easing(easeOut)} style={[styles.perk, { backgroundColor: c.surface, borderColor: c.line }]}>
             <View style={styles.tick}>
               <Icon name="check" size={16} color="#fff" strokeWidth={3} />
             </View>
@@ -92,7 +92,6 @@ export default function PlusScreen() {
           </Text>
         ) : null}
       </FormScreen>
-      {join.isSuccess ? <Confetti /> : null}
     </View>
   );
 }

@@ -4,17 +4,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  FadeOutLeft,
-  LinearTransition,
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOutLeft, LinearTransition, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, api, patch } from '@/api/client';
@@ -30,7 +20,7 @@ import { Skeleton } from '@/ui/Skeleton';
 import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
-import { spring, timing } from '@/theme/motion';
+import { timing, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
 
@@ -87,7 +77,7 @@ export default function CartScreen() {
             ) : null}
 
             {d.groups.map((g, gi) => (
-              <Animated.View key={g.seller?.slug ?? gi} entering={FadeInDown.delay(gi * 60).springify()} layout={LinearTransition.springify()} style={[styles.group, { borderColor: c.line, backgroundColor: c.surface }]}>
+              <Animated.View key={g.seller?.slug ?? gi} entering={FadeInDown.delay(gi * 60).duration(320).easing(easeOut)} layout={LinearTransition.duration(240).easing(easeOut)} style={[styles.group, { borderColor: c.line, backgroundColor: c.surface }]}>
                 <View style={styles.groupHead}>
                   <Icon name="store" size={16} color={c.muted} />
                   <Text variant="smallStrong" style={{ flex: 1 }}>
@@ -189,13 +179,13 @@ function Line({ line: l }: { line: CartLine }) {
         x.value = withTiming(-500, { duration: 200 });
         runOnJS(haptic)('medium');
         runOnJS(removeLine)();
-      } else x.value = withSpring(0, spring.gentle);
+      } else x.value = withTiming(0, timing.base);
     });
   const row = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const bin = useAnimatedStyle(() => ({ opacity: Math.min(1, -x.value / 90) }));
 
   return (
-    <Animated.View exiting={FadeOutLeft.duration(200)} layout={LinearTransition.springify()}>
+    <Animated.View exiting={FadeOutLeft.duration(200)} layout={LinearTransition.duration(240).easing(easeOut)}>
       <Animated.View style={[styles.bin, bin]}>
         <Icon name="trash" size={20} color="#fff" />
       </Animated.View>
@@ -254,7 +244,7 @@ function Summary({ cart }: { cart: Cart }) {
   const insets = useSafeAreaInsets();
 
   return (
-    <Animated.View entering={FadeInDown.springify()} style={[styles.summary, { bottom: TAB_BAR_HEIGHT + Math.max(insets.bottom, 10) + 8, backgroundColor: dark ? 'rgba(34,40,48,0.98)' : '#fff', borderColor: c.line }]}>
+    <Animated.View entering={FadeInDown.duration(320).easing(easeOut)} style={[styles.summary, { bottom: TAB_BAR_HEIGHT + Math.max(insets.bottom, 10) + 8, backgroundColor: dark ? 'rgba(34,40,48,0.98)' : '#fff', borderColor: c.line }]}>
       <View style={{ flex: 1 }}>
         <Text variant="small" tone="muted">
           Estimated total

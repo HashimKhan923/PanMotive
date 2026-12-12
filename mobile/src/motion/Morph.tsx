@@ -3,10 +3,10 @@ import { useEffect } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import type { HostView } from '@/ui/host';
-import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { create } from 'zustand';
 
-import { spring } from '@/theme/motion';
+import { timing } from '@/theme/motion';
 import { radius } from '@/theme/tokens';
 
 /**
@@ -49,7 +49,7 @@ export function MorphOverlay() {
     }
     p.value = 0;
     fade.value = 1;
-    p.value = withSpring(1, spring.flight);
+    p.value = withTiming(1, timing.base);
     // Hand over to the product page's own photo once it has landed.
     // Take the function out on the JS side: the animation thread cannot reach the store itself
     // (calling useMorph.getState() inside the callback crashed the app on phones).

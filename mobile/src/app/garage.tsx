@@ -3,7 +3,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { FadeIn, FadeInRight, FadeOutLeft, LinearTransition, useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInRight, FadeOutLeft, LinearTransition, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, get, post, put } from '@/api/client';
@@ -15,7 +15,7 @@ import { haptic, Press } from '@/ui/Press';
 import { Skeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
-import { spring } from '@/theme/motion';
+import { easeOut, timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
 
@@ -107,7 +107,7 @@ export default function GarageScreen() {
     else setStep(STEPS[i - 1]);
   };
 
-  const progress = useAnimatedStyle(() => ({ width: withSpring(`${((STEPS.indexOf(step) + 1) / STEPS.length) * 100}%`, spring.gentle) }));
+  const progress = useAnimatedStyle(() => ({ width: withTiming(`${((STEPS.indexOf(step) + 1) / STEPS.length) * 100}%`, timing.base) }));
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + 8 }}>
@@ -133,7 +133,7 @@ export default function GarageScreen() {
           {saved.map((v) => {
             const on = v.id === vehicle?.id;
             return (
-              <Animated.View key={v.id} layout={LinearTransition.springify()}>
+              <Animated.View key={v.id} layout={LinearTransition.duration(240).easing(easeOut)}>
                 <Press onPress={() => void choose(v)} scaleTo={0.98} style={[styles.saved, { borderColor: on ? palette.red : c.line, backgroundColor: c.surface }]}>
                   <View style={[styles.vIcon, { backgroundColor: on ? palette.red : c.surface2 }]}>
                     <Icon name="vehicle" size={22} color={on ? '#fff' : c.fg} />
@@ -199,7 +199,7 @@ export default function GarageScreen() {
               />
             </View>
           </View>
-          <Animated.View key={step} entering={FadeInRight.springify().damping(20)} exiting={FadeOutLeft.duration(160)} style={{ flex: 1 }}>
+          <Animated.View key={step} entering={FadeInRight.duration(320).easing(easeOut)} exiting={FadeOutLeft.duration(160)} style={{ flex: 1 }}>
             {list.isLoading || resolve.isPending || noEngines ? (
               <View style={{ padding: 16, gap: 10 }}>
                 {Array.from({ length: 8 }).map((_, i) => (
