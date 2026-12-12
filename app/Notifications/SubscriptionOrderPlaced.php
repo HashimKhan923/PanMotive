@@ -40,7 +40,9 @@ class SubscriptionOrderPlaced extends Notification implements ShouldQueue
             ->subject("Your Subscribe & Save order {$this->order->order_number} is ready — please pay")
             ->preheader('Pay within '.$hours.' hours to get this delivery.')
             ->line("Your repeat delivery of \"{$this->subscription->product?->title}\" is ready to ship.")
-            ->line('Your store credit didn\'t cover it, so it needs a card payment of $'.number_format((float) $this->order->total, 2).'.')
+            ->line(($this->order->stripe_payment_intent_id
+                ? 'Your card on file didn\'t go through (declined, or it needs you to confirm), so please pay $'
+                : 'Your store credit didn\'t cover it and there\'s no card on file, so it needs a card payment of $').number_format((float) $this->order->total, 2).'.')
             ->items(OrderMail::items($this->order->items()->with('product.media', 'variant.media', 'seller.sellerProfile')->get()))
             ->totals(OrderMail::totals($this->order))
             ->action('Pay now', route('orders.pay', $this->order))

@@ -17,7 +17,7 @@ class CheckoutPaymentService
 
     public function createPaymentIntent(Order $order): PaymentIntent
     {
-        return $this->stripe->paymentIntents->create([
+        $params = [
             'amount' => (int) round($order->total * 100), // cents
             'currency' => strtolower($order->currency),
             'metadata' => [
@@ -27,7 +27,15 @@ class CheckoutPaymentService
             // No destination/application_fee here — funds land on the platform
             // balance. Per-seller transfers happen later via TransferPayoutService.
             'automatic_payment_methods' => ['enabled' => true],
-        ]);
+        ];
+
+        // A Subscribe & Save order: keep the card so the next deliveries pay themselves.
+        if ($order->subscription_id && $order->buyer) {
+            $params['customer'] = app(SavedCardService::class)->customerId($order->buyer);
+            $params['setup_future_usage'] = 'off_session';
+        }
+
+        return $this->stripe->paymentIntents->create($params);
     }
 
     /**

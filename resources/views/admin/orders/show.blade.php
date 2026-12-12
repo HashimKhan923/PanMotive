@@ -100,6 +100,30 @@
     </div>
 
     <div class="space-y-4">
+        @if ($chargebacks->isNotEmpty())
+            <x-admin.card title="Chargebacks" subtitle="The buyer disputed the card payment with their bank. Answer in the Stripe dashboard.">
+                <div class="space-y-3 text-sm">
+                    @foreach ($chargebacks as $cb)
+                        <div class="rounded-lg border border-line p-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-semibold">${{ number_format($cb->amount, 2) }} · {{ ucfirst(str_replace('_', ' ', (string) $cb->reason)) }}</span>
+                                <x-admin.status :value="$cb->outcome === 'won' ? 'approved' : ($cb->outcome ? 'rejected' : 'escalated')" :label="$cb->outcome ? ucfirst($cb->outcome) : ucfirst(str_replace('_', ' ', $cb->status))" />
+                            </div>
+                            @if (! $cb->closed_at && $cb->evidence_due_by)
+                                <p class="mt-1 text-xs text-muted">Evidence due {{ $cb->evidence_due_by->format('M j, Y') }}. Seller payouts for this order are on hold.</p>
+                            @endif
+                        </div>
+                    @endforeach
+                    @if ($chargebacks->contains('outcome', 'lost') && $me->can('refunds.issue'))
+                        <form method="POST" action="{{ route('admin.orders.chargeback-release', $order) }}" onsubmit="return confirm('Release the held payouts? Panmotive covers the lost chargeback.')">
+                            @csrf
+                            <button class="btn-ghost w-full !py-2 text-xs">Release held payouts (Panmotive covers it)</button>
+                        </form>
+                        <p class="text-xs text-muted">Or take it back from the seller with a refund / payout reversal on the line.</p>
+                    @endif
+                </div>
+            </x-admin.card>
+        @endif
         <x-admin.card title="Order risk check" subtitle="From Panmotive's own checks at payment.">
             <x-order-risk :order="$order" :reasons="true" />
         </x-admin.card>

@@ -143,6 +143,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/order-items/{orderItem}/cancel', [OrderController::class, 'cancelLine'])->name('admin.order-items.cancel');
     Route::post('/order-items/{orderItem}/refund', [OrderController::class, 'refundLine'])->name('admin.order-items.refund');
     Route::post('/order-items/{orderItem}/mark-delivered', [OrderController::class, 'markDelivered'])->name('admin.order-items.delivered');
+    Route::post('/orders/{order}/chargeback-release', [OrderController::class, 'releaseChargebackHold'])->name('admin.orders.chargeback-release');
     Route::post('/returns/{returnRequest}/act', [ReturnController::class, 'act'])->name('admin.returns.act');
     Route::post('/disputes/{orderItem}/approve-return', [DisputeController::class, 'approveReturn'])->name('admin.disputes.approve-return');
     Route::post('/disputes/{orderItem}/deny-return', [DisputeController::class, 'denyReturn'])->name('admin.disputes.deny-return');

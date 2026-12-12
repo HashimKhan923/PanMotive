@@ -37,6 +37,10 @@ class User extends Authenticatable
         'active_vehicle',
         'plus_until',
         'plus_auto_renew',
+        'stripe_id',
+        'pm_type',
+        'pm_last_four',
+        'stripe_payment_method_id',
     ];
 
     /**

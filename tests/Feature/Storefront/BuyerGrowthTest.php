@@ -65,13 +65,12 @@ class BuyerGrowthTest extends TestCase
         $this->assertTrue($until->isFuture());
     }
 
-    public function test_plus_join_route_rejects_insufficient_credit(): void
+    public function test_plus_join_route_sends_short_credit_to_card_payment(): void
     {
         $user = User::factory()->create(['wallet_balance' => 5]);
 
-        $this->actingAs($user)->post(route('plus.join'))
-            ->assertRedirect()
-            ->assertSessionHasErrors('plus');
+        $this->actingAs($user)->post(route('plus.join'), ['method' => 'wallet', 'auto_renew' => 1])
+            ->assertRedirect(route('plus.pay', ['auto_renew' => 1]));
 
         $this->assertFalse($user->fresh()->isPlusMember());
     }

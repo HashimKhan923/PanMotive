@@ -183,7 +183,13 @@ class SubscriptionService
             return $order;
         });
 
-        if ($order->status === OrderStatus::Paid) {
+        // Not covered by credit: charge the card on file. A card that needs the buyer
+        // (declined / 3-D Secure) leaves the order unpaid and the email asks them to pay.
+        if ($order->status === OrderStatus::Placed) {
+            $this->chargeCardOnFile($order);
+        }
+
+        if ($order->status === OrderStatus::Paid && ! $order->stripe_payment_intent_id) {
             $salesTax->recordSale($order); // paid from wallet credit above; card orders record on payment
             // Receipt + the sellers' new-order alert (card-paid repeats go through the Stripe webhook).
             app(\App\Services\Orders\OrderPaidNotifier::class)->notify($order);
@@ -192,5 +198,27 @@ class SubscriptionService
         $sub->buyer->notify(new SubscriptionOrderPlaced($order, $sub));
 
         return $order;
+    }
+
+    private function chargeCardOnFile(Order $order): void
+    {
+        $cards = app(\App\Services\Payments\SavedCardService::class);
+        $buyer = $order->buyer;
+        if (! $buyer || ! $cards->hasCard($buyer)) {
+            return;
+        }
+
+        $intent = $cards->chargeSaved($buyer, (int) round((float) $order->total * 100), [
+            'kind' => 'subscription_order', 'order_id' => $order->id, 'order_number' => $order->order_number,
+        ], "Subscribe & Save order {$order->order_number}");
+        if (! $intent) {
+            return;
+        }
+
+        $order->update(['stripe_payment_intent_id' => $intent->id]);
+        if ($intent->status === 'succeeded') {
+            app(\App\Services\Payments\OrderPaymentRecorder::class)->paid($order, (float) ($intent->amount_received ?? $intent->amount) / 100);
+            $order->refresh();
+        }
     }
 }

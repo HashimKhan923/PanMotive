@@ -121,6 +121,8 @@ Route::prefix('shop/v1')->middleware([ShopApiContext::class, 'throttle:shop-api'
             Route::get('/wallet', [Shop\AccountController::class, 'wallet'])->name('wallet');
             Route::post('/plus/join', [Shop\AccountController::class, 'joinPlus'])->name('plus.join');
             Route::post('/plus/cancel', [Shop\AccountController::class, 'cancelPlus'])->name('plus.cancel');
+            Route::post('/plus/payment', [Shop\AccountController::class, 'plusPayment'])->name('plus.payment');
+            Route::post('/plus/paid', [Shop\AccountController::class, 'plusPaid'])->name('plus.paid');
 
             Route::get('/subscriptions', [Shop\AccountController::class, 'subscriptions'])->name('subscriptions');
             Route::post('/subscriptions', [Shop\AccountController::class, 'subscribe'])->name('subscriptions.store');

@@ -40,6 +40,18 @@ class ReleaseSellerPayout implements ShouldQueue
 
         $profile = $orderItem->seller->sellerProfile;
 
+        // A chargeback is open on this order: the money may be going back to the buyer's bank.
+        // Closing it in our favour queues this line again (CardDisputeService).
+        if (\App\Models\CardDispute::openOn($orderItem->order_id)) {
+            AdminAlert::firstOrCreate([
+                'type' => 'payout_held',
+                'related_order_item_id' => $orderItem->id,
+                'resolved_at' => null,
+            ], ['message' => "Order item #{$orderItem->id} delivered, but its payout waits on an open chargeback."]);
+
+            return;
+        }
+
         if ($profile?->payouts_held) {
             AdminAlert::firstOrCreate([
                 'type' => 'payout_held',

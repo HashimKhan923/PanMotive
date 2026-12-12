@@ -79,7 +79,26 @@ class OrderController extends Controller
             'paidFor' => $order->items->mapWithKeys(fn ($i) => [$i->id => $refunds->paidForLine($i)]),
             'timeline' => $order->items->flatMap->statusHistory->sortByDesc('created_at')->values(),
             'cancelReasons' => OrderCancellationService::REASONS,
+            'chargebacks' => \App\Models\CardDispute::where('order_id', $order->id)->latest()->get(),
         ]);
+    }
+
+    /** After a lost chargeback the platform takes the loss: let the order's held payouts go. */
+    public function releaseChargebackHold(Request $request, Order $order)
+    {
+        abort_unless($request->user()->can('refunds.issue'), 403);
+
+        $lost = \App\Models\CardDispute::where('order_id', $order->id)->where('outcome', 'lost')->get();
+        abort_if($lost->isEmpty(), 422, 'No lost chargeback is holding this order.');
+
+        $lost->each->update(['outcome' => 'absorbed']);
+        if (! \App\Models\CardDispute::openOn($order->id)) {
+            $order->items()->where('status', OrderStatus::Delivered)->whereNull('payout_released_at')
+                ->pluck('id')->each(fn ($id) => \App\Jobs\ReleaseSellerPayout::dispatch($id));
+        }
+        $this->audit('Released payouts held by a lost chargeback', $order, ['disputes' => $lost->pluck('stripe_dispute_id')->all()]);
+
+        return back()->with('success', 'Held payouts released. Panmotive covers the lost chargeback.');
     }
 
     public function note(Request $request, Order $order)

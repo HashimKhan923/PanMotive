@@ -34,6 +34,7 @@ class InstantPayoutService
                 => 'Only shipped orders awaiting delivery can be advanced.',
             (bool) $seller->sellerProfile?->payouts_held => 'Payouts on your store are on hold. Contact support for details.',
             (bool) $item->payout_released_at => 'This payout has already been released.',
+            \App\Models\CardDispute::openOn($item->order_id) => 'The buyer disputed this payment with their bank. The payout waits until that is settled.',
             PayoutAdvance::where('order_item_id', $item->id)->exists() => 'An advance already exists for this order.',
             ! $seller->sellerProfile?->stripe_account_id || ! $seller->sellerProfile->stripe_onboarding_complete
                 => 'Connect your Stripe payout account first.',

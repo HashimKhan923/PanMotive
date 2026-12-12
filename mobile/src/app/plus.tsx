@@ -6,6 +6,7 @@ import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
 import { easeOut } from '@/theme/motion';
 
 import { ApiError, get, post } from '@/api/client';
+import { pay, type Payment } from '@/pay/pay';
 import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { FormScreen } from '@/ui/FormScreen';
@@ -17,9 +18,9 @@ import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
 
-type Plus = { price: number; term_months: number; perks: string[]; active: boolean; until: string | null; auto_renew: boolean; wallet_balance: number | null };
+type Plus = { price: number; term_months: number; perks: string[]; active: boolean; until: string | null; auto_renew: boolean; wallet_balance: number | null; wallet_covers?: boolean; card?: { brand: string | null; last4: string } | null };
 
-/** Panmotive Plus: free shipping on every order and extra cashback. Paid from wallet credit. */
+/** Panmotive Plus: free shipping on every order and extra cashback. Paid by card (saved for renewal) or wallet credit. */
 export default function PlusScreen() {
   const { c } = useTheme();
   const qc = useQueryClient();
@@ -27,8 +28,24 @@ export default function PlusScreen() {
   const q = useQuery({ queryKey: ['plus'], queryFn: () => get<Plus>('/plus') });
   const p = q.data;
 
+  // Card: Stripe's pay sheet, then switch membership on straight away (the webhook is the backup).
+  const payCard = useMutation({
+    mutationFn: async () => {
+      const r = await post<{ payment: Payment; payment_intent: string }>('/plus/payment', { auto_renew: true });
+      const res = await pay(r.payment);
+      if (res === 'cancelled') return null;
+      if (typeof res === 'object') throw new Error(res.error);
+      return post<{ message: string }>('/plus/paid', { payment_intent: r.payment_intent });
+    },
+    onSuccess: (r) => {
+      if (!r) return;
+      toast(r.message);
+      void qc.invalidateQueries();
+    },
+    onError: (e) => toast(e instanceof Error ? e.message : 'Couldn\'t take the payment.', 'error'),
+  });
   const join = useMutation({
-    mutationFn: () => post<{ message: string }>('/plus/join', { auto_renew: true }),
+    mutationFn: () => post<{ message: string }>('/plus/join', { auto_renew: true, method: 'wallet' }),
     onSuccess: (r) => {
       toast(r.message);
       void qc.invalidateQueries();
@@ -60,7 +77,10 @@ export default function PlusScreen() {
               />
             ) : null
           ) : (
-            <Button title={signedIn ? `Join for ${money(p?.price ?? 0)}/year` : 'Sign in to join'} size="lg" block loading={join.isPending} onPress={() => (signedIn ? join.mutate() : router.push('/sign-in'))} />
+            <View style={{ gap: 8 }}>
+              <Button title={signedIn ? `Join for ${money(p?.price ?? 0)}/year` : 'Sign in to join'} size="lg" block loading={payCard.isPending} onPress={() => (signedIn ? payCard.mutate() : router.push('/sign-in'))} />
+              {signedIn && p?.wallet_covers ? <Button title="Pay with Panmotive credit" kind="outline" block loading={join.isPending} onPress={() => join.mutate()} /> : null}
+            </View>
           )
         }>
         <Animated.View entering={FadeInDown.duration(320).easing(easeOut)} style={styles.hero}>
@@ -73,7 +93,7 @@ export default function PlusScreen() {
           <Text variant="body" style={{ color: 'rgba(255,255,255,0.8)', marginTop: 4 }}>
             {p?.active && p.until
               ? `Active through ${new Date(p.until).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}${p.auto_renew ? ', renews automatically' : ''}.`
-              : `${money(p?.price ?? 59)}/year, billed from your Panmotive wallet.`}
+              : `${money(p?.price ?? 59)}/year by card or Panmotive credit.`}
           </Text>
         </Animated.View>
         {perks.map((perk, i) => (

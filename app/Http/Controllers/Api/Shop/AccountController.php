@@ -136,6 +136,8 @@ class AccountController extends Controller
             'until' => $user?->plus_until?->toIso8601String(),
             'auto_renew' => (bool) ($user?->plus_auto_renew ?? false),
             'wallet_balance' => $user ? round((float) $user->wallet_balance, 2) : null,
+            'wallet_covers' => $user ? $membership->walletCovers($user) : false,
+            'card' => $user?->pm_last_four ? ['brand' => $user->pm_type, 'last4' => $user->pm_last_four] : null,
         ]);
     }
 
@@ -149,6 +151,50 @@ class AccountController extends Controller
         }
 
         return response()->json(['message' => 'Welcome to Panmotive Membership! Active through '.$until->format('M j, Y').'.', 'until' => $until->toIso8601String()]);
+    }
+
+    /** Card payment for membership: the app opens Stripe's pay sheet with this. */
+    public function plusPayment(Request $request, MembershipService $membership): JsonResponse
+    {
+        $request->validate(['auto_renew' => 'sometimes|boolean']);
+        if ($membership->isActive($request->user())) {
+            return response()->json(['message' => 'You\'re already a member.'], 422);
+        }
+
+        try {
+            $intent = $membership->startCardPayment($request->user(), $request->boolean('auto_renew', true));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json(['message' => 'Card payments aren\'t available right now — please try again shortly.'], 503);
+        }
+
+        return response()->json(['payment' => [
+            'client_secret' => $intent->client_secret,
+            'publishable_key' => config('services.stripe.key'),
+            'merchant_name' => config('app.name'),
+            'amount' => (int) round($membership->price() * 100),
+        ], 'payment_intent' => $intent->id]);
+    }
+
+    /** After the pay sheet closes: switch membership on now rather than waiting for the webhook. */
+    public function plusPaid(Request $request, MembershipService $membership, \App\Services\Payments\SavedCardService $cards): JsonResponse
+    {
+        $data = $request->validate(['payment_intent' => 'required|string|max:100']);
+        $payment = \App\Models\MembershipPayment::where('user_id', $request->user()->id)->where('stripe_payment_intent_id', $data['payment_intent'])->firstOrFail();
+
+        if ($payment->status !== 'paid') {
+            $intent = $cards->retrieveIntent($payment->stripe_payment_intent_id);
+            if ($intent->status !== 'succeeded') {
+                return response()->json(['message' => $intent->status === 'processing' ? 'Your payment is processing — membership switches on as soon as it clears.' : 'The payment didn\'t go through.', 'active' => false], $intent->status === 'processing' ? 202 : 422);
+            }
+            $cards->rememberFromIntent($intent);
+            $membership->recordCardPayment($payment->stripe_payment_intent_id);
+        }
+
+        $until = $request->user()->fresh()->plus_until;
+
+        return response()->json(['message' => 'Welcome to Panmotive Membership! Active through '.$until->format('M j, Y').'.', 'active' => true, 'until' => $until->toIso8601String()]);
     }
 
     public function cancelPlus(Request $request, MembershipService $membership): JsonResponse

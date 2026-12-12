@@ -4,13 +4,8 @@ namespace App\Http\Controllers\Webhooks;
 
 use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
-use App\Models\AdminAlert;
 use App\Models\Order;
 use App\Models\SellerProfile;
-use App\Models\User;
-use App\Notifications\NewOrderReceived;
-use App\Services\AI\FraudScoringService;
-use App\Services\Marketing\ReferralService;
 use Illuminate\Http\Request;
 use Stripe\Webhook;
 
@@ -33,7 +28,10 @@ class StripeWebhookController extends Controller
         match ($event->type) {
             'payment_intent.succeeded' => $this->onPaymentSucceeded($event->data->object),
             'payment_intent.payment_failed' => $this->onPaymentFailed($event->data->object),
+            'setup_intent.succeeded' => app(\App\Services\Payments\SavedCardService::class)->rememberFromIntent($event->data->object),
             'account.updated' => $this->onConnectAccountUpdated($event->data->object),
+            // Chargebacks: hold the order's payouts and tell the admin what to send Stripe.
+            'charge.dispute.created', 'charge.dispute.updated', 'charge.dispute.closed' => app(\App\Services\Payments\CardDisputeService::class)->sync($event->data->object),
             // Ad credit bought via Stripe Checkout — grant it even if the seller closed the tab.
             'checkout.session.completed', 'checkout.session.async_payment_succeeded' => ($event->data->object->metadata['kind'] ?? null) === 'ad_credit'
                 ? app(\App\Services\Seller\AdCreditPurchaseService::class)->fulfil($event->data->object->id)
@@ -46,53 +44,29 @@ class StripeWebhookController extends Controller
 
     protected function onPaymentSucceeded($paymentIntent): void
     {
-        $order = Order::with('items')->where('stripe_payment_intent_id', $paymentIntent->id)->first();
+        // A card saved for later (Subscribe & Save, membership renewals) becomes the card on file.
+        app(\App\Services\Payments\SavedCardService::class)->rememberFromIntent($paymentIntent);
 
-        if (! $order || $order->status === OrderStatus::Paid) {
-            return; // idempotency guard — webhooks can be delivered more than once
-        }
-
-        // Paid after we'd already cancelled it as unpaid (its stock is back on sale):
-        // give the money straight back rather than fulfil an order we can't stand behind.
-        if ($order->status === OrderStatus::Cancelled) {
-            app(\App\Services\Payments\RefundService::class)->refundAmount(
-                $order, (float) ($paymentIntent->amount_received ?? 0) / 100, ['kind' => 'late_payment_on_cancelled_order']
-            );
-            AdminAlert::create([
-                'type' => 'late_payment_refunded',
-                'message' => "Order {$order->order_number} was paid after it had been cancelled as unpaid — the payment was refunded automatically.",
-            ]);
+        if (($paymentIntent->metadata['kind'] ?? null) === 'membership') {
+            app(\App\Services\Membership\MembershipService::class)->recordCardPayment($paymentIntent->id);
 
             return;
         }
 
-        $order->update(['status' => OrderStatus::Paid, 'placed_at' => $order->placed_at ?? now()]);
-        $order->items()->update(['status' => OrderStatus::Paid]);
-        app(\App\Services\Integrations\WebhookDispatcher::class)->orderEvent('order.paid', $order->items()->with('order')->get());
-        app(\App\Services\Tax\SalesTaxService::class)->recordSale($order);
-
-        // Referral bonus is gated on a real first paid order (not signup) to
-        // stop reward farming from accounts that never buy.
-        if ($order->buyer) {
-            app(ReferralService::class)->completeIfEligible($order->buyer);
-        }
-
-        // The buyer's receipt, and each seller hears a paid order is waiting for them.
-        app(\App\Services\Orders\OrderPaidNotifier::class)->notify($order);
-
-        // Fraud/risk scoring — flagged orders surface in the Phase 5 admin alert inbox.
-        $fraud = app(FraudScoringService::class)->score($order);
-
-        if ($fraud['flagged']) {
-            AdminAlert::create([
-                'type' => 'fraud_review',
-                'message' => "Order {$order->order_number} flagged, risk score {$fraud['risk_score']}: ".json_encode($fraud['signals']),
-            ]);
+        $order = Order::where('stripe_payment_intent_id', $paymentIntent->id)->first();
+        if ($order) {
+            app(\App\Services\Payments\OrderPaymentRecorder::class)->paid($order, (float) ($paymentIntent->amount_received ?? 0) / 100);
         }
     }
 
     protected function onPaymentFailed($paymentIntent): void
     {
+        if (($paymentIntent->metadata['kind'] ?? null) === 'membership') {
+            \App\Models\MembershipPayment::where('stripe_payment_intent_id', $paymentIntent->id)->where('status', 'pending')->update(['status' => 'failed']);
+
+            return;
+        }
+
         $order = Order::with('items')->where('stripe_payment_intent_id', $paymentIntent->id)->first();
         if (! $order || $order->status !== OrderStatus::Placed) {
             return;

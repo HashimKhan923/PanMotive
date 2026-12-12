@@ -6,7 +6,36 @@
     <h1 class="text-2xl font-bold">Subscribe &amp; Save</h1>
     <p class="mt-1 text-sm text-muted">Recurring deliveries for the parts and fluids you reorder. Skip, pause, or cancel anytime.</p>
 
-    <div class="mt-6 space-y-4">
+    @if ($errors->has('card'))
+        <p class="mt-4 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-600">{{ $errors->first('card') }}</p>
+    @endif
+
+    <div class="card mt-6 flex flex-wrap items-center justify-between gap-3 p-5">
+        <div class="flex items-center gap-3">
+            <x-ui.icon name="dollar" class="w-5 h-5 text-muted" />
+            <div>
+                <p class="text-sm font-semibold">Automatic payments</p>
+                <p class="text-xs text-muted">
+                    @if (auth()->user()->pm_last_four)
+                        {{ ucfirst(auth()->user()->pm_type ?? 'Card') }} ending {{ auth()->user()->pm_last_four }} pays each delivery (after any Panmotive credit).
+                    @else
+                        Add a card so each delivery pays itself. Without one, we email you a link to pay.
+                    @endif
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{{ route('card.create') }}" class="btn-ghost !py-2 text-sm">{{ auth()->user()->pm_last_four ? 'Change card' : 'Add a card' }}</a>
+            @if (auth()->user()->stripe_payment_method_id)
+                <form method="POST" action="{{ route('card.destroy') }}">
+                    @csrf @method('DELETE')
+                    <button class="text-xs font-semibold text-rose-500 hover:underline">Remove</button>
+                </form>
+            @endif
+        </div>
+    </div>
+
+    <div class="mt-4 space-y-4">
         @forelse ($subscriptions as $sub)
             <div class="card p-5">
                 <div class="flex flex-wrap items-start justify-between gap-3">

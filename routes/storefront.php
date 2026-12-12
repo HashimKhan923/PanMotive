@@ -129,6 +129,11 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/membership/join', [\App\Http\Controllers\Storefront\MembershipController::class, 'join'])->name('plus.join');
     Route::post('/membership/cancel', [\App\Http\Controllers\Storefront\MembershipController::class, 'cancel'])->name('plus.cancel');
+    Route::get('/membership/pay', [\App\Http\Controllers\Storefront\MembershipController::class, 'pay'])->name('plus.pay');
+    Route::get('/membership/paid', [\App\Http\Controllers\Storefront\MembershipController::class, 'paid'])->name('plus.paid');
+    Route::get('/account/card', [\App\Http\Controllers\Storefront\SavedCardController::class, 'create'])->name('card.create');
+    Route::get('/account/card/saved', [\App\Http\Controllers\Storefront\SavedCardController::class, 'saved'])->name('card.saved');
+    Route::delete('/account/card', [\App\Http\Controllers\Storefront\SavedCardController::class, 'destroy'])->name('card.destroy');
 
     Route::get('/subscriptions', [\App\Http\Controllers\Storefront\SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::post('/subscriptions', [\App\Http\Controllers\Storefront\SubscriptionController::class, 'store'])->name('subscriptions.store');

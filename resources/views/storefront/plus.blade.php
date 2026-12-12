@@ -12,7 +12,7 @@
     <div class="card mt-8 overflow-hidden" data-reveal>
         <div class="border-b border-line bg-surface-2 p-6 text-center">
             <p class="text-4xl font-bold">${{ number_format($price, 0) }}<span class="text-base font-medium text-muted">/year</span></p>
-            <p class="mt-1 text-xs text-muted">Billed from your Panmotive wallet · {{ $termMonths }} months</p>
+            <p class="mt-1 text-xs text-muted">Pay by card or Panmotive credit · {{ $termMonths }} months</p>
         </div>
         <div class="p-6">
             <ul class="space-y-3">
@@ -41,6 +41,13 @@
                             @else
                                 <span class="block text-xs text-muted">Auto-renew is off.</span>
                             @endif
+                            @if (auth()->user()->plus_auto_renew)
+                                <span class="mt-1 block text-xs text-muted">
+                                    Renews from your Panmotive credit, then
+                                    {{ auth()->user()->pm_last_four ? 'your '.ucfirst(auth()->user()->pm_type ?? 'card').' ending '.auth()->user()->pm_last_four : 'a card on file' }}.
+                                    <a href="{{ route('card.create') }}" class="font-semibold underline">{{ auth()->user()->pm_last_four ? 'Change card' : 'Add a card' }}</a>
+                                </span>
+                            @endif
                         </div>
                     @else
                         <form method="POST" action="{{ route('plus.join') }}">
@@ -49,7 +56,10 @@
                                 <input type="checkbox" name="auto_renew" value="1" checked class="rounded border-line text-accent focus:ring-accent">
                                 Auto-renew each year (cancel anytime)
                             </label>
-                            <button class="btn-accent w-full">Become a member — ${{ number_format($price, 0) }}</button>
+                            <button name="method" value="card" class="btn-accent w-full">Become a member — ${{ number_format($price, 0) }}</button>
+                            @if ($walletCovers)
+                                <button name="method" value="wallet" class="btn-ghost mt-2 w-full">Pay with Panmotive credit (${{ number_format(auth()->user()->wallet_balance, 2) }} available)</button>
+                            @endif
                         </form>
                     @endif
                 @else
