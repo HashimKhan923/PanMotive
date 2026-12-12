@@ -2,11 +2,16 @@
 
 namespace Tests\Feature\Storefront;
 
+use App\Livewire\Storefront\BuyerMessages;
 use App\Models\Category;
+use App\Models\Conversation;
+use App\Models\Coupon;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\StockAlert;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /** The phone layout copies the app: Home, Search and Account tab screens plus the floating tab bar. */
@@ -82,5 +87,84 @@ class PhoneLayoutTest extends TestCase
         $this->actingAs($user)->postJson("/products/{$p->id}/stock-alert")->assertOk()->assertJson(['stock_alert' => true]);
         $this->assertTrue(StockAlert::where('user_id', $user->id)->where('product_id', $p->id)->exists());
         $this->actingAs($user)->postJson("/products/{$p->id}/stock-alert")->assertOk()->assertJson(['stock_alert' => false]);
+    }
+
+    private function orderFor(User $buyer, string $status = 'delivered'): Order
+    {
+        $p = $this->product(['title' => 'Order Rotor']);
+        $order = Order::create([
+            'order_number' => 'PM-'.strtoupper(uniqid()), 'buyer_id' => $buyer->id, 'status' => $status,
+            'subtotal' => 100, 'shipping_total' => 10, 'total' => 110, 'placed_at' => now(),
+            'shipping_address' => ['name' => 'Rae Buyer', 'line1' => '1 Main St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701'],
+            'billing_address' => ['name' => 'Rae Buyer', 'line1' => '1 Main St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701'],
+        ]);
+        $order->items()->create([
+            'product_id' => $p->id, 'seller_id' => $p->seller_id, 'product_title' => $p->title, 'unit_price' => 100, 'quantity' => 1,
+            'line_total' => 100, 'commission_rate' => 10, 'platform_fee_amount' => 10, 'seller_payout_amount' => 90, 'status' => $status, 'delivered_at' => now(),
+        ]);
+
+        return $order;
+    }
+
+    public function test_checkout_renders_the_app_checkout_and_reprices_by_state_and_coupon(): void
+    {
+        $p = $this->product(['title' => 'Checkout Rotor']);
+        $this->postJson('/cart/add', ['product_id' => $p->id, 'quantity' => 1])->assertOk();
+
+        $this->get(route('checkout.index'))->assertOk()->assertSee('pa-paybar', false)->assertSee('Checking out as a guest');
+        $this->getJson(route('checkout.quote', ['state' => 'TX']))->assertOk()->assertJson(['count' => 1, 'subtotal' => 100]);
+        $this->postJson(route('checkout.apply-coupon'), ['code' => 'NOPE'])->assertStatus(422)->assertJsonStructure(['message']);
+
+        Coupon::create(['code' => 'TEN', 'type' => 'fixed', 'value' => 10, 'is_active' => true]);
+        $this->postJson(route('checkout.apply-coupon'), ['code' => 'ten'])->assertOk()->assertJson(['code' => 'TEN', 'discount' => 10]);
+        $this->getJson(route('checkout.quote'))->assertOk()->assertJson(['coupon_discount' => 10]);
+        $this->deleteJson(route('checkout.remove-coupon'))->assertOk();
+        $this->getJson(route('checkout.quote'))->assertOk()->assertJson(['coupon_discount' => 0]);
+    }
+
+    public function test_orders_list_and_order_page_render_the_app_screens(): void
+    {
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->get(route('orders.index'))->assertOk()->assertSee('No orders yet');
+
+        $order = $this->orderFor($buyer);
+        $this->get(route('orders.index'))->assertOk()->assertSee('pa-seg', false)->assertSee($order->order_number);
+        $this->get(route('orders.show', $order))->assertOk()->assertSee('pa-otrack', false)->assertSee('Request a return')->assertSee('Buyer-protection claim');
+        $this->get(route('checkout.confirmation', $order->order_number))->assertOk()->assertSee('Order placed!')->assertSee('Track this order');
+
+        $unpaid = $this->orderFor($buyer, 'placed');
+        $this->get(route('orders.show', $unpaid))->assertOk()->assertSee("This order hasn't been paid yet.", false);
+        $this->actingAs(User::factory()->create())->get(route('orders.show', $order))->assertForbidden();
+    }
+
+    public function test_saved_parts_show_price_drops(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->get(route('wishlist.index'))->assertOk()->assertSee('Nothing saved yet');
+
+        $p = $this->product(['title' => 'Saved Rotor']);
+        $this->postJson('/wishlist/toggle', ['product_id' => $p->id])->assertOk();
+        $p->update(['price' => 75]);
+        $this->get(route('wishlist.index'))->assertOk()->assertSee('Saved Rotor')->assertSee('$25.00 since saved');
+    }
+
+    public function test_messages_open_and_close_a_thread_for_its_buyer_only(): void
+    {
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->get(route('messages.index'))->assertOk()->assertSee('No messages yet');
+
+        $c = Conversation::create(['buyer_id' => $buyer->id, 'seller_id' => User::factory()->create()->id, 'subject' => 'Rotor', 'last_message_at' => now()]);
+        Livewire::test(BuyerMessages::class)->call('open', $c->id)->assertSee('pa-thread', false)
+            ->set('body', 'Does it ship today?')->call('reply')->assertHasNoErrors()->assertSee('Does it ship today?')
+            ->call('closeThread')->assertSet('activeId', null)->assertDontSee('pa-composer', false);
+
+        $this->actingAs(User::factory()->create())->get(route('messages.index', ['c' => $c->id]))->assertNotFound();
+    }
+
+    public function test_sign_in_returns_to_checkout_but_never_to_another_site(): void
+    {
+        $this->get(route('login', ['redirect' => route('checkout.index')]))->assertSessionHas('url.intended', route('checkout.index'));
+        $this->flushSession();
+        $this->get(route('login', ['redirect' => 'https://evil.example/x']))->assertSessionMissing('url.intended');
     }
 }

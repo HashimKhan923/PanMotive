@@ -24,7 +24,7 @@
             <h1 class="text-2xl font-bold">Order {{ $order->order_number }}</h1>
             <p class="mt-1 text-sm text-muted">Placed {{ optional($order->placed_at ?? $order->created_at)->format('M j, Y') }} · {{ $order->contactName() }}</p>
         </div>
-        <span class="pill !bg-brand/10 !text-brand dark:!text-brand-fg">{{ $order->status->label() }}</span>
+        <span class="pill !bg-brand/10 !text-brand dark:!text-brand-fg">{{ $order->status->buyerLabel() }}</span>
     </div>
 
     <div class="mt-6 space-y-5">
@@ -36,7 +36,7 @@
                         <p class="font-semibold">{{ $item->product_title }}</p>
                         <p class="mt-0.5 text-sm text-muted">Qty {{ $item->quantity }} · ${{ number_format($item->line_total, 2) }}</p>
                     </div>
-                    <span class="pill">{{ $item->status->label() }}</span>
+                    <span class="pill">{{ $item->status->buyerLabel() }}</span>
                 </div>
 
                 @if ($item->tracking_number)

@@ -10,12 +10,13 @@ use App\Services\Orders\CheckoutAttribution;
 use App\Services\Orders\CheckoutProblem;
 use App\Services\Orders\CheckoutService;
 use App\Services\Shipping\ShippingEstimateService;
+use App\Services\Shop\CartSummary;
 use App\Services\Tax\SalesTaxService;
 use Illuminate\Http\Request;
 
 class CheckoutController extends Controller
 {
-    public function index(CartService $cart, CouponService $coupons, ShippingEstimateService $shipping)
+    public function index(CartService $cart, CouponService $coupons, ShippingEstimateService $shipping, CheckoutService $checkout)
     {
         $lines = $cart->lines();
         $subtotal = (float) $lines->sum('line_total');
@@ -30,6 +31,7 @@ class CheckoutController extends Controller
         $bundle = $cart->bundleDiscount();
 
         return view('storefront.checkout.index', [
+            'phone' => CartSummary::build($cart, $checkout, auth()->user(), session('checkout.coupon_code')),
             'lines' => $lines,
             'grouped' => CheckoutService::groupBySeller($lines),
             'subtotal' => $subtotal,
@@ -50,6 +52,15 @@ class CheckoutController extends Controller
 
         $result = $coupons->validate($request->code, auth()->user(), $cart->subtotal(), $cart->lines());
 
+        if ($request->expectsJson()) {
+            if (! $result['valid']) {
+                return response()->json(['message' => $result['message']], 422);
+            }
+            session(['checkout.coupon_code' => strtoupper($request->code)]);
+
+            return response()->json(['code' => strtoupper($request->code), 'discount' => round((float) $result['discount'], 2)]);
+        }
+
         if (! $result['valid']) {
             return back()->withErrors(['coupon' => $result['message']]);
         }
@@ -57,6 +68,21 @@ class CheckoutController extends Controller
         session(['checkout.coupon_code' => strtoupper($request->code)]);
 
         return back()->with('success', 'Coupon applied!');
+    }
+
+    public function removeCoupon()
+    {
+        session()->forget('checkout.coupon_code');
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** The phone checkout re-prices as the state or coupon changes, like the app. */
+    public function quote(Request $request, CartService $cart, CheckoutService $checkout)
+    {
+        $data = $request->validate(['state' => 'nullable|string|max:2']);
+
+        return response()->json(CartSummary::build($cart, $checkout, auth()->user(), session('checkout.coupon_code'), $data['state'] ?? null));
     }
 
     public function store(Request $request, CartService $cart, CheckoutService $checkout)

@@ -453,6 +453,49 @@ window.addEventListener('alpine:init', () => {
         },
     }));
 
+    /* Phone checkout (storefront/phone/checkout.blade.php = mobile/src/app/checkout.tsx): re-prices for the
+       state and coupon as they change, and remembers the address on this device like the app does. */
+    window.Alpine.data('paCheckout', (s) => ({
+        a: s.address, errors: s.errors, d: s.cart, applied: s.coupon, coupon: '', useCredits: s.useCredits, paying: false, busy: false,
+        init() {
+            let saved = {};
+            try { saved = JSON.parse(localStorage.getItem('pm-checkout-address') || '{}') || {}; } catch (e) { /* private mode */ }
+            if (!s.returned) Object.keys(this.a).forEach((k) => { if (saved[k]) this.a[k] = saved[k]; });
+            this.$watch('a.state', (v) => { const up = v.toUpperCase().slice(0, 2); if (up !== v) { this.a.state = up; return; } if (up.length !== 1) this.quote(); });
+            if (this.a.state.length === 2) this.quote();
+            window.addEventListener('pageshow', () => { this.paying = false; });
+        },
+        money(n) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
+        get discount() { return (this.d.coupon_discount || 0) + (this.d.bundle_savings || 0); },
+        get credits() { return this.useCredits ? Math.min(this.d.credits_available || 0, this.d.estimated_total || 0) : 0; },
+        get total() { return Math.max(0, (this.d.estimated_total || 0) - this.credits); },
+        quote() {
+            const state = this.a.state.length === 2 ? this.a.state : '';
+            return fetch(`${s.quoteUrl}?state=${encodeURIComponent(state)}`, { headers: { Accept: 'application/json' } })
+                .then((r) => (r.ok ? r.json() : Promise.reject(r))).then((d) => { this.d = d; }).catch(() => {});
+        },
+        applyCoupon() {
+            const code = this.coupon.trim();
+            if (!code || this.busy) return;
+            this.busy = true;
+            postJson(s.couponUrl, { code })
+                .then((r) => { this.applied = r.code; this.coupon = ''; toast(`${r.code}: −${this.money(r.discount)}`); return this.quote(); })
+                .catch(async (r) => { const j = r && r.json ? await r.json().catch(() => ({})) : {}; toast(j.message || "That code didn't work.", 'error'); })
+                .finally(() => { this.busy = false; });
+        },
+        removeCoupon() {
+            fetch(s.couponUrl, { method: 'DELETE', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() } })
+                .then(() => { this.applied = null; return this.quote(); });
+        },
+        submit(e) {
+            if (this.paying) { e.preventDefault(); return; }
+            this.paying = true;
+            const keep = { ...this.a };
+            if (s.signedIn) delete keep.email;
+            try { localStorage.setItem('pm-checkout-address', JSON.stringify(keep)); } catch (err) { /* private mode */ }
+        },
+    }));
+
     /* The app's deal countdown (components/phone/countdown.blade.php). */
     window.Alpine.data('paCountdown', (endsAt) => ({
         left: 0, d: 0, h: 0, m: 0, s: 0, label: '',

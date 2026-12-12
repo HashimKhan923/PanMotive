@@ -425,6 +425,7 @@
                 </section>
 
                 {{-- A resold listing shares its supplier's reviews and questions: same part, and the supplier answers. --}}
+                <span id="reviews" class="block scroll-mt-20"></span>
                 @livewire('storefront.product-reviews', ['product' => $product->shippedProduct()], key('reviews-'.$product->id))
 
                 @livewire('storefront.product-questions', ['product' => $product->shippedProduct()], key('qa-'.$product->id))

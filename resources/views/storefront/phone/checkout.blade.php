@@ -1,0 +1,120 @@
+{{-- Phone checkout = the app's (mobile/src/app/checkout.tsx). $d is CartSummary, the same totals the app gets. --}}
+@php
+    $u = auth()->user();
+    $val = fn ($k, $default = '') => (string) old($k, $default);
+    $state = [
+        'address' => [
+            'name' => $val('name', $u?->name), 'line1' => $val('line1'), 'line2' => $val('line2'), 'city' => $val('city'),
+            'state' => $val('state'), 'postal_code' => $val('postal_code'), 'phone' => $val('phone', $u?->phone), 'email' => $val('email', $u?->email),
+        ],
+        'errors' => (object) collect($errors->getMessages())->map(fn ($m) => $m[0])->all(),
+        'cart' => $d,
+        'coupon' => $d['coupon_discount'] > 0 ? $couponCode : null,
+        'useCredits' => (bool) old('use_credits'),
+        'returned' => old('line1') !== null,
+        'signedIn' => (bool) $u,
+        'quoteUrl' => route('checkout.quote'),
+        'couponUrl' => route('checkout.apply-coupon'),
+    ];
+    $fields = [
+        ['name', 'Full name', 'col-span-12', 'autocomplete="name" maxlength="255"', true],
+        ['line1', 'Street address', 'col-span-12', 'autocomplete="address-line1" maxlength="255"', true],
+        ['line2', 'Apt, suite (optional)', 'col-span-12', 'autocomplete="address-line2" maxlength="255"', false],
+        ['city', 'City', 'col-span-5', 'autocomplete="address-level2" maxlength="120"', true],
+        ['state', 'State', 'col-span-3', 'autocomplete="address-level1" placeholder="TX" autocapitalize="characters" minlength="2"', true],
+        ['postal_code', 'ZIP', 'col-span-4', 'autocomplete="postal-code" inputmode="numeric" maxlength="10"', true],
+        ['phone', 'Phone (for the carrier)', 'col-span-12', 'type="tel" autocomplete="tel" inputmode="tel" maxlength="30"', true],
+    ];
+    if (! $u) {
+        $fields[] = ['email', 'Email (for your receipt and tracking)', 'col-span-12', 'type="email" autocomplete="email" autocapitalize="none"', true];
+    }
+    $known = array_merge(array_column($fields, 0));
+    $other = collect($errors->getMessages())->except($known)->flatten()->first();
+@endphp
+<form method="POST" action="{{ route('checkout.store') }}" class="pa-flow md:hidden" x-data="paCheckout(@js($state))" @submit="submit($event)">
+    @csrf
+    <input type="hidden" name="country" value="US">
+    <input type="hidden" name="billing_same" value="1">
+    <input type="hidden" name="use_credits" :value="useCredits ? 1 : 0" value="0">
+
+    @if (session('status'))
+        <p class="pa-note pa-small" role="status">{{ session('status') }}</p>
+    @endif
+    @if ($other)
+        <p class="pa-bad pa-small-s" role="alert">{{ $other }}</p>
+    @endif
+
+    @guest
+        <div class="pa-panel flex items-center gap-2.5 !p-3">
+            <x-ui.icon name="user" class="h-5 w-5 shrink-0" />
+            <p class="pa-small flex-1">Checking out as a guest. Sign in to use your wallet and cashback.</p>
+            <a href="{{ route('login', ['redirect' => url()->current()]) }}" class="pa-btn pa-btn-outline pa-btn-sm shrink-0">Sign in</a>
+        </div>
+    @endguest
+
+    <section class="pa-panel">
+        <h2 class="pa-panel-head"><x-ui.icon name="location" class="h-[18px] w-[18px]" /> Delivery</h2>
+        <div class="grid grid-cols-12 gap-2.5">
+            @foreach ($fields as [$name, $label, $span, $attrs, $required])
+                <div class="{{ $span }}">
+                    <label for="pc-{{ $name }}" class="pa-label">{{ $label }}</label>
+                    <input id="pc-{{ $name }}" name="{{ $name }}" x-model="a.{{ $name }}" {!! $attrs !!} @required($required)
+                           @input="delete errors.{{ $name }}" class="pa-input" :class="errors.{{ $name }} && 'is-error'" :aria-invalid="!!errors.{{ $name }}">
+                    <p class="pa-err" x-show="errors.{{ $name }}" x-cloak x-text="errors.{{ $name }}" role="alert"></p>
+                </div>
+            @endforeach
+        </div>
+        <p class="pa-err !mt-2.5" x-show="(d.blocked || []).length" x-cloak role="alert">
+            These can't be shipped to <span x-text="a.state"></span>: <span x-text="(d.blocked || []).join(', ')"></span>. Remove them or use another address.
+        </p>
+    </section>
+
+    <section class="pa-panel">
+        <h2 class="pa-panel-head"><x-ui.icon name="tag" class="h-[18px] w-[18px]" /> Discounts</h2>
+        <div class="pa-good" x-show="applied" x-cloak>
+            <x-ui.icon name="check" class="h-[18px] w-[18px] shrink-0" />
+            <p class="pa-small-s flex-1"><span x-text="applied"></span> applied <span x-show="d.coupon_discount > 0" x-text="`(−${money(d.coupon_discount)})`"></span></p>
+            <button type="button" @click="removeCoupon()" aria-label="Remove coupon" class="-m-2 p-2"><x-ui.icon name="x" class="h-[18px] w-[18px]" /></button>
+        </div>
+        <div class="flex gap-2.5" x-show="!applied">
+            <input x-model="coupon" @keydown.enter.prevent="applyCoupon()" placeholder="Coupon code" aria-label="Coupon code" autocapitalize="characters" autocomplete="off" class="pa-input min-w-0 flex-1">
+            <button type="button" class="pa-btn pa-btn-outline shrink-0 !h-12" @click="applyCoupon()" :disabled="busy">Apply</button>
+        </div>
+        @if ($u && $d['credits_available'] > 0)
+            <button type="button" class="pa-credit mt-2.5" role="checkbox" :aria-checked="useCredits" :class="useCredits && 'is-on'" @click="useCredits = !useCredits">
+                <span class="pa-check"><x-ui.icon name="check" class="h-3.5 w-3.5" x-show="useCredits" /></span>
+                <span class="flex-1 text-left">
+                    <span class="pa-small-s block">Use <span x-text="money(d.credits_available)"></span> wallet credit</span>
+                    <span class="pa-small pa-muted block">Credit can pay up to half of the parts.</span>
+                </span>
+            </button>
+        @endif
+    </section>
+
+    <section class="pa-panel">
+        <h2 class="pa-panel-head"><x-ui.icon name="list" class="h-[18px] w-[18px]" /> Summary</h2>
+        <dl class="pa-small">
+            <div class="pa-sum"><dt>Items (<span x-text="d.count">{{ $d['count'] }}</span>)</dt><dd x-text="money(d.subtotal)">${{ number_format($d['subtotal'], 2) }}</dd></div>
+            <div class="pa-sum"><dt>Shipping</dt><dd x-text="d.shipping ? money(d.shipping) : 'Free'"></dd></div>
+            <div class="pa-sum is-good" x-show="discount > 0" x-cloak><dt>Discounts</dt><dd x-text="`−${money(discount)}`"></dd></div>
+            <div class="pa-sum is-good" x-show="credits > 0" x-cloak><dt>Wallet credit</dt><dd x-text="`−${money(credits)}`"></dd></div>
+            @if ($d['tax_note'])
+                <div class="pa-sum pa-muted"><dt>Sales tax</dt><dd>Added at payment</dd></div>
+            @endif
+            <div class="pa-sum pa-sum-total"><dt class="pa-body-s">Total</dt><dd class="pa-price" x-text="money(total)">${{ number_format($d['estimated_total'], 2) }}</dd></div>
+        </dl>
+        @if (! empty($d['fit']['vehicle']) && ($d['fit']['covered'] ?? 0) > 0)
+            <div class="pa-good mt-2.5">
+                <x-ui.icon name="shield" class="h-[18px] w-[18px] shrink-0" />
+                <p class="pa-small flex-1">{{ $d['fit']['covered'] }} {{ $d['fit']['covered'] === 1 ? 'item is' : 'items are' }} covered by the Fit Guarantee for your {{ $d['fit']['vehicle'] }}.</p>
+            </div>
+        @endif
+    </section>
+
+    <div class="pa-paybar">
+        <button class="pa-btn pa-btn-primary pa-btn-lg w-full gap-2" :disabled="paying || !d.count || (d.blocked || []).length > 0">
+            <x-ui.icon name="shield" class="h-5 w-5" /> <span x-text="paying ? 'Placing your order…' : `Pay ${money(total)}`">Pay</span>
+        </button>
+        <p class="pa-muted mt-2 text-center text-[11px] leading-4">Payment is held until delivery. Apple Pay, Google Pay and cards by Stripe.</p>
+    </div>
+</form>

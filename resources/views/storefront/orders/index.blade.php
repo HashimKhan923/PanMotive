@@ -3,6 +3,8 @@
 @section('title', 'Your orders — ' . config('app.name'))
 
 @section('content')
+@include('storefront.phone.orders')
+<div class="hidden md:block">
 <div class="container-x max-w-3xl py-10" data-reveal>
     <h1 class="text-2xl font-bold sm:text-3xl">Your orders</h1>
 
@@ -14,7 +16,7 @@
                     <p class="text-sm text-muted">
                         {{ optional($order->placed_at ?? $order->created_at)->format('M j, Y') }} ·
                         {{ $order->items->count() }} {{ Str::plural('item', $order->items->count()) }} ·
-                        <span class="font-medium text-fg">{{ $order->status->label() }}</span>
+                        <span class="font-medium text-fg">{{ $order->status->buyerLabel() }}</span>
                     </p>
                 </div>
                 <div class="flex items-center gap-3">
@@ -32,5 +34,6 @@
     </div>
 
     @if ($orders->hasPages())<div class="mt-6">{{ $orders->links() }}</div>@endif
+</div>
 </div>
 @endsection

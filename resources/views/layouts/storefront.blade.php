@@ -39,7 +39,7 @@
 
     @livewire('storefront.garage-banner')
 </div>
-@unless ($phoneTab || request()->routeIs('products.index', 'products.show'))
+@unless ($phoneTab || request()->routeIs('products.index', 'products.show', 'checkout.confirmation'))
     {{-- The shop and product screens draw their own tops, like the app. --}}
     <x-phone.top-bar :title="$pageTitle" />
 @endunless

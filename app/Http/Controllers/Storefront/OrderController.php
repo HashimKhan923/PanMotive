@@ -12,7 +12,7 @@ class OrderController extends Controller
     public function index()
     {
         $orders = Order::where('buyer_id', auth()->id())
-            ->with('items')
+            ->with('items.product.media')
             ->latest()
             ->paginate(15);
 
@@ -25,7 +25,7 @@ class OrderController extends Controller
 
         $order->load('items');
 
-        return view('storefront.orders.show', compact('order'));
+        return view('storefront.orders.show', ['order' => $order, 'phone' => \App\Services\Shop\OrderDetail::detail($order, auth()->user())]);
     }
 
     /** Open (or reuse) a message thread with the seller of one line, tied to this order. */

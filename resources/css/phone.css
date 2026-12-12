@@ -143,6 +143,7 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; dis
 
 /* ---------- product grid (2 columns, gap 12, gutter 16) ---------- */
 .pa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; }
+.pa-grid > * { min-width: 0; }
 .pa-grid > .pa-card { width: auto; }
 /* ---------- countdown (ui/Countdown.tsx) ---------- */
 .pa-cd-box { border-radius: 5px; padding: 1px 4px; font-size: 13px; line-height: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -237,3 +238,75 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; dis
     .pa-has-buybar { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
     .pa-has-buybar .pm-toaster { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
+
+/* ---------- checkout, orders, messages, saved parts (stage 3; sizes from mobile/src/app) ---------- */
+.pa-flow { padding: 16px 16px 0; }
+.pa-panel { border: 1px solid rgb(var(--c-line)); border-radius: 16px; background: rgb(var(--c-surface)); padding: 16px; margin-bottom: 12px; }
+.pa-panel-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 17px; line-height: 22px; letter-spacing: -0.2px; font-weight: 600; }
+.pa-press { transition: opacity .18s ease; -webkit-tap-highlight-color: transparent; }
+.pa-press:active { opacity: .8; }
+.pa-flow .pa-btn:disabled, .pa-sheet .pa-btn:disabled { opacity: .5; }
+.pa-btn-sm { height: 36px; padding: 0 14px; font-size: 13px; }
+.pa-btn-lg { height: 54px; font-size: 17px; }
+.pa-label { display: block; margin-bottom: 4px; font-size: 12px; line-height: 16px; color: rgb(var(--c-muted)); }
+/* 16px text: below that, iPhones zoom the page when a field is tapped. */
+.pa-input { width: 100%; height: 48px; border: 1px solid rgb(var(--c-line)); border-radius: 12px; padding: 0 14px; font-size: 16px; background: rgb(var(--c-bg)); color: rgb(var(--c-fg)); }
+.pa-input:focus, .pa-area:focus, .pa-msginput:focus { outline: none; border-color: rgb(var(--c-fg)); box-shadow: none; }
+.pa-input.is-error { border-color: #E51B2B; }
+.pa-area { width: 100%; min-height: 90px; border: 1px solid rgb(var(--c-line)); border-radius: 12px; padding: 12px; font-size: 16px; background: rgb(var(--c-surface)); color: rgb(var(--c-fg)); }
+.pa-err { margin-top: 4px; font-size: 12px; line-height: 16px; color: rgb(var(--c-error)); }
+.pa-note { border-radius: 12px; padding: 12px; margin-bottom: 12px; background: rgb(var(--c-surface-2)); }
+.pa-good, .pa-bad { display: flex; align-items: center; gap: 8px; border-radius: 12px; padding: 12px; background: rgb(var(--c-success-bg)); color: rgb(var(--c-success)); }
+.pa-bad { background: rgb(var(--c-error-bg)); color: rgb(var(--c-error)); }
+.pa-flow > .pa-good, .pa-flow > .pa-bad { margin-bottom: 12px; }
+.pa-credit { width: 100%; display: flex; align-items: center; gap: 12px; border: 1.5px solid rgb(var(--c-line)); border-radius: 12px; padding: 12px; }
+.pa-check { width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid rgb(var(--c-line)); display: grid; place-items: center; color: #fff; flex: none; }
+.pa-credit.is-on { border-color: #E51B2B; }
+.pa-credit.is-on .pa-check { background: #E51B2B; border-color: #E51B2B; }
+.pa-sum { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.pa-sum dd { font-weight: 600; }
+.pa-sum.is-good dd { color: rgb(var(--c-success)); }
+.pa-sum-total { margin-top: 8px; padding-top: 10px; border-top: 1px solid rgb(var(--c-line)); align-items: center; }
+.pa-paybar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 44; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: rgb(var(--c-bg)); border-top: 1px solid rgb(var(--c-line)); }
+.pa-flow:has(.pa-paybar) { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+.pa-pill { display: inline-block; border-radius: 999px; padding: 3px 10px; font-size: 12px; line-height: 16px; font-weight: 600; background: rgb(var(--c-surface-2)); }
+.pa-pill.is-good { background: rgb(var(--c-success-bg)); color: rgb(var(--c-success)); }
+.pa-pill.is-due { background: rgba(229, 27, 43, .12); }
+.pa-panel.pa-due { border: 1.5px solid #E51B2B; background: rgba(229, 27, 43, .08); }
+.pa-tick { display: inline-grid; place-items: center; width: 96px; height: 96px; border-radius: 48px; background: #E51B2B; color: #fff; box-shadow: 0 10px 24px rgba(229, 27, 43, .4); }
+.pa-seg { display: block; height: 4px; border-radius: 2px; transform: skewX(-16deg); background: rgb(var(--c-surface-2)); }
+.pa-seg.is-done { background: #E51B2B; }
+.pa-otrack { height: 6px; border-radius: 3px; overflow: hidden; background: rgb(var(--c-surface-2)); }
+.pa-otrack > i { display: block; height: 6px; border-radius: 3px; background: #E51B2B; }
+.pa-timeline { margin-top: 14px; }
+.pa-timeline li { position: relative; padding: 0 0 12px 22px; }
+.pa-timeline li:last-child { padding-bottom: 0; }
+.pa-timeline li::before { content: ''; position: absolute; left: 0; top: 4px; width: 10px; height: 10px; border-radius: 5px; background: rgb(var(--c-fg)); }
+.pa-timeline li:last-child::before { background: #E51B2B; }
+.pa-timeline li:not(:last-child)::after { content: ''; position: absolute; left: 4px; top: 16px; bottom: -2px; width: 2px; background: rgb(var(--c-line)); }
+.pa-radio { position: relative; display: flex; align-items: center; gap: 12px; border: 1.5px solid rgb(var(--c-line)); border-radius: 12px; padding: 14px; background: rgb(var(--c-surface)); }
+.pa-radio i { width: 20px; height: 20px; border-radius: 10px; border: 2px solid rgb(var(--c-line)); display: grid; place-items: center; flex: none; }
+.pa-radio.is-on, .pa-radio.is-on i { border-color: #E51B2B; }
+.pa-radio.is-on i::after { content: ''; width: 10px; height: 10px; border-radius: 5px; background: #E51B2B; }
+.pa-radio:has(:focus-visible) { outline: 2px solid rgb(var(--c-fg)); outline-offset: 2px; }
+.pa-sheet-foot { border-top: 1px solid rgb(var(--c-line)); padding: 12px 16px; }
+.pa-drop { position: absolute; top: 44px; left: 8px; z-index: 2; border-radius: 999px; padding: 2px 8px; font-size: 11px; line-height: 16px; font-weight: 600; background: rgb(var(--c-success)); color: rgb(var(--c-bg)); pointer-events: none; }
+.pa-convo { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid rgb(var(--c-line)); }
+.pa-face { display: grid; place-items: center; overflow: hidden; flex: none; background: #15191E; color: #fff; font-weight: 600; }
+.dark .pa-face { background: rgb(var(--c-surface-2)); }
+.pa-face img { width: 100%; height: 100%; object-fit: contain; background: rgb(var(--c-surface)); }
+.pa-thread { position: fixed; inset: 0; z-index: 50; height: 100dvh; display: flex; flex-direction: column; background: rgb(var(--c-bg)); }
+@media (max-width: 767px) { html:has(.pa-thread) { overflow: hidden; } }
+.pa-thread-top { display: flex; align-items: center; gap: 4px; padding: 8px; border-bottom: 1px solid rgb(var(--c-line)); }
+.pa-bubbles { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.pa-bubble { max-width: 82%; border-radius: 18px 18px 18px 6px; padding: 10px 14px; background: rgb(var(--c-surface-2)); display: grid; gap: 6px; }
+.pa-bubble.is-mine { background: #E51B2B; color: #fff; border-radius: 18px 18px 6px 18px; }
+.pa-bubble img { width: 200px; height: 150px; border-radius: 12px; object-fit: cover; }
+.pa-composer { border-top: 1px solid rgb(var(--c-line)); padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); }
+.pa-msginput { flex: 1; min-width: 0; min-height: 44px; max-height: 120px; resize: none; border: 1px solid rgb(var(--c-line)); border-radius: 22px; padding: 9px 16px; font-size: 16px; line-height: 24px; background: rgb(var(--c-surface)); color: rgb(var(--c-fg)); }
+.pa-circle { position: relative; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; flex: none; background: rgb(var(--c-surface-2)); color: rgb(var(--c-muted)); }
+.pa-circle.is-ready { background: #E51B2B; color: #fff; }
+/* Keep the field shape while typing (the site-wide focus ring squares the corners). */
+.pa-input:focus-visible, .pa-area:focus-visible { border-radius: 12px; }
+.pa-msginput:focus-visible { border-radius: 22px; }
+@media (max-width: 767px) { body:has(.pa-paybar) .pm-toaster { bottom: calc(124px + env(safe-area-inset-bottom)); } body:has(.pa-thread) .pm-toaster { bottom: calc(76px + env(safe-area-inset-bottom)); } }

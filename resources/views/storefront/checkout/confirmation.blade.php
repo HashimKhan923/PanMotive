@@ -5,7 +5,9 @@
         <script @nonce>window.addEventListener('load', () => window.pmCelebrate && window.pmCelebrate());</script>
     @endpush
 
-    <div class="container-x max-w-2xl py-14" data-reveal>
+    @include('storefront.phone.confirmation')
+
+    <div class="container-x max-w-2xl py-14 hidden md:block" data-reveal>
         @if (session('success'))
             <p class="mb-4 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-600">{{ session('success') }}</p>
         @endif
@@ -20,7 +22,7 @@
                 </svg>
             </span>
             <h1 class="mt-5 text-2xl font-bold sm:text-3xl" data-split data-split-delay="0.5">Thanks — your order is in</h1>
-            <p class="mt-1 text-sm text-muted">Order <span class="font-semibold text-fg">{{ $order->order_number }}</span> · {{ $order->status->label() }}</p>
+            <p class="mt-1 text-sm text-muted">Order <span class="font-semibold text-fg">{{ $order->order_number }}</span> · {{ $order->status->buyerLabel() }}</p>
 
             <table class="mt-8 w-full text-left text-sm">
                 <thead class="border-b border-line text-xs uppercase text-muted">

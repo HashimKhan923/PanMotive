@@ -10,6 +10,15 @@ new #[Layout('layouts.guest')] class extends Component
 {
     public LoginForm $form;
 
+    /** Sign-in links can say where to go afterwards (e.g. back to checkout): only addresses on our own site. */
+    public function mount(): void
+    {
+        $back = (string) request()->query('redirect', '');
+        if ($back !== '' && parse_url($back, PHP_URL_HOST) === request()->getHost()) {
+            session()->put('url.intended', $back);
+        }
+    }
+
     /**
      * Handle an incoming authentication request.
      */

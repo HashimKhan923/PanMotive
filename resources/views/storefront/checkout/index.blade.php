@@ -3,7 +3,10 @@
 @section('title', 'Checkout — ' . config('app.name'))
 
 @section('content')
-<div class="container-x py-10" data-reveal>
+@unless ($lines->isEmpty())
+    @include('storefront.phone.checkout', ['d' => $phone])
+@endunless
+<div class="container-x py-10 {{ $lines->isEmpty() ? '' : 'hidden md:block' }}" data-reveal>
     <h1 class="text-2xl font-bold sm:text-3xl">Checkout</h1>
 
     @if (session('status'))

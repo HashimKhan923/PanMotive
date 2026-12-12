@@ -7,20 +7,37 @@
     // "Brake Pads | Panmotive" → "Brake Pads"; a bare "Panmotive" page shows the logo instead.
     $label = trim(preg_replace('/\s*[|·—-]\s*' . preg_quote($name, '/') . '.*$/u', '', $raw));
     $label = ($label === $name || request()->routeIs('products.show')) ? '' : $label;
+    // The app's task screens (checkout, orders, messages, saved parts): centred title, nothing on the right.
+    $plain = request()->routeIs('checkout.*', 'orders.*', 'messages.*', 'wishlist.*');
+    $label = match (true) {
+        request()->routeIs('wishlist.*') => 'Saved parts',
+        request()->routeIs('orders.index') => 'Orders',
+        default => $label,
+    };
+    $backTo = match (true) {
+        request()->routeIs('orders.show', 'orders.pay', 'checkout.store') => route('orders.index'),
+        request()->routeIs('checkout.*') => route('cart.index'),
+        $plain => route('phone.account'),
+        default => route('home'),
+    };
 @endphp
 <header class="pa-backbar md:hidden">
     <button type="button" class="pa-iconbtn" aria-label="Back"
-            onclick="if (history.length > 1 && document.referrer.indexOf(location.host) !== -1) history.back(); else location.href = '{{ route('home') }}'">
+            onclick="if (history.length > 1 && document.referrer.indexOf(location.host) !== -1) history.back(); else location.href = '{{ $backTo }}'">
         <x-ui.icon name="arrow-left" class="h-[22px] w-[22px]" />
     </button>
     @if ($label !== '')
-        <p class="pa-backbar-title">{{ $label }}</p>
+        <p class="pa-backbar-title {{ $plain ? 'text-center' : '' }}">{{ $label }}</p>
     @else
         <a href="{{ route('home') }}" class="flex-1" aria-label="{{ $name }} home"><x-ui.logo class="h-[22px]" /></a>
     @endif
+    @if ($plain)
+        <span class="pa-iconbtn pa-muted" aria-hidden="true">@if (request()->routeIs('checkout.*'))<x-ui.icon name="shield" class="h-5 w-5" />@endif</span>
+    @else
     <a href="{{ route('phone.search') }}" class="pa-iconbtn" aria-label="Search"><x-ui.icon name="search" class="h-[22px] w-[22px]" /></a>
     <a href="{{ route('cart.index') }}" class="pa-iconbtn" x-data :aria-label="`Cart${$store.cart.count ? ', ' + $store.cart.count + ' items' : ''}`">
         <x-ui.icon name="cart" class="h-[22px] w-[22px]" />
         <span class="pa-badge" style="top: 2px; right: 0" x-show="$store.cart.count > 0" x-cloak x-text="$store.cart.count > 99 ? '99+' : $store.cart.count"></span>
     </a>
+    @endif
 </header>

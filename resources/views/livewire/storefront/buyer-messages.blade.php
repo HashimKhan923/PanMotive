@@ -1,4 +1,6 @@
-<div class="container-x py-10" wire:poll.15s="refreshThread">
+<div wire:poll.15s="refreshThread">
+@include('storefront.phone.messages')
+<div class="container-x py-10 hidden md:block">
     <h1 class="text-2xl font-bold sm:text-3xl">Messages</h1>
     <p class="mt-1 text-sm text-muted">Your conversations with sellers.</p>
 
@@ -97,4 +99,5 @@
             @endif
         </div>
     </div>
+</div>
 </div>

@@ -53,12 +53,14 @@ try{
  step('7. Seller connects Stripe',function()use($seller,$profile,$st){$svc=app(P\StripeConnectService::class);$id=$svc->createConnectedAccount($seller,$profile);ok(str_starts_with($id,'acct_'),'Express account created');
   ok(str_contains($svc->generateOnboardingLink($id),'connect.stripe.com'),'onboarding link works');ok($svc->isOnboardingComplete($id)===false,'not marked complete before onboarding');try{$st->accounts->delete($id);}catch(Throwable){}});
  $acct=null;
+ // Card money is pending for days even in test mode; this test card makes $500 available at once, for the instant payout.
+ $st->paymentIntents->create(['amount'=>50000,'currency'=>'usd','payment_method'=>'pm_card_bypassPending','payment_method_types'=>['card'],'confirm'=>true,'description'=>'test balance']);
  step('   Fully verified test seller for payouts',function()use($st,$profile,&$acct){
   $a=$st->accounts->create(['type'=>'custom','country'=>'US','email'=>'seller@example.com','business_type'=>'individual','capabilities'=>['card_payments'=>['requested'=>true],'transfers'=>['requested'=>true]],
    'business_profile'=>['mcc'=>'5533','url'=>'https://panmotive.com','product_description'=>'auto parts'],'individual'=>['first_name'=>'Test','last_name'=>'Seller','email'=>'seller@example.com','phone'=>'0000000000','dob'=>['day'=>1,'month'=>1,'year'=>1901],'id_number'=>'000000000','ssn_last_4'=>'0000','address'=>['line1'=>'address_full_match','city'=>'Austin','state'=>'TX','postal_code'=>'78701','country'=>'US']],
    'tos_acceptance'=>['date'=>time(),'ip'=>'8.8.8.8'],'external_account'=>'btok_us_verified']);$acct=$a->id;
-  for($n=0;$n<20;$n++){$a=$st->accounts->retrieve($a->id);if($a->charges_enabled&&($a->capabilities->transfers??'')==='active')break;sleep(3);}
-  ok($a->charges_enabled&&$a->capabilities->transfers==='active','Stripe approved the test seller');
+  for($n=0;$n<60;$n++){$a=$st->accounts->retrieve($a->id);if($a->charges_enabled&&($a->capabilities->transfers??'')==='active')break;sleep(3);}
+  ok($a->charges_enabled&&$a->capabilities->transfers==='active','Stripe approved the test seller');if(!$a->charges_enabled)echo '   why: ',json_encode([$a->requirements->disabled_reason,$a->requirements->currently_due,$a->requirements->pending_verification,array_map(fn($e)=>$e->code.': '.$e->reason,$a->requirements->errors??[])]),"\n";
   $profile->update(['stripe_account_id'=>$a->id,'stripe_onboarding_complete'=>false]);hook('account.updated',$a);ok((bool)$profile->fresh()->stripe_onboarding_complete,'account.updated webhook marks onboarding complete');});
  App\Models\SellerVerification::unguarded(function()use($seller){try{App\Models\SellerVerification::create(['seller_id'=>$seller->id,'status'=>'approved']);}catch(Throwable $e){config(['marketplace.kyc.enforce_payouts'=>false]);}});
  $release=fn($it)=>app()->call([new App\Jobs\ReleaseSellerPayout($it->id),'handle']);
@@ -66,6 +68,7 @@ try{
 
  step('8. Delivered: seller paid',function()use($paidOrder,$deliver,$release,$transfers,$acct){$o=$paidOrder();$it=$deliver($o);$release($it);$t=$transfers($o);
   ok($t->count()===1&&$t[0]->amount===(int)round($it->seller_payout_amount*100)&&$t[0]->destination===$acct,"transfer \${$it->seller_payout_amount} of \${$it->line_total} (fee kept \${$it->platform_fee_amount})");
+  ok((bool)($t[0]->source_transaction??null),'payout tied to the buyer payment, no balance needed');
   ok($it->fresh()->status===S::PayoutReleased,'line marked paid out');$release($it);ok($transfers($o)->count()===1,'running it twice pays once');ok((float)$o->buyer->fresh()->wallet_balance>0,'buyer cashback $'.$o->buyer->fresh()->wallet_balance);});
  step('9. Return after the seller was paid',function()use($paidOrder,$deliver,$release,$transfers,$refunded,$seller){$o=$paidOrder();$it=$deliver($o);$release($it);
   $it=$it->fresh();$r=ReturnRequest::create(['order_item_id'=>$it->id,'user_id'=>$o->buyer_id,'reason'=>'other','status'=>'requested']);$svc=app(App\Services\Orders\ReturnService::class);$svc->act($r,'approve',$seller);$svc->act($r->fresh(),'receive',$seller);$amt=$svc->act($r->fresh(),'refund',$seller);

@@ -1,4 +1,6 @@
-<div class="container-x py-10" data-reveal>
+<div>
+@include('storefront.phone.wishlist')
+<div class="container-x py-10 hidden md:block" data-reveal>
     <h1 class="text-2xl font-bold sm:text-3xl">Saved for later</h1>
     <p class="mt-1 text-sm text-muted">{{ $products->count() }} {{ Str::plural('item', $products->count()) }}</p>
 
@@ -23,4 +25,5 @@
             @endforeach
         </div>
     @endif
+</div>
 </div>

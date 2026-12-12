@@ -3,6 +3,8 @@
 @section('title', 'Order ' . $order->order_number . ' — ' . config('app.name'))
 
 @section('content')
+@include('storefront.phone.order', ['o' => $phone])
+<div class="hidden md:block">
 <div class="container-x max-w-3xl py-10" data-reveal>
     <a href="{{ route('orders.index') }}" class="inline-flex items-center gap-1 text-sm text-muted hover:text-accent">
         <x-ui.icon name="chevron-right" class="w-4 h-4 rotate-180" /> All orders
@@ -13,7 +15,7 @@
             <h1 class="text-2xl font-bold">Order {{ $order->order_number }}</h1>
             <p class="mt-1 text-sm text-muted">Placed {{ optional($order->placed_at ?? $order->created_at)->format('M j, Y') }}</p>
         </div>
-        <span class="pill !bg-surface-2 !text-fg">{{ $order->status->value === 'placed' ? 'Awaiting payment' : $order->status->label() }}</span>
+        <span class="pill !bg-surface-2 !text-fg">{{ $order->status->buyerLabel() }}</span>
     </div>
 
     @if ($order->status->value === 'placed')
@@ -46,7 +48,7 @@
                         @endif
                     </div>
                     <div class="flex shrink-0 flex-col items-end gap-1.5">
-                        <span class="pill">{{ $item->status->label() }}</span>
+                        <span class="pill">{{ $item->status->buyerLabel() }}</span>
                         @if ($item->seller_id)
                             <form method="POST" action="{{ route('orders.contact-seller', $item) }}">
                                 @csrf
@@ -183,5 +185,6 @@
     <div class="{{ (float) $order->tax_total > 0 ? 'mt-2' : 'mt-6 border-t border-line pt-4' }} flex justify-between text-lg font-bold">
         <span>Total</span><span>${{ number_format($order->total, 2) }}</span>
     </div>
+</div>
 </div>
 @endsection

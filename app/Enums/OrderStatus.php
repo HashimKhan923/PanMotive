@@ -35,6 +35,16 @@ enum OrderStatus: string
         };
     }
 
+    /** What the buyer sees: no seller-payout wording. */
+    public function buyerLabel(): string
+    {
+        return match ($this) {
+            self::Placed => 'Awaiting payment',
+            self::PayoutReleased => 'Delivered',
+            default => $this->label(),
+        };
+    }
+
     /**
      * Paid and waiting on the seller to accept. Placed means payment hasn't
      * cleared yet, so it must never be actionable by the seller.

@@ -378,6 +378,83 @@ class CardBillingTest extends TestCase
         $this->assertSame(OrderStatus::Placed, $order->fresh()->status);
     }
 
+    public function test_webhook_accepts_the_connect_endpoints_own_secret(): void
+    {
+        config()->set('services.stripe.connect_webhook_secret', 'whsec_connect');
+        $profile = $this->deliveredOrder()->items->first()->seller->sellerProfile;
+        $profile->update(['stripe_account_id' => 'acct_sell', 'stripe_onboarding_complete' => false]);
+        $payload = json_encode(['id' => 'evt_c', 'object' => 'event', 'type' => 'account.updated', 'account' => 'acct_sell',
+            'data' => ['object' => ['id' => 'acct_sell', 'object' => 'account', 'details_submitted' => true, 'charges_enabled' => true]]]);
+        $send = function (string $secret) use ($payload) {
+            $t = time();
+
+            return $this->call('POST', route('webhooks.stripe'), [], [], [], ['HTTP_STRIPE_SIGNATURE' => "t={$t},v1=".hash_hmac('sha256', "{$t}.{$payload}", $secret), 'CONTENT_TYPE' => 'application/json'], $payload);
+        };
+
+        $send('whsec_wrong')->assertStatus(400);
+        $this->assertFalse((bool) $profile->fresh()->stripe_onboarding_complete);
+        $send('whsec_connect')->assertOk();
+        $this->assertTrue((bool) $profile->fresh()->stripe_onboarding_complete);
+    }
+
+    public function test_payouts_use_the_buyers_payment_then_the_balance_and_never_send_twice(): void
+    {
+        $item = $this->deliveredOrder()->items->first();
+        $stripe = new class
+        {
+            public object $transfers;
+
+            public object $paymentIntents;
+
+            public function __construct()
+            {
+                $this->paymentIntents = new class
+                {
+                    public function retrieve($id)
+                    {
+                        return (object) ['latest_charge' => 'ch_1'];
+                    }
+                };
+                $this->transfers = new class
+                {
+                    public array $made = [];
+
+                    public bool $refuseCharge = false;
+
+                    public function all($p)
+                    {
+                        return (object) ['data' => $this->made];
+                    }
+
+                    public function create($p, $o)
+                    {
+                        if ($this->refuseCharge && isset($p['source_transaction'])) {
+                            throw new \Stripe\Exception\InvalidRequestException('too much');
+                        }
+
+                        return $this->made[] = \Stripe\Transfer::constructFrom($p + ['id' => 'tr_'.count($this->made), 'reversed' => false]);
+                    }
+                };
+            }
+        };
+        $service = new \App\Services\Payments\TransferPayoutService;
+        $this->assertSame('tr_0', (function () use ($service, $stripe, $item) {
+            $this->stripe = $stripe;
+
+            return $this->transferToSeller($item, 'acct_1')->id;
+        })->call($service));
+
+        $this->assertSame('ch_1', $stripe->transfers->made[0]->source_transaction);
+        $this->assertSame('tr_0', $service->transferToSeller($item, 'acct_1')->id);
+        $this->assertCount(1, $stripe->transfers->made);
+
+        $stripe->transfers->made = [];
+        $stripe->transfers->refuseCharge = true;
+        $service->transferToSeller($item, 'acct_1');
+        $this->assertCount(1, $stripe->transfers->made);
+        $this->assertFalse(isset($stripe->transfers->made[0]->source_transaction));
+    }
+
     private function stripeSays(string $status): void
     {
         config()->set('services.stripe.secret', 'sk_test_x');

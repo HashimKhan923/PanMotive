@@ -23,25 +23,7 @@ class EngagementController extends Controller
 {
     public function wishlist(WishlistService $wishlist): JsonResponse
     {
-        $list = $wishlist->current();
-        $products = $list->products()->listed()->with('seller.sellerProfile', 'media')->withCount('activeVariants')
-            ->orderByPivot('created_at', 'desc')->get();
-        $addedAt = DB::table('wishlist_items')->where('wishlist_id', $list->id)->pluck('price_at_add', 'product_id');
-
-        $present = new ShopPresenter;
-        $present->prime($products);
-
-        return response()->json([
-            'products' => $products->map(function (Product $p) use ($present, $addedAt) {
-                $card = $present->card($p);
-                $then = isset($addedAt[$p->id]) ? (float) $addedAt[$p->id] : null;
-                $card['saved'] = true;
-                $card['price_when_saved'] = $then;
-                $card['dropped_by'] = $then && $card['effective_price'] < $then ? round($then - $card['effective_price'], 2) : null;
-
-                return $card;
-            })->values(),
-        ]);
+        return response()->json(['products' => \App\Services\Shop\SavedParts::cards($wishlist)]);
     }
 
     public function wishlistIds(WishlistService $wishlist): JsonResponse

@@ -16,7 +16,7 @@ class BuyerMessages extends Component
 {
     use WithFileUploads;
 
-    #[Url(as: 'c')]
+    #[Url(as: 'c', history: true)]
     public ?int $activeId = null;
 
     public string $body = '';
@@ -48,6 +48,13 @@ class BuyerMessages extends Component
         $conversation->markReadFor('buyer');
         $this->activeId = $id;
         $this->reset('body', 'photos');
+        $this->resetValidation();
+    }
+
+    /** Phone: back from a conversation to the list. */
+    public function closeThread(): void
+    {
+        $this->reset('activeId', 'body', 'photos');
         $this->resetValidation();
     }
 

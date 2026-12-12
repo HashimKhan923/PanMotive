@@ -33,7 +33,7 @@
              x-transition:leave-end="opacity-0 scale-95"
              @click="remove(toast.id)"
              class="pointer-events-auto relative flex min-w-[220px] max-w-md cursor-pointer items-center gap-2.5 overflow-hidden rounded-2xl bg-brand py-3 pl-3 pr-4 text-sm font-medium text-brand-fg shadow-[0_18px_40px_-12px_rgb(21_25_30/.45)] ring-1 ring-white/10"
-             :class="toast.kind === 'error' ? '!bg-rose-600' : ''">
+             :class="toast.kind === 'error' ? '!bg-[#BB1220] !text-white' : ''">
             <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full"
                   :class="toast.kind === 'error' ? 'bg-white/20' : 'bg-accent text-accent-fg'">
                 <svg x-show="toast.kind !== 'error'" class="pm-check h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
