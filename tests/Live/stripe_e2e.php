@@ -10,6 +10,7 @@ $secret=(string)config('services.stripe.secret');
 if(!str_starts_with($secret,'sk_test_')){echo "NOT A TEST KEY - stopped\n";exit(1);}
 config(['cache.default'=>'array','session.driver'=>'array','scout.driver'=>'null','scout.queue'=>false,'logging.default'=>'stderr','services.anthropic.key'=>null,'services.stripe.webhook_secret'=>'whsec_run']);
 Cache::setDefaultDriver('array');
+App\Support\Heartbeat::$directory=sys_get_temp_dir().'/pm-e2e-beats'; // never touch the site's own "last webhook" marker
 Notification::fake(); Mail::fake(); Queue::fake(); Http::preventStrayRequests(); Http::fake();
 $st=new Stripe\StripeClient($secret);
 $pass=0;$fail=0;
