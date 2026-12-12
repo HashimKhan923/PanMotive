@@ -151,7 +151,7 @@ class BuyerGrowthTest extends TestCase
         $product = $this->product($seller, 100);
         $buyer = User::factory()->create(['wallet_balance' => 1]);
 
-        app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30, 'starts_now' => true]);
+        app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30, 'starts_now' => true, 'shipping_address' => ['name' => 'B', 'line1' => '1 Main St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701', 'country' => 'US']]);
         app(SubscriptionService::class)->runDue();
 
         $order = \App\Models\Order::where('buyer_id', $buyer->id)->firstOrFail();

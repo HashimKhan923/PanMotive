@@ -65,6 +65,34 @@
                         · {{ $sub->orders_count }} {{ Str::plural('order', $sub->orders_count) }} so far
                     </div>
 
+                    @php
+                        $to = $sub->shipping_address ?? [];
+                        $hasAddress = \App\Services\Subscriptions\SubscriptionService::usable($to);
+                        $bag = $errors->getBag('address'.$sub->id);
+                    @endphp
+                    <details class="mt-3 rounded-lg border border-line p-3 text-sm" @if (! $hasAddress || $bag->any()) open @endif>
+                        <summary class="cursor-pointer text-xs">
+                            @if ($hasAddress)
+                                <span class="text-muted">Ships to</span> {{ $to['line1'] }}, {{ $to['city'] }}, {{ $to['state'] }} {{ $to['postal_code'] }}
+                                <span class="ml-1 font-semibold underline">Change</span>
+                            @else
+                                <span class="font-semibold text-accent">Add a delivery address</span>
+                            @endif
+                        </summary>
+                        <form method="POST" action="{{ route('subscriptions.update', $sub) }}" class="mt-3 grid grid-cols-2 gap-3">
+                            @csrf @method('PATCH')
+                            <input type="hidden" name="action" value="address">
+                            <input type="hidden" name="country" value="{{ $to['country'] ?? 'US' }}">
+                            @foreach (['name' => ['Full name', 'col-span-2', 'name'], 'line1' => ['Street address', 'col-span-2', 'address-line1'], 'line2' => ['Apartment, suite (optional)', 'col-span-2', 'address-line2'], 'city' => ['City', 'col-span-2', 'address-level2'], 'state' => ['State', '', 'address-level1'], 'postal_code' => ['ZIP code', '', 'postal-code'], 'phone' => ['Phone', 'col-span-2', 'tel']] as $field => [$label, $span, $auto])
+                                <label class="text-xs text-muted {{ $span }}">{{ $label }}
+                                    <input name="{{ $field }}" autocomplete="{{ $auto }}" value="{{ $bag->any() ? old($field) : ($to[$field] ?? ($field === 'name' ? auth()->user()->name : ($field === 'phone' ? auth()->user()->phone : ''))) }}" class="input mt-1 text-sm" @required($field !== 'line2')>
+                                    @if ($bag->has($field))<span class="mt-1 block text-rose-500">{{ $bag->first($field) }}</span>@endif
+                                </label>
+                            @endforeach
+                            <button class="btn-accent btn-sm col-span-2">Save address</button>
+                        </form>
+                    </details>
+
                     <div class="mt-3 flex flex-wrap items-center gap-2">
                         @if ($sub->status === 'active')
                             <form method="POST" action="{{ route('subscriptions.update', $sub) }}">@csrf @method('PATCH')<input type="hidden" name="action" value="skip"><button class="btn-outline btn-sm">Skip next</button></form>

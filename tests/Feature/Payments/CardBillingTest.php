@@ -75,7 +75,7 @@ class CardBillingTest extends TestCase
             });
         });
 
-        app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30, 'starts_now' => true]);
+        app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30, 'starts_now' => true, 'shipping_address' => ['name' => 'B', 'line1' => '1 Main St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701', 'country' => 'US']]);
         app(SubscriptionService::class)->runDue();
 
         $order = Order::where('buyer_id', $buyer->id)->firstOrFail();
@@ -97,7 +97,7 @@ class CardBillingTest extends TestCase
             $m->shouldReceive('chargeSaved')->once()->andReturn($this->intent('requires_payment_method'));
         });
 
-        app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30, 'starts_now' => true]);
+        app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30, 'starts_now' => true, 'shipping_address' => ['name' => 'B', 'line1' => '1 Main St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701', 'country' => 'US']]);
         app(SubscriptionService::class)->runDue();
 
         $order = Order::where('buyer_id', $buyer->id)->firstOrFail();
@@ -111,7 +111,7 @@ class CardBillingTest extends TestCase
 
         $this->mock(SavedCardService::class, fn ($m) => $m->shouldNotReceive('chargeSaved'));
 
-        app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30, 'starts_now' => true]);
+        app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30, 'starts_now' => true, 'shipping_address' => ['name' => 'B', 'line1' => '1 Main St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701', 'country' => 'US']]);
         app(SubscriptionService::class)->runDue();
 
         $this->assertSame(OrderStatus::Paid, Order::where('buyer_id', $buyer->id)->firstOrFail()->status);
@@ -129,7 +129,7 @@ class CardBillingTest extends TestCase
             $m->shouldReceive('rememberFromIntent');
         });
 
-        app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30, 'starts_now' => true]);
+        app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30, 'starts_now' => true, 'shipping_address' => ['name' => 'B', 'line1' => '1 Main St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701', 'country' => 'US']]);
         app(SubscriptionService::class)->runDue();
         $order = Order::where('buyer_id', $buyer->id)->firstOrFail();
         $paidAt = $order->updated_at;
@@ -138,6 +138,43 @@ class CardBillingTest extends TestCase
 
         $this->assertSame(OrderStatus::Paid, $order->fresh()->status);
         $this->assertEquals($paidAt, $order->fresh()->updated_at);
+    }
+
+    public function test_subscription_without_address_is_paused_not_charged_until_one_is_added(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $buyer = $this->buyerWithCard(500);
+        $product = $this->product();
+        $sub = app(SubscriptionService::class)->create($buyer, $product, ['interval_days' => 30]);
+        $sub->update(['next_run_at' => now()->subMinute()]);
+
+        app(SubscriptionService::class)->runDue();
+        $this->assertSame(0, Order::where('buyer_id', $buyer->id)->count());
+        $this->assertSame('paused', $sub->fresh()->status);
+        $this->assertEquals(500, (float) $buyer->fresh()->wallet_balance);
+        \Illuminate\Support\Facades\Notification::assertSentTo($buyer, \App\Notifications\SubscriptionNeedsAddress::class);
+
+        $this->actingAs($buyer)->get(route('subscriptions.index'))->assertOk()->assertSee('Add a delivery address');
+        $this->actingAs($buyer)->patch(route('subscriptions.update', $sub), ['action' => 'address', 'name' => 'B'])->assertSessionHasErrorsIn('address'.$sub->id, ['line1']);
+        $this->actingAs($buyer)->patch(route('subscriptions.update', $sub), ['action' => 'address', 'name' => 'B', 'line1' => '9 Oak Ave', 'city' => 'Dallas',
+            'state' => 'Texas', 'postal_code' => '75201', 'country' => 'US', 'phone' => '(214) 555-0100'])->assertSessionHasNoErrors();
+
+        $order = app(SubscriptionService::class)->placeOrder($sub->fresh());
+        $this->assertSame('9 Oak Ave', $order->shipping_address['line1']);
+        $this->assertSame('TX', $order->shipping_address['state']);
+
+        // The next subscription starts from that order's address.
+        $this->assertSame('9 Oak Ave', app(SubscriptionService::class)->create($buyer, $this->product(), ['interval_days' => 30])->shipping_address['line1']);
+    }
+
+    public function test_stripe_advice_header_does_not_crash_the_call(): void
+    {
+        $headers = new \Stripe\Util\CaseInsensitiveArray(['Stripe-Notice' => 'We recommend Accounts v2', 'Request-Id' => 'req_1']);
+        $clean = \App\Support\StripeHttpClient::withoutNotice($headers);
+
+        $this->assertFalse(isset($clean['stripe-notice']));
+        $this->assertSame('req_1', $clean['request-id']);
+        $this->assertInstanceOf(\App\Support\StripeHttpClient::class, (new \ReflectionProperty(\Stripe\ApiRequestor::class, '_httpClient'))->getValue());
     }
 
     /* ---------------- Membership by card ---------------- */

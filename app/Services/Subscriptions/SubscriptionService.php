@@ -36,8 +36,39 @@ class SubscriptionService
             'discount_pct' => min(self::MAX_DISCOUNT, max(self::MIN_DISCOUNT, (float) ($opts['discount_pct'] ?? self::MIN_DISCOUNT))),
             'status' => 'active',
             'next_run_at' => $opts['starts_now'] ?? false ? now() : now()->addDays($interval),
-            'shipping_address' => $opts['shipping_address'] ?? null,
+            'shipping_address' => $opts['shipping_address'] ?? $this->lastAddress($buyer),
         ]);
+    }
+
+    /** Where the buyer's last order went: the starting address for a new subscription. */
+    public function lastAddress(User $buyer): ?array
+    {
+        $address = Order::where('buyer_id', $buyer->id)->latest('id')->limit(10)->get(['id', 'shipping_address'])
+            ->first(fn ($o) => self::usable($o->shipping_address))?->shipping_address;
+
+        return $address ?: null;
+    }
+
+    public static function usable(mixed $address): bool
+    {
+        return is_array($address) && filled($address['line1'] ?? null) && filled($address['city'] ?? null)
+            && filled($address['state'] ?? null) && filled($address['postal_code'] ?? null);
+    }
+
+    /** @param array<string, mixed> $address validated with CheckoutService::addressRules() */
+    public function setAddress(Subscription $s, array $address): void
+    {
+        $address = collect($address)->only(['name', 'line1', 'line2', 'city', 'state', 'postal_code', 'country', 'phone'])->all();
+        $address['phone'] = \App\Services\Orders\CheckoutService::cleanPhone((string) ($address['phone'] ?? ''));
+        $address['state'] = \App\Services\Shipping\ShippingEstimateService::normalizeState($address['state'] ?? null);
+        $s->update(['shipping_address' => $address]);
+    }
+
+    /** Can't deliver: pause without charging and tell the buyer why (once, since it stays paused). */
+    private function pauseForAddress(Subscription $sub, ?string $blockedState = null): void
+    {
+        $sub->update(['status' => 'paused']);
+        $sub->buyer->notify(new \App\Notifications\SubscriptionNeedsAddress($sub, $blockedState));
     }
 
     public function pause(Subscription $s): void
@@ -104,14 +135,25 @@ class SubscriptionService
 
         $unit = $sub->unitPrice();
         $lineTotal = round($unit * $sub->quantity, 2);
-        $address = $sub->shipping_address ?: ($sub->buyer->default_address ?? ['line1' => 'On file']);
+        $address = self::usable($sub->shipping_address) ? $sub->shipping_address : $this->lastAddress($sub->buyer);
+        if (! $address) {
+            $this->pauseForAddress($sub);
+
+            return null;
+        }
+        $shipLines = [['product' => $product, 'quantity' => $sub->quantity, 'line_total' => $lineTotal]];
+        $shippingService = app(\App\Services\Shipping\ShippingEstimateService::class);
+        if ($shippingService->restrictedTitles($shipLines, $address['state'])) {
+            $this->pauseForAddress($sub, $address['state']);
+
+            return null;
+        }
 
         $rate = $product->seller?->sellerProfile?->commissionRate()
             ?? (float) config('marketplace.default_commission_rate');
         $split = OrderItem::calculateCommission($lineTotal, $rate);
 
-        $shipping = app(\App\Services\Shipping\ShippingEstimateService::class)
-            ->estimate([['product' => $product, 'quantity' => $sub->quantity, 'line_total' => $lineTotal]], $sub->buyer)['shipping'];
+        $shipping = $shippingService->estimate($shipLines, $sub->buyer, $address['state'])['shipping'];
 
         $salesTax = app(\App\Services\Tax\SalesTaxService::class);
         try {

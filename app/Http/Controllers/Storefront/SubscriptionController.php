@@ -45,12 +45,17 @@ class SubscriptionController extends Controller
                 ->with('success', 'You already have a subscription for this part — manage it below.');
         }
 
-        $this->subscriptions->create(auth()->user(), $product, [
+        $sub = $this->subscriptions->create(auth()->user(), $product, [
             'product_variant_id' => $data['product_variant_id'] ?? null,
             'quantity' => $data['quantity'],
             'interval_days' => $data['interval_days'],
             'discount_pct' => (float) $product->subscription_discount_pct,
         ]);
+
+        if (! $sub->shipping_address) {
+            return redirect()->route('subscriptions.index')
+                ->with('success', 'Subscription created. Add a delivery address below so we know where to send it.');
+        }
 
         return redirect()->route('subscriptions.index')
             ->with('success', 'Subscription created — first delivery in '.$data['interval_days'].' days. Cancel or skip anytime.');
@@ -59,6 +64,13 @@ class SubscriptionController extends Controller
     public function update(Request $request, Subscription $subscription)
     {
         abort_unless($subscription->buyer_id === auth()->id(), 403);
+
+        if ($request->input('action') === 'address') {
+            $this->subscriptions->setAddress($subscription, $request->validateWithBag('address'.$subscription->id,
+                \App\Services\Orders\CheckoutService::addressRules(false), \App\Services\Orders\CheckoutService::addressMessages()));
+
+            return back()->with('success', 'Delivery address saved.');
+        }
 
         $action = $request->validate([
             'action' => 'required|in:pause,resume,cancel,skip,schedule',

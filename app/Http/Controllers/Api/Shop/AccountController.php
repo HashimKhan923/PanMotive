@@ -220,6 +220,7 @@ class AccountController extends Controller
                 'product' => $s->product ? ['title' => $s->product->title, 'slug' => $s->product->slug, 'image' => $s->product->getFirstMediaUrl('images', 'thumb') ?: null] : null,
                 'variant' => $s->variant?->label,
                 'seller' => $s->seller?->sellerProfile?->business_name,
+                'ships_to' => SubscriptionService::usable($s->shipping_address) ? $s->shipping_address : null,
             ])->values(),
             'intervals' => collect(Subscription::INTERVALS)->map(fn ($l, $d) => ['days' => $d, 'label' => $l])->values(),
         ]);
@@ -253,6 +254,12 @@ class AccountController extends Controller
     public function updateSubscription(Request $request, Subscription $subscription, SubscriptionService $service): JsonResponse
     {
         abort_unless($subscription->buyer_id === $request->user()->id, 403);
+        if ($request->input('action') === 'address') {
+            $service->setAddress($subscription, $request->validate(
+                \App\Services\Orders\CheckoutService::addressRules(false), \App\Services\Orders\CheckoutService::addressMessages()));
+
+            return response()->json(['message' => 'Delivery address saved.']);
+        }
         $data = $request->validate([
             'action' => 'required|in:pause,resume,cancel,skip,schedule',
             'interval_days' => 'required_if:action,schedule|integer|in:'.implode(',', array_keys(Subscription::INTERVALS)),

@@ -18,6 +18,10 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Stripe's advice headers must not crash a call that worked (see StripeHttpClient).
+        \Stripe\ApiRequestor::setHttpClient(new \App\Support\StripeHttpClient());
+        \Stripe\Stripe::setMaxNetworkRetries(2); // a blip is retried safely (Stripe's library adds an idempotency key)
+
         // New passwords: 8+ chars with letters and numbers; in production also refuse ones seen in public breach lists
         // (only a 5-character hash prefix is sent; if that check is unreachable the password is allowed).
         \Illuminate\Validation\Rules\Password::defaults(fn () => app()->isProduction()

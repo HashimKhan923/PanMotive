@@ -14,7 +14,7 @@ import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
 
-type Sub = { id: number; status: string; quantity: number; interval: string; discount_pct: number; next_run_at: string | null; orders_count: number; product: { title: string; slug: string; image: string | null } | null; variant: string | null; seller: string | null };
+type Sub = { id: number; status: string; quantity: number; interval: string; discount_pct: number; next_run_at: string | null; orders_count: number; product: { title: string; slug: string; image: string | null } | null; variant: string | null; seller: string | null; ships_to?: { line1: string; city: string; state: string; postal_code: string } | null };
 
 export default function SubscriptionsScreen() {
   const { c } = useTheme();
@@ -47,6 +47,11 @@ export default function SubscriptionsScreen() {
               <Text variant="small" tone="muted">
                 {[s.variant, `${s.quantity} × ${s.interval.toLowerCase()}`, `${s.discount_pct}% off`].filter(Boolean).join(' · ')}
               </Text>
+              {s.status !== 'cancelled' && s.ships_to !== undefined ? (
+                <Text variant="small" tone="muted">
+                  {s.ships_to ? `Ships to ${s.ships_to.line1}, ${s.ships_to.city}, ${s.ships_to.state}` : 'No delivery address yet. Add one under Subscribe & Save on panmotive.com.'}
+                </Text>
+              ) : null}
               <Text variant="smallStrong" style={{ marginTop: 4, textTransform: 'capitalize' }} tone={s.status === 'active' ? 'success' : 'muted'}>
                 {s.status}
                 {s.status === 'active' && s.next_run_at ? ` · next ${new Date(s.next_run_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}` : ''}
