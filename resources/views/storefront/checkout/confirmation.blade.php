@@ -13,7 +13,7 @@
         <div class="card p-6 text-center sm:p-10">
             {{-- Circle draws, then the tick, then a ripple — and a confetti burst once. --}}
             <span class="relative mx-auto grid h-20 w-20 place-items-center text-emerald-500" x-data x-init="setTimeout(() => window.pmCelebrate && window.pmCelebrate(), 650)">
-                <span class="absolute inset-0 animate-ping rounded-full bg-emerald-500/20 [animation-iteration-count:2]"></span>
+                
                 <svg class="pm-check-lg relative h-20 w-20" viewBox="0 0 56 56" fill="none" aria-hidden="true">
                     <circle cx="28" cy="28" r="25" stroke="currentColor" stroke-width="3"/>
                     <path d="M17 29l7.5 7.5L40 21" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>

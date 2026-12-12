@@ -204,13 +204,9 @@
         .bar-grow { animation: none; }
     }
 
-    /* "Fits your vehicle" stamp thunk. */
-    .stamp-in { animation: stamp-in .5s cubic-bezier(.2, 1.4, .3, 1) both; }
-    @keyframes stamp-in {
-        0%   { opacity: 0; transform: scale(1.6) rotate(-8deg); }
-        60%  { opacity: 1; transform: scale(.92) rotate(-3deg); }
-        100% { opacity: 1; transform: scale(1) rotate(-3deg); }
-    }
+    /* "Fits your vehicle" badge: a calm fade-in (was a stamp thunk). */
+    .stamp-in { animation: stamp-in .35s cubic-bezier(.22, 1, .36, 1) both; }
+    @keyframes stamp-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
     /* PDP gallery zoom lens. */
     .zoom-img { transition: transform .2s ease-out; will-change: transform; }
@@ -261,21 +257,16 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
-/* Gradient headline text with a slow sheen. */
+/* Gradient headline text (still; the moving sheen was removed 2026-12-12). */
 .pm-gradient-text {
     background: linear-gradient(100deg, rgb(var(--c-accent-ink)) 0%, rgb(var(--c-accent-sheen)) 40%, rgb(var(--c-accent-ink)) 60%, rgb(var(--c-accent-sheen)) 100%);
     background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-    animation: pm-sheen 6s linear infinite;
 }
 @keyframes pm-sheen { to { background-position: -220% 0; } }
 
-/* Product card: 3D tilt + a light glare that follows the pointer (set by motion.js). */
-.pm-tilt { transform-style: preserve-3d; transition: transform .45s cubic-bezier(.22, 1, .36, 1), box-shadow .3s; will-change: transform; }
-.pm-tilt.is-tilting { transition: transform .08s linear, box-shadow .3s; transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px); }
-.pm-glare { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s; z-index: 5; border-radius: inherit;
-    background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / .28), transparent 45%); }
-.pm-tilt.is-tilting .pm-glare { opacity: 1; }
-.dark .pm-glare { background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / .12), transparent 45%); }
+/* Tilt + glare removed 2026-12-12 (owner: calm, professional motion). Cards only get a soft shadow on hover. */
+.pm-tilt { transition: box-shadow .25s ease, border-color .25s ease; }
+.pm-glare { display: none; }
 
 /* Second photo crossfades in on hover. */
 .pm-swap img + img { position: absolute; inset: 0; opacity: 0; transition: opacity .45s ease, transform .6s cubic-bezier(.22, 1, .36, 1); }
@@ -286,10 +277,10 @@
 .group:hover .pm-quick, .group:focus-within .pm-quick { transform: translateY(0); }
 @media (hover: none) { .pm-quick { transform: none; } }
 
-/* Shine sweep across sale badges. */
+/* Sale badges (the shine sweep was removed 2026-12-12). */
 .pm-shine { position: relative; overflow: hidden; }
 .pm-shine::after { content: ''; position: absolute; inset: 0; transform: translateX(-120%) skewX(-20deg);
-    background: linear-gradient(90deg, transparent, rgb(255 255 255 / .65), transparent); animation: pm-shine 3.2s ease-in-out infinite; }
+    background: none; }
 @keyframes pm-shine { 0%, 60% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(220%) skewX(-20deg); } }
 
 /* Infinite marquee (brands strip). Duplicate the content once; pauses on hover. */
@@ -298,10 +289,10 @@
 .pm-marquee:hover > div { animation-play-state: paused; }
 @keyframes pm-marquee { to { transform: translateX(-100%); } }
 
-/* Heart "pop" with a burst ring when saved. */
-.pm-heart-pop { animation: pm-heart .45s cubic-bezier(.2, 1.6, .4, 1); }
+/* Heart pop + burst ring removed 2026-12-12; the heart just fills. */
+.pm-heart-pop { animation: none; }
 @keyframes pm-heart { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
-.pm-burst { position: absolute; inset: -6px; border-radius: 9999px; pointer-events: none; border: 2px solid rgb(var(--c-accent) / .7); animation: pm-burst .5s ease-out forwards; }
+.pm-burst { display: none; }
 @keyframes pm-burst { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 
 /* Checkmark that draws itself (add-to-cart success, order confirmation). */
@@ -318,7 +309,7 @@ html.js [data-reveal="mask"] { opacity: 1; clip-path: inset(0 100% 0 0); }
 .pm-split-line { overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
 
 /* Idle float for hero tiles. */
-.pm-float { animation: pm-float 6s ease-in-out infinite; }
+.pm-float { animation: none; }
 @keyframes pm-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @media (prefers-reduced-motion: reduce) { .pm-float { animation: none; } }
 
@@ -334,7 +325,7 @@ body:has(.pm-sticky-buy.is-visible) .pm-chat { bottom: 5.5rem; }
 @keyframes pm-toast-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 /* Cart icon bump after fly-to-cart. */
-.pm-bump { animation: pm-bump .5s cubic-bezier(.2, 1.6, .4, 1); }
+.pm-bump { animation: none; }
 @keyframes pm-bump { 30% { transform: scale(1.3) rotate(-8deg); } 60% { transform: scale(.92) rotate(4deg); } 100% { transform: none; } }
 
 /* Countdown digits flip in when they change. */

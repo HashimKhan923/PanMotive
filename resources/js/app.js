@@ -30,24 +30,8 @@ function toast(message, kind = 'info') {
     window.dispatchEvent(new CustomEvent('toast', { detail: { message, kind } }));
 }
 
-/* --- One-shot confetti burst --- */
-function celebrate() {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const host = document.createElement('div');
-    host.className = 'pm-confetti';
-    const colors = ['#E51B2B', '#15191E', '#CC1726', '#5E6672', '#FFFFFF'];
-    for (let i = 0; i < 90; i++) {
-        const bit = document.createElement('i');
-        bit.style.left = Math.random() * 100 + 'vw';
-        bit.style.background = colors[i % colors.length];
-        bit.style.animationDuration = 1.6 + Math.random() * 1.4 + 's';
-        bit.style.animationDelay = Math.random() * 0.25 + 's';
-        bit.style.transform = `translateY(0) rotate(${Math.random() * 360}deg)`;
-        host.appendChild(bit);
-    }
-    document.body.appendChild(host);
-    setTimeout(() => host.remove(), 3600);
-}
+/* --- Confetti removed (owner, 2026-12-12: no celebration effects); kept as no-ops for callers --- */
+function celebrate() {}
 window.pmCelebrate = celebrate;
 window.addEventListener('celebrate', celebrate);
 

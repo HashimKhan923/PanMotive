@@ -75,11 +75,12 @@ function setup(rail) {
         const tl = gsap.timeline();
         const media = slide.querySelector('[data-banner-media]');
         const deco = slide.querySelector('[data-banner-deco]');
-        if (media) tl.fromTo(media, { scale: 1.22, xPercent: 8, opacity: 0 }, { scale: 1, xPercent: 0, opacity: 1, duration: 1.5, ease: 'expo.out', clearProps: 'transform,opacity' }, 0);
-        if (deco) tl.fromTo(deco, { scale: 0.55, rotate: -14, opacity: 0 }, { scale: 1, rotate: 0, opacity: 1, duration: 1.3, ease: 'back.out(1.7)', clearProps: 'transform,opacity' }, 0.1);
-        tl.fromTo(lines(slide), { yPercent: 118, rotate: 2.5 }, { yPercent: 0, rotate: 0, duration: 1.05, ease: 'expo.out', stagger: 0.09 }, 0.15);
-        tl.fromTo(bits(slide), { y: 26, opacity: 0, filter: 'blur(10px)' },
-            { y: 0, opacity: 1, filter: 'blur(0px)', duration: 0.85, ease: 'expo.out', stagger: 0.1, clearProps: 'filter,transform,opacity' }, 0.32);
+        // Calm motion (owner, 2026-12-12): photo settles from a slight zoom, words fade up; no spin or overshoot.
+        if (media) tl.fromTo(media, { scale: 1.06, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.9, ease: 'power2.out', clearProps: 'transform,opacity' }, 0);
+        if (deco) tl.fromTo(deco, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: 'power2.out', clearProps: 'opacity' }, 0.1);
+        tl.fromTo(lines(slide), { yPercent: 100 }, { yPercent: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06 }, 0.15);
+        tl.fromTo(bits(slide), { y: 10, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out', stagger: 0.06, clearProps: 'transform,opacity' }, 0.3);
         return tl;
     }
 

@@ -21,7 +21,7 @@
             aria-label="Save for later"
             class="pm-tap relative grid place-items-center transition {{ $size === 'lg'
                 ? 'h-12 w-12 rounded-xl border border-line bg-surface hover:border-input'
-                : 'h-8 w-8 rounded-full bg-surface/90 shadow-card backdrop-blur hover:scale-110' }}"
+                : 'h-8 w-8 rounded-full bg-surface/90 shadow-card backdrop-blur hover:bg-surface' }}"
             :class="$store.wishlist.has({{ $productId }}) ? 'text-[rgb(var(--c-accent))]' : 'text-fg'">
         <template x-if="pop"><span class="pm-burst"></span></template>
         <x-ui.icon name="heart" class="{{ $size === 'lg' ? 'w-6 h-6' : 'w-4 h-4' }}" ::class="($store.wishlist.has({{ $productId }}) ? 'fill-current ' : '') + (pop ? 'pm-heart-pop' : '')" />

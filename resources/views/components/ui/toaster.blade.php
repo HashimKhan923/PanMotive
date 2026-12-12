@@ -25,8 +25,8 @@
      class="pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex flex-col items-center gap-2 px-4">
     <template x-for="toast in toasts" :key="toast.id">
         <div x-show="toast.show"
-             x-transition:enter="transition duration-500 ease-[cubic-bezier(.2,1.4,.4,1)]"
-             x-transition:enter-start="translate-y-6 scale-90 opacity-0"
+             x-transition:enter="transition duration-300 ease-[cubic-bezier(.22,1,.36,1)]"
+             x-transition:enter-start="translate-y-3 opacity-0"
              x-transition:enter-end="translate-y-0 scale-100 opacity-100"
              x-transition:leave="transition duration-200 ease-in"
              x-transition:leave-start="opacity-100 scale-100"

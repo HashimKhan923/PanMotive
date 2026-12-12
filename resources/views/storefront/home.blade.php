@@ -131,7 +131,7 @@
             <a href="{{ route('products.index', ['category' => $cat->slug]) }}"
                data-tilt class="pm-tilt group card relative flex min-w-0 items-center gap-3 p-3.5 sm:gap-4 sm:p-5 hover:shadow-card-hover hover:ring-1 hover:ring-accent/40">
                 <div class="pm-glare"></div>
-                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg sm:h-12 sm:w-12 transition duration-500 group-hover:rotate-[20deg] group-hover:scale-110 group-hover:bg-accent group-hover:text-accent-fg">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-2 text-fg sm:h-12 sm:w-12 transition duration-300 group-hover:bg-accent group-hover:text-accent-fg">
                     <x-ui.icon :name="$cat->iconName()" class="w-6 h-6" />
                 </span>
                 <div class="min-w-0">

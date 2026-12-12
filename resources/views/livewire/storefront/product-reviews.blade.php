@@ -37,7 +37,7 @@
                 <span class="label">Your rating</span>
                 <div class="mt-1 flex gap-1">
                     @for ($i = 1; $i <= 5; $i++)
-                        <button type="button" wire:click="$set('rating', {{ $i }})" class="transition hover:scale-110" aria-label="{{ $i }} stars">
+                        <button type="button" wire:click="$set('rating', {{ $i }})" class="transition hover:opacity-80" aria-label="{{ $i }} stars">
                             <x-ui.icon name="star" :class="'w-8 h-8 ' . ($i <= $rating ? 'fill-current text-fg' : 'text-line')" />
                         </button>
                     @endfor
