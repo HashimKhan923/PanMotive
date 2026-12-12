@@ -56,6 +56,27 @@ class EngagementController extends Controller
         return response()->json(['saved' => $wishlist->toggle((int) $data['product_id']), 'count' => $wishlist->count()]);
     }
 
+    /**
+     * "Email me when it's back": the same StockAlert the website's Notify me button saves. Toggles, so
+     * pressing again cancels it. Sent once by the existing back-in-stock job, then done.
+     */
+    public function stockAlert(Request $request, int $productId): JsonResponse
+    {
+        $product = Product::listed()->findOrFail($productId);
+        $user = $request->user();
+        $alert = \App\Models\StockAlert::where('user_id', $user->id)->where('product_id', $product->id)->whereNull('notified_at')->first();
+
+        if ($alert) {
+            $alert->delete();
+
+            return response()->json(['stock_alert' => false, 'message' => 'Alert cancelled.']);
+        }
+
+        \App\Models\StockAlert::updateOrCreate(['user_id' => $user->id, 'product_id' => $product->id], ['notified_at' => null]);
+
+        return response()->json(['stock_alert' => true, 'message' => "We'll email you as soon as it's back in stock."]);
+    }
+
     public function reviews(Request $request, int $productId, ReviewService $service): JsonResponse
     {
         $product = Product::listed()->findOrFail($productId);

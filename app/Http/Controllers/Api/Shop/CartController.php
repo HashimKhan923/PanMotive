@@ -87,6 +87,18 @@ class CartController extends Controller
         return response()->json($this->summary($cart, $checkout, $request->input('coupon'), $request->input('state')));
     }
 
+    /** "Save for later": like the website's cart, the part moves to saved items and leaves the cart. */
+    public function saveForLater(Request $request, CartService $cart, CheckoutService $checkout, \App\Services\Cart\WishlistService $wishlist): JsonResponse
+    {
+        $data = $request->validate(['product_id' => 'required|integer|exists:products,id', 'variant_id' => 'nullable|integer']);
+        if (! $wishlist->has((int) $data['product_id'])) {
+            $wishlist->toggle((int) $data['product_id']);
+        }
+        $cart->remove($data['product_id'], $data['variant_id'] ?? null);
+
+        return response()->json($this->summary($cart, $checkout, $request->input('coupon'), $request->input('state')));
+    }
+
     /** Put every item of a seller's bundle in the cart so the bundle discount applies. */
     public function addBundle(Bundle $bundle, CartService $cart, CheckoutService $checkout): JsonResponse
     {

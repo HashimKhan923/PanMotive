@@ -67,6 +67,8 @@ Route::prefix('shop/v1')->middleware([ShopApiContext::class, 'throttle:shop-api'
         Route::get('/products/{id}/questions', [Shop\EngagementController::class, 'questions'])->whereNumber('id')->name('product.questions');
         Route::post('/reviews/{id}/helpful', [Shop\EngagementController::class, 'helpful'])->whereNumber('id')->name('reviews.helpful');
         Route::get('/deals', [Shop\CatalogController::class, 'deals'])->name('deals');
+        Route::get('/guides', [Shop\GuideController::class, 'index'])->name('guides');
+        Route::get('/guides/{slug}', [Shop\GuideController::class, 'show'])->where('slug', '[a-z0-9-]+')->name('guides.show');
         Route::get('/search/suggest', [Shop\CatalogController::class, 'suggest'])->name('suggest');
         Route::get('/stores/{sellerProfile}', [Shop\SellerController::class, 'show'])->name('store');
         Route::get('/stores/{sellerProfile}/products', [Shop\SellerController::class, 'products'])->name('store.products');
@@ -89,6 +91,7 @@ Route::prefix('shop/v1')->middleware([ShopApiContext::class, 'throttle:shop-api'
         Route::post('/cart/items', [Shop\CartController::class, 'add'])->name('cart.add');
         Route::patch('/cart/items', [Shop\CartController::class, 'update'])->name('cart.update');
         Route::delete('/cart/items', [Shop\CartController::class, 'remove'])->name('cart.remove');
+        Route::post('/cart/save-for-later', [Shop\CartController::class, 'saveForLater'])->name('cart.save');
         Route::post('/cart/bundles/{bundle}', [Shop\CartController::class, 'addBundle'])->name('cart.bundle');
         Route::post('/cart/coupon', [Shop\CartController::class, 'coupon'])->middleware('throttle:20,1')->name('cart.coupon');
         Route::post('/checkout', [Shop\CartController::class, 'checkout'])->middleware('throttle:checkout')->name('checkout');
@@ -97,6 +100,8 @@ Route::prefix('shop/v1')->middleware([ShopApiContext::class, 'throttle:shop-api'
         Route::get('/orders/{number}', [Shop\OrderController::class, 'show'])->name('orders.show');
         Route::post('/orders/{number}/pay', [Shop\OrderController::class, 'pay'])->name('orders.pay');
         Route::get('/compare', [Shop\AccountController::class, 'compare'])->name('compare');
+        Route::post('/support/chat', [Shop\SupportController::class, 'chat'])->middleware('throttle:30,1')->name('support.chat');
+        Route::post('/support/request', [Shop\SupportController::class, 'handOff'])->middleware('throttle:6,1')->name('support.request');
         Route::get('/plus', [Shop\AccountController::class, 'plus'])->name('plus');
 
         // Signed in only
@@ -142,6 +147,7 @@ Route::prefix('shop/v1')->middleware([ShopApiContext::class, 'throttle:shop-api'
             Route::post('/auth/logout', [Shop\AuthController::class, 'logout'])->name('auth.logout');
             Route::put('/garage', [Shop\VehicleController::class, 'setGarage'])->name('garage');
             Route::post('/stores/{sellerProfile}/follow', [Shop\SellerController::class, 'follow'])->name('store.follow');
+            Route::post('/products/{id}/stock-alert', [Shop\EngagementController::class, 'stockAlert'])->whereNumber('id')->middleware('throttle:20,1')->name('product.stock-alert');
             Route::post('/products/{id}/reviews', [Shop\EngagementController::class, 'writeReview'])->whereNumber('id')->name('product.review');
             Route::post('/products/{id}/questions', [Shop\EngagementController::class, 'ask'])->whereNumber('id')->name('product.ask');
             Route::post('/questions/{id}/answers', [Shop\EngagementController::class, 'answer'])->whereNumber('id')->name('questions.answer');

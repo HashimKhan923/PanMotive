@@ -253,4 +253,29 @@ class ShopApiCatalogTest extends TestCase
         config(['marketplace.platform.maintenance' => true]);
         $this->app_()->getJson('/api/shop/v1/home')->assertStatus(503)->assertJsonPath('code', 'maintenance');
     }
+
+    public function test_back_in_stock_alert_toggles_and_shows_on_the_product(): void
+    {
+        $p = $this->product(['quantity' => 0]);
+        $buyer = User::factory()->create();
+        $auth = ['Authorization' => 'Bearer '.$buyer->createToken('app')->plainTextToken];
+
+        $this->app_()->postJson("/api/shop/v1/products/{$p->id}/stock-alert")->assertStatus(401);
+
+        $this->app_($auth)->postJson("/api/shop/v1/products/{$p->id}/stock-alert")->assertOk()->assertJsonPath('stock_alert', true);
+        $this->assertDatabaseHas('stock_alerts', ['user_id' => $buyer->id, 'product_id' => $p->id, 'notified_at' => null]);
+        $this->app_($auth)->getJson("/api/shop/v1/products/{$p->slug}")->assertOk()->assertJsonPath('product.stock_alert', true);
+
+        $this->app_($auth)->postJson("/api/shop/v1/products/{$p->id}/stock-alert")->assertOk()->assertJsonPath('stock_alert', false);
+        $this->assertDatabaseMissing('stock_alerts', ['user_id' => $buyer->id, 'product_id' => $p->id]);
+    }
+
+    public function test_save_for_later_moves_a_cart_line_to_saved_items(): void
+    {
+        $p = $this->product();
+        $this->app_()->postJson('/api/shop/v1/cart/items', ['product_id' => $p->id, 'quantity' => 1])->assertOk();
+
+        $this->app_()->postJson('/api/shop/v1/cart/save-for-later', ['product_id' => $p->id])->assertOk()->assertJsonPath('count', 0);
+        $this->app_()->getJson('/api/shop/v1/wishlist/ids')->assertOk()->assertJsonFragment([$p->id]);
+    }
 }

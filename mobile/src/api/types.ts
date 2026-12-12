@@ -87,6 +87,8 @@ export type Variant = {
 
 export type ProductDetail = ProductCard & {
   description_html: string | null;
+  /** Signed-in shopper already asked for a back-in-stock email. */
+  stock_alert?: boolean;
   oem_number: string | null;
   category: { name: string; slug: string; parent: { name: string; slug: string } | null } | null;
   gallery: { id: number; thumb: string; large: string }[];
@@ -149,7 +151,13 @@ export type ProductList = {
   products: ProductCard[];
   meta: PageMeta;
   notice?: string | null;
-  facets?: { categories: Category[]; conditions: Record<string, number>; selected_category: { name: string; slug: string; parent_id: number | null } | null };
+  facets?: {
+    categories: Category[];
+    conditions: Record<string, number>;
+    selected_category: { name: string; slug: string; parent_id: number | null } | null;
+    brands?: { name: string; slug: string; count: number }[];
+    selected_brand?: { name: string; slug: string } | null;
+  };
 };
 
 export type CartLine = {

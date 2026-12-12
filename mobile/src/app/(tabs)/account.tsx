@@ -83,7 +83,9 @@ export default function AccountScreen() {
       title: 'Help',
       items: [
         { icon: 'shield', label: 'Fit Guarantee', to: '/fit-guarantee', guest: true },
-        { icon: 'help', label: 'Email support', guest: true, onPress: () => void Linking.openURL('mailto:support@panmotive.com') },
+        { icon: 'list', label: 'Buying guides', to: '/guides', guest: true },
+        { icon: 'help', label: 'Help & support chat', to: '/help', guest: true },
+        { icon: 'mail', label: 'Email support', guest: true, onPress: () => void Linking.openURL('mailto:support@panmotive.com') },
         { icon: 'info', label: 'Privacy policy', web: 'https://panmotive.com/privacy', guest: true },
         { icon: 'list', label: 'Terms', web: 'https://panmotive.com/terms', guest: true },
       ],

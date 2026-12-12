@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -8,12 +8,12 @@ import Animated, { Extrapolation, FadeIn, FadeInDown, interpolate, useAnimatedSc
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAddToCart, useToggleWishlist } from '@/api/actions';
-import { get } from '@/api/client';
+import { ApiError, get, post } from '@/api/client';
 import type { ProductCard, ProductDetail } from '@/api/types';
 import { Gallery } from '@/features/product/Gallery';
 import { QaPreview, ReviewsPreview } from '@/features/product/Social';
 import { usePrefs } from '@/state/prefs';
-import { useGarage } from '@/state/session';
+import { useGarage, useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Countdown } from '@/ui/Countdown';
 import { Icon } from '@/ui/Icon';
@@ -567,7 +567,7 @@ function FitmentTable({ rows }: { rows: ProductDetail['fitments'] }) {
   );
 }
 
-/** The sticky buy bar. Slides up once the product has loaded; Add to cart sends the photo flying. */
+/** The sticky buy bar. Slides up once the product has loaded. Out of stock: a real back-in-stock email alert. */
 function BuyBar({ product: p, variantId, qty, soldOut, paused, price }: { product: ProductDetail; variantId: number | null; qty: number; soldOut: boolean; paused: boolean; price: number }) {
   const { c, dark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -580,6 +580,17 @@ function BuyBar({ product: p, variantId, qty, soldOut, paused, price }: { produc
   }, [y]);
   const style = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
 
+  const qc = useQueryClient();
+  const signedIn = !!useSession((s) => s.token);
+  const alert = useMutation({
+    mutationFn: () => post<{ stock_alert: boolean; message: string }>(`/products/${p.id}/stock-alert`),
+    onSuccess: (r) => {
+      qc.setQueriesData({ queryKey: ['product', p.slug] }, (old: ProductDetail | undefined) => (old ? { ...old, stock_alert: r.stock_alert } : old));
+      toast(r.message, r.stock_alert ? 'success' : 'info');
+    },
+    onError: (e) => toast(e instanceof ApiError ? e.message : "Couldn't save that. Try again.", 'error'),
+  });
+
   const addIt = (then?: () => void) =>
     add.mutate({ productId: p.id, variantId, quantity: qty, from: anchor.current, image: p.image }, { onSuccess: () => then?.() });
 
@@ -588,12 +599,13 @@ function BuyBar({ product: p, variantId, qty, soldOut, paused, price }: { produc
       <View ref={anchor} collapsable={false} style={{ position: 'absolute', left: 60, top: -80, width: 80, height: 80 }} pointerEvents="none" />
       {soldOut || paused ? (
         <Button
-          title={paused ? 'Seller is away' : 'Email me when it\'s back'}
+          title={paused ? 'Seller is away' : p.stock_alert ? "We'll email you · Cancel" : "Email me when it's back"}
           icon={paused ? 'clock' : 'bell'}
-          kind={paused ? 'outline' : 'accent'}
+          kind={paused || p.stock_alert ? 'outline' : 'accent'}
           block
+          loading={alert.isPending}
           style={{ flex: 1 }}
-          onPress={paused ? undefined : () => toast('We\'ll let you know when it\'s back.', 'info')}
+          onPress={paused ? undefined : () => (signedIn ? alert.mutate() : router.push('/sign-in'))}
           disabled={paused}
         />
       ) : (

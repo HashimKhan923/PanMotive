@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Shop;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Shop\ShopPresenter;
 use App\Models\Banner;
+use App\Models\Brand;
 use App\Models\Bundle;
 use App\Models\Category;
 use App\Models\Product;
@@ -92,13 +93,13 @@ class CatalogController extends Controller
     public function products(Request $request): JsonResponse
     {
         $request->validate([
-            'q' => 'nullable|string|max:120', 'category' => 'nullable|string|max:120', 'condition' => 'nullable|in:new,open_box,used,refurbished',
+            'q' => 'nullable|string|max:120', 'category' => 'nullable|string|max:120', 'brand' => 'nullable|string|max:120', 'condition' => 'nullable|in:new,open_box,used,refurbished',
             'make' => 'nullable|string|max:80', 'model' => 'nullable|string|max:80', 'vehicleId' => 'nullable|integer',
             'sort' => 'nullable|in:,relevance,newest,price_asc,price_desc', 'page' => 'nullable|integer|min:1|max:500',
             'per_page' => 'nullable|integer|min:6|max:48', 'facets' => 'nullable|boolean',
         ]);
 
-        $search = ShopQuery::make($request->only(['q', 'category', 'condition', 'make', 'model', 'vehicleId', 'sort']));
+        $search = ShopQuery::make($request->only(['q', 'category', 'brand', 'condition', 'make', 'model', 'vehicleId', 'sort']));
         $results = $search->results((int) $request->input('per_page', 24), (int) $request->input('page', 1));
         $results->getCollection()->loadCount('activeVariants');
 
@@ -115,6 +116,15 @@ class CatalogController extends Controller
                 'categories' => $search->categoryTree()->map(fn ($c) => $present->category($c))->values(),
                 'conditions' => $search->conditionCounts(),
                 'selected_category' => $search->selectedCategory()?->only(['name', 'slug', 'parent_id']),
+                // Same brand list as the website's shop filter: brands with listings under the other filters.
+                'brands' => (function () use ($search, $request) {
+                    $counts = $search->brandCounts();
+
+                    return Brand::orderBy('name')->get(['id', 'name', 'slug'])
+                        ->map(fn ($b) => ['name' => $b->name, 'slug' => $b->slug, 'count' => (int) ($counts[$b->id] ?? 0)])
+                        ->filter(fn ($b) => $b['count'] > 0 || $b['slug'] === $request->input('brand'))->values();
+                })(),
+                'selected_brand' => $request->filled('brand') ? Brand::where('slug', $request->input('brand'))->first(['name', 'slug']) : null,
             ];
         }
 
@@ -191,6 +201,8 @@ class CatalogController extends Controller
                 'message' => $sp->vacation_message ?: 'This seller is away — dispatch may be delayed.',
                 'until' => $sp->vacation_until?->toDateString(), 'paused' => $sp->salesPaused(),
             ] : null,
+            'stock_alert' => $request->user() !== null
+                && \App\Models\StockAlert::where('user_id', $request->user()->id)->where('product_id', $product->id)->whereNull('notified_at')->exists(),
             'accepts_offers' => (bool) $product->accepts_offers && $variants->isEmpty(),
             'subscription' => $product->subscription_enabled && $variants->isEmpty() && $product->quantity > 0 ? [
                 'pct' => (float) $product->subscription_discount_pct,

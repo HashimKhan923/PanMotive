@@ -22,7 +22,7 @@ import { Text } from '@/ui/Text';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
 
-type Filters = { q: string; category: string; condition: string; make: string; model: string; vehicleId: string; sort: string };
+type Filters = { q: string; category: string; brand: string; condition: string; make: string; model: string; vehicleId: string; sort: string };
 
 const SORTS: [string, string][] = [
   ['', 'Best match'],
@@ -43,6 +43,7 @@ export default function ShopScreen() {
   const [f, setF] = useState<Filters>({
     q: params.q ?? '',
     category: params.category ?? '',
+    brand: params.brand ?? '',
     condition: params.condition ?? '',
     make: params.make ?? '',
     model: params.model ?? '',
@@ -64,7 +65,7 @@ export default function ShopScreen() {
   const products = useMemo(() => q.data?.pages.flatMap((p) => p.products) ?? [], [q.data]);
   const facets = first?.facets;
   const total = first?.meta.total ?? 0;
-  const title = facets?.selected_category?.name ?? (f.q ? `"${f.q}"` : 'All parts');
+  const title = facets?.selected_category?.name ?? facets?.selected_brand?.name ?? (f.q ? `"${f.q}"` : 'All parts');
 
   const set = (patch: Partial<Filters>) => {
     haptic('selection');
@@ -74,6 +75,7 @@ export default function ShopScreen() {
   const chips: { key: keyof Filters; label: string }[] = [];
   if (f.q) chips.push({ key: 'q', label: `"${f.q}"` });
   if (f.category) chips.push({ key: 'category', label: facets?.selected_category?.name ?? f.category });
+  if (f.brand) chips.push({ key: 'brand', label: facets?.selected_brand?.name ?? f.brand });
   if (f.condition) chips.push({ key: 'condition', label: f.condition.charAt(0).toUpperCase() + f.condition.slice(1) });
   if (f.make) chips.push({ key: 'make', label: [f.make, f.model].filter(Boolean).join(' ') });
   if (f.vehicleId) chips.push({ key: 'vehicleId', label: vehicle && String(vehicle.id) === f.vehicleId ? `Fits ${vehicle.label}` : 'Selected vehicle' });
@@ -171,7 +173,7 @@ export default function ShopScreen() {
         </View>
       ) : products.length === 0 ? (
         <Empty icon="search" title="No parts found" body="Try fewer words, a part number, or remove a filter.">
-          {chips.length ? <Button title="Clear filters" kind="outline" onPress={() => setF({ q: '', category: '', condition: '', make: '', model: '', vehicleId: '', sort: f.sort })} /> : null}
+          {chips.length ? <Button title="Clear filters" kind="outline" onPress={() => setF({ q: '', category: '', brand: '', condition: '', make: '', model: '', vehicleId: '', sort: f.sort })} /> : null}
         </Empty>
       ) : (
         <FlashList
@@ -215,7 +217,7 @@ export default function ShopScreen() {
         title="Filters"
         footer={
           <>
-            <Button title="Clear all" kind="outline" style={{ flex: 1 }} onPress={() => setF({ q: f.q, category: '', condition: '', make: '', model: '', vehicleId: '', sort: f.sort })} />
+            <Button title="Clear all" kind="outline" style={{ flex: 1 }} onPress={() => setF({ q: f.q, category: '', brand: '', condition: '', make: '', model: '', vehicleId: '', sort: f.sort })} />
             <Button title={`Show ${total.toLocaleString()} results`} style={{ flex: 1.6 }} onPress={() => setSheet(null)} />
           </>
         }>
@@ -250,6 +252,20 @@ export default function ShopScreen() {
               </View>
             ))}
           </View>
+
+          {facets?.brands?.length ? (
+            <>
+              <Text variant="smallStrong" style={styles.group}>
+                Brand
+              </Text>
+              <View style={styles.wrap}>
+                <FilterChip label="Any" on={!f.brand} onPress={() => set({ brand: '' })} />
+                {facets.brands.map((b) => (
+                  <FilterChip key={b.slug} label={b.name} count={b.count} on={f.brand === b.slug} onPress={() => set({ brand: b.slug })} />
+                ))}
+              </View>
+            </>
+          ) : null}
 
           <Text variant="smallStrong" style={styles.group}>
             Condition

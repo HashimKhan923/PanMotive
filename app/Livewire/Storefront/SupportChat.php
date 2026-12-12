@@ -2,11 +2,7 @@
 
 namespace App\Livewire\Storefront;
 
-use App\Models\AdminAlert;
-use App\Notifications\AccountNotice;
-use App\Services\AI\AiClient;
-use App\Support\MailSettings;
-use Illuminate\Support\Facades\Notification;
+use App\Services\Support\SupportAssistant;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -15,6 +11,7 @@ use Livewire\Component;
 /**
  * The help bubble on every shop page: an AI assistant for general questions, and a real hand-off to the
  * support mailbox when the shopper asks for a person (an email with the conversation + an admin alert).
+ * The answers and the hand-off live in SupportAssistant, shared with the app's Help chat.
  */
 class SupportChat extends Component
 {
@@ -37,18 +34,12 @@ class SupportChat extends Component
 
     public string $email = '';
 
-    protected string $systemPrompt = 'You are Panmotive\'s customer support assistant for an automotive parts marketplace. '
-        .'Help with order status, return policy (30-day returns, buyer-initiated via Order page), shipping questions, '
-        .'and general fitment guidance. If asked something requiring account-specific data you don\'t have access to, '
-        .'or anything about payments/disputes, tell the customer to tap "Talk to a person" and stop there. '
-        .'Keep responses under 4 sentences.';
-
     public function mount(): void
     {
         $this->email = (string) (auth()->user()?->email ?? '');
     }
 
-    public function send(AiClient $ai): void
+    public function send(SupportAssistant $assistant): void
     {
         $text = Str::limit(trim($this->input), 1000, '');
         if ($text === '') {
@@ -67,17 +58,13 @@ class SupportChat extends Component
         $this->messages[] = ['role' => 'user', 'content' => $text];
         $this->input = '';
 
-        if (preg_match('/\b(human|person|agent|someone real|real person|representative)\b/i', $text)) {
+        if ($assistant->wantsPerson($text)) {
             $this->askForPerson();
 
             return;
         }
 
-        $history = collect($this->messages)->take(-12)->map(fn ($m) => "{$m['role']}: {$m['content']}")->implode("\n");
-        $reply = $ai->complete($this->systemPrompt, $history, maxTokens: 300)
-            ?: "I'm having trouble answering right now. Tap \"Talk to a person\" and our team will email you.";
-
-        $this->say($reply);
+        $this->say($assistant->reply($this->messages));
     }
 
     public function askForPerson(): void
@@ -91,7 +78,7 @@ class SupportChat extends Component
         $this->say('Sure. Leave your email and our support team will reply there, usually within one business day.');
     }
 
-    public function requestHuman(): void
+    public function requestHuman(SupportAssistant $assistant): void
     {
         if ($this->handedOff) {
             return;
@@ -106,19 +93,7 @@ class SupportChat extends Component
         }
         RateLimiter::hit($key, 3600);
 
-        $who = auth()->user();
-        $transcript = collect($this->messages)
-            ->map(fn ($m) => ($m['role'] === 'user' ? 'Shopper' : 'Assistant').': '.$m['content'])
-            ->implode("\n\n");
-        $body = "A shopper asked to talk to a person.\n\n"
-            ."Reply to: {$this->email}".($who ? " (signed in as {$who->name}, user #{$who->id})" : ' (guest)')."\n"
-            .'Page: '.Str::limit((string) request()->header('Referer', url()->previous()), 200)."\n\n"
-            ."Conversation:\n\n".($transcript ?: '(no messages)');
-
-        Notification::route('mail', MailSettings::supportEmail())
-            ->notify(new AccountNotice('Support request from '.$this->email, $body));
-        $lastAsk = (string) (collect($this->messages)->where('role', 'user')->last()['content'] ?? '');
-        AdminAlert::create(['type' => 'support_request', 'message' => Str::limit('Support request from '.$this->email.': '.$lastAsk, 250)]);
+        $assistant->handOff($this->email, $this->messages, auth()->user(), (string) request()->header('Referer', url()->previous()));
 
         $this->handoff = false;
         $this->handedOff = true;

@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
@@ -7,7 +7,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeInDown, FadeOutLeft, LinearTransition, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ApiError, api, patch } from '@/api/client';
+import { ApiError, api, patch, post } from '@/api/client';
 import type { Cart, CartLine } from '@/api/types';
 import { useCart, useSetCart } from '@/state/cart';
 import { useGarage } from '@/state/session';
@@ -166,6 +166,17 @@ function Line({ line: l }: { line: CartLine }) {
     },
   });
 
+  const qc = useQueryClient();
+  const save = useMutation({
+    mutationFn: () => post<Cart>('/cart/save-for-later', { product_id: l.product_id, variant_id: l.variant_id }),
+    onSuccess: (cart) => {
+      setCart(cart);
+      void qc.invalidateQueries({ queryKey: ['wishlist'] });
+      toast('Moved to saved items', 'success');
+    },
+    onError: (e) => toast(e instanceof ApiError ? e.message : "Couldn't save that.", 'error'),
+  });
+
   // A plain function for the gesture thread to call back (it cannot reach into the mutation object).
   const removeLine = () => remove.mutate();
   const swipe = Gesture.Pan()
@@ -203,6 +214,12 @@ function Line({ line: l }: { line: CartLine }) {
                 {l.variant}
               </Text>
             ) : null}
+            <Press haptic="selection" onPress={() => save.mutate()} disabled={save.isPending} style={styles.saveLink} accessibilityLabel={`Save ${l.title} for later`}>
+              <Icon name="heart" size={14} color={c.muted} />
+              <Text variant="small" tone="muted" style={{ textDecorationLine: 'underline' }}>
+                Save for later
+              </Text>
+            </Press>
             <View style={styles.lineFoot}>
               <View>
                 <Text variant="bodyStrong">{money(l.line_total)}</Text>
@@ -272,6 +289,7 @@ const styles = StyleSheet.create({
   line: { flexDirection: 'row', gap: 12, padding: 14, borderTopWidth: StyleSheet.hairlineWidth },
   bin: { position: 'absolute', right: 0, top: 0, bottom: 0, width: 120, backgroundColor: palette.red, alignItems: 'flex-end', justifyContent: 'center', paddingRight: 24 },
   img: { width: 76, height: 76, borderRadius: 12 },
+  saveLink: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start', marginTop: 4 },
   lineFoot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: radius.pill },
   stepBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
