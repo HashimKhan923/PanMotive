@@ -323,6 +323,81 @@ class CardBillingTest extends TestCase
         $this->assertTrue(app(MembershipService::class)->isActive($user->fresh()));
     }
 
+    /* ---------------- Webhook safety + direct check with Stripe ---------------- */
+
+    public function test_webhook_refuses_everything_while_no_secret_is_set(): void
+    {
+        $order = $this->deliveredOrder();
+        $order->update(['status' => OrderStatus::Placed]);
+        $payload = json_encode(['id' => 'evt_x', 'object' => 'event', 'type' => 'payment_intent.succeeded',
+            'data' => ['object' => ['id' => $order->stripe_payment_intent_id, 'object' => 'payment_intent']]]);
+
+        foreach ([null, ''] as $secret) {
+            config()->set('services.stripe.webhook_secret', $secret);
+            $t = time();
+            $this->call('POST', route('webhooks.stripe'), [], [], [], ['HTTP_STRIPE_SIGNATURE' => "t={$t},v1=".hash_hmac('sha256', "{$t}.{$payload}", ''), 'CONTENT_TYPE' => 'application/json'], $payload)->assertStatus(400);
+        }
+
+        $this->assertSame(OrderStatus::Placed, $order->fresh()->status);
+    }
+
+    private function stripeSays(string $status): void
+    {
+        config()->set('services.stripe.secret', 'sk_test_x');
+        $this->app->bind(\App\Services\Payments\OrderPaymentSync::class, function ($app) use ($status) {
+            return new class($app->make(\App\Services\Payments\OrderPaymentRecorder::class), $this->intent($status, 10000)) extends \App\Services\Payments\OrderPaymentSync
+            {
+                public function __construct($recorder, private object $answer)
+                {
+                    parent::__construct($recorder);
+                }
+
+                protected function retrieve(string $id): object
+                {
+                    return $this->answer;
+                }
+            };
+        });
+    }
+
+    private function unpaidOrder(): Order
+    {
+        $order = $this->deliveredOrder();
+        $order->update(['status' => OrderStatus::Placed]);
+        $order->items()->update(['status' => OrderStatus::Placed, 'delivered_at' => null]);
+
+        return $order->fresh();
+    }
+
+    public function test_confirmation_page_marks_order_paid_without_webhook(): void
+    {
+        $order = $this->unpaidOrder();
+        $this->stripeSays('succeeded');
+
+        $this->actingAs($order->buyer)->get(route('checkout.confirmation', $order->order_number))->assertOk();
+
+        $this->assertSame(OrderStatus::Paid, $order->fresh()->status);
+    }
+
+    public function test_paid_order_is_not_offered_a_second_payment(): void
+    {
+        $order = $this->unpaidOrder();
+        $this->stripeSays('succeeded');
+
+        $this->actingAs($order->buyer)->get(route('orders.pay', $order))->assertRedirect(route('orders.show', $order));
+        $this->assertSame(OrderStatus::Paid, $order->fresh()->status);
+    }
+
+    public function test_cleanup_keeps_orders_stripe_says_are_paid(): void
+    {
+        $order = $this->unpaidOrder();
+        $order->forceFill(['created_at' => now()->subDays(5)])->save();
+        $this->stripeSays('succeeded');
+
+        $this->assertSame(0, app(\App\Services\Orders\UnpaidOrderService::class)->expireStale());
+        $this->assertSame(OrderStatus::Paid, $order->fresh()->status);
+    }
+
     /* ---------------- Chargebacks ---------------- */
 
     private function deliveredOrder(): Order

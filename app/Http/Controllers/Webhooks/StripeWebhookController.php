@@ -13,11 +13,18 @@ class StripeWebhookController extends Controller
 {
     public function handle(Request $request)
     {
+        // Without a signing secret anyone could forge a "payment succeeded" call:
+        // an empty secret still produces a "valid" signature. Refuse everything.
+        $secret = (string) config('services.stripe.webhook_secret');
+        if (blank($secret)) {
+            return response('Webhook secret not configured', 400);
+        }
+
         try {
             $event = Webhook::constructEvent(
                 $request->getContent(),
                 $request->header('Stripe-Signature') ?? '',
-                config('services.stripe.webhook_secret') ?? ''
+                $secret
             );
         } catch (\Throwable $e) {
             return response('Invalid signature', 400);

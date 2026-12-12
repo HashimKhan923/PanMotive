@@ -45,6 +45,11 @@ class OrderController extends Controller
     {
         abort_unless($order->buyer_id === auth()->id(), 403);
 
+        // Never offer a second payment for an order Stripe has already been paid for.
+        if (app(\App\Services\Payments\OrderPaymentSync::class)->check($order) === 'processing') {
+            return redirect()->route('orders.show', $order)->with('status', 'Your payment is still processing. We\'ll email you when it clears.');
+        }
+
         if ($order->status !== OrderStatus::Placed) {
             return redirect()->route('orders.show', $order)
                 ->with('status', $order->status === OrderStatus::Cancelled ? 'This order was cancelled.' : 'This order is already paid.');

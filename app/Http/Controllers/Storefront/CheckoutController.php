@@ -114,6 +114,9 @@ class CheckoutController extends Controller
             403
         );
 
+        // The buyer is usually back before Stripe's webhook: confirm the payment now.
+        app(\App\Services\Payments\OrderPaymentSync::class)->check($order);
+
         return view('storefront.checkout.confirmation', compact('order'));
     }
 

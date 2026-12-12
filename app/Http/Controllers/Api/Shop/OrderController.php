@@ -124,6 +124,11 @@ class OrderController extends Controller
     {
         $order = $this->orderFor($request, $number);
 
+        // The app polls this after the pay sheet: ask Stripe ourselves, at most every few seconds.
+        if ($order->status === OrderStatus::Placed && \Illuminate\Support\Facades\Cache::add("pay-sync:{$order->id}", 1, 4)) {
+            app(\App\Services\Payments\OrderPaymentSync::class)->check($order);
+        }
+
         return response()->json([
             'number' => $order->order_number,
             'status' => $order->status->value,
@@ -136,6 +141,9 @@ class OrderController extends Controller
     public function pay(Request $request, string $number, CheckoutPaymentService $payments): JsonResponse
     {
         $order = $this->orderFor($request, $number);
+        if (app(\App\Services\Payments\OrderPaymentSync::class)->check($order) === 'processing') {
+            return response()->json(['message' => 'Your payment is still processing.'], 422);
+        }
         if ($order->status !== OrderStatus::Placed) {
             return response()->json(['message' => $order->status === OrderStatus::Cancelled ? 'This order was cancelled.' : 'This order is already paid.'], 422);
         }

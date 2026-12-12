@@ -27,6 +27,10 @@ class UnpaidOrderService
             ->with('items')
             ->chunkById(100, function ($orders) use (&$expired) {
                 foreach ($orders as $order) {
+                    // Paid (or paying) after all, or Stripe can't be asked right now: don't cancel.
+                    if (app(\App\Services\Payments\OrderPaymentSync::class)->check($order) !== 'unpaid') {
+                        continue;
+                    }
                     $this->cancel($order, 'unpaid', 'Payment not received in time');
                     $this->tellBuyer($order, new \App\Notifications\UnpaidOrderCancelled($order));
                     $expired++;
@@ -55,6 +59,9 @@ class UnpaidOrderService
             ->with('buyer')
             ->chunkById(100, function ($orders) use (&$sent) {
                 foreach ($orders as $order) {
+                    if (app(\App\Services\Payments\OrderPaymentSync::class)->check($order) !== 'unpaid') {
+                        continue;
+                    }
                     $order->forceFill(['payment_reminder_sent_at' => now()])->save();
                     $this->tellBuyer($order, new \App\Notifications\OrderPaymentReminder($order));
                     $sent++;
