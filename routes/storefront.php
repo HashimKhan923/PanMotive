@@ -123,6 +123,7 @@ Route::post('/track', [TrackController::class, 'lookup'])->middleware('throttle:
 Route::middleware('auth')->group(function () {
     Route::view('dashboard', 'dashboard')->middleware('verified')->name('dashboard');
     Route::view('profile', 'profile')->name('profile');
+    Route::view('/account/delete', 'storefront.delete-account')->name('account.delete');
 
 
     Route::get('/wallet', [WalletController::class, 'index'])->name('wallet.index');

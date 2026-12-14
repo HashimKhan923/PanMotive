@@ -8,7 +8,7 @@
     $label = trim(preg_replace('/\s*[|·—-]\s*' . preg_quote($name, '/') . '.*$/u', '', $raw));
     $label = ($label === $name || request()->routeIs('products.show')) ? '' : $label;
     // The app's task screens (checkout, orders, messages, saved parts): centred title, nothing on the right.
-    $plain = request()->routeIs('checkout.*', 'orders.*', 'messages.*', 'wishlist.*', 'wallet.index', 'plus.show', 'subscriptions.index', 'track.*', 'guides.*', 'fit-guarantee', 'compare.index');
+    $plain = request()->routeIs('checkout.*', 'orders.*', 'messages.*', 'wishlist.*', 'wallet.index', 'plus.show', 'subscriptions.index', 'track.*', 'guides.*', 'fit-guarantee', 'compare.index', 'profile', 'account.delete', 'marketing.preferences', 'affiliate.dashboard');
     $label = match (true) {
         request()->routeIs('wishlist.*') => 'Saved parts',
         request()->routeIs('orders.index') => 'Orders',
@@ -20,6 +20,10 @@
         request()->routeIs('guides.show') => 'Guide',
         request()->routeIs('fit-guarantee') => 'Fit Guarantee',
         request()->routeIs('compare.index') => 'Compare',
+        request()->routeIs('marketing.preferences') => 'Notifications & emails',
+        request()->routeIs('affiliate.dashboard') => 'Affiliate links',
+        request()->routeIs('profile') => 'Profile & password',
+        request()->routeIs('account.delete') => 'Delete account',
         default => $label,
     };
     $backTo = match (true) {

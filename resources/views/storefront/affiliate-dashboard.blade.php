@@ -2,7 +2,8 @@
 @section('title', 'Affiliate dashboard')
 
 @section('content')
-<div class="container-x max-w-2xl py-10">
+@include('storefront.phone.affiliates')
+<div class="hidden md:block container-x max-w-2xl py-10">
     <h1 class="text-2xl font-bold">Affiliate dashboard</h1>
     <p class="mt-1 text-sm text-muted">Your links and earnings across stores. Commission is paid to your Panmotive credit once orders are delivered.</p>
 

@@ -369,3 +369,22 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; dis
 .pa-cmp-row:nth-child(odd) { background: rgb(var(--c-surface-2)); }
 .pa-cmp-row > :first-child { width: 110px; flex: none; }
 .pa-cmp-row > .pa-cmp-cell { width: 180px; padding: 0 10px; flex: none; }
+
+/* Stage 3c group 3: sign-in, profile, preferences (mobile/src/app/{sign-in,profile,preferences}.tsx) */
+.pa-auth { padding: 12px 24px 40px; }
+.pa-tabs2 { position: relative; display: grid; grid-template-columns: 1fr 1fr; border-radius: 12px; padding: 4px; margin-top: 24px; background: rgb(var(--c-surface-2)); }
+.pa-tabs2 a { height: 40px; display: grid; place-items: center; border-radius: 8px; font-size: 13px; line-height: 18px; font-weight: 600; color: rgb(var(--c-muted)); }
+.pa-tabs2 a.is-on { background: rgb(var(--c-bg)); color: rgb(var(--c-fg)); }
+.pa-field { display: flex; align-items: center; gap: 10px; height: 54px; border: 1.5px solid rgb(var(--c-line)); border-radius: 12px; padding: 0 14px; background: rgb(var(--c-surface)); color: rgb(var(--c-muted)); }
+.pa-field:focus-within { border-color: rgb(var(--c-fg)); }
+.pa-field.is-error { border-color: #E51B2B; }
+.pa-field input { flex: 1; min-width: 0; height: 100%; border: 0; padding: 0; background: transparent; font-size: 16px; color: rgb(var(--c-fg)); box-shadow: none; }
+.pa-field input:focus { outline: none; box-shadow: none; }
+.pa-group { border: 1px solid rgb(var(--c-line)); border-radius: 16px; overflow: hidden; background: rgb(var(--c-surface)); }
+.pa-group-title { font-size: 12px; line-height: 16px; color: rgb(var(--c-muted)); margin: 0 0 8px 4px; }
+.pa-switchrow { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; text-align: left; }
+.pa-switchrow + .pa-switchrow { border-top: 1px solid rgb(var(--c-line)); }
+.pa-switch { width: 50px; height: 30px; border-radius: 15px; padding: 3px; flex: none; background: rgb(var(--c-surface-2)); display: flex; transition: background-color .24s ease; }
+.pa-switch::after { content: ''; width: 24px; height: 24px; border-radius: 12px; background: #fff; transition: transform .24s cubic-bezier(.22, 1, .36, 1); }
+.pa-switch.is-on { background: #E51B2B; }
+.pa-switch.is-on::after { transform: translateX(20px); }

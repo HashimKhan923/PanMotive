@@ -104,7 +104,7 @@
             @csrf
             <button type="submit" class="pa-btn pa-btn-outline w-full">Sign out</button>
         </form>
-        <a href="{{ route('profile') }}" class="pa-btn pa-btn-ghost w-full">Delete account</a>
+        <a href="{{ route('account.delete') }}" class="pa-btn pa-btn-ghost w-full">Delete account</a>
     </div>
 @endif
 

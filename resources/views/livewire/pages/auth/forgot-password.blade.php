@@ -40,6 +40,23 @@ new #[Layout('layouts.guest')] class extends Component
 }; ?>
 
 <div>
+    @if (\App\Support\Portal::current() === \App\Support\Portal::SHOP)
+        <x-phone.auth title="Reset your password" sub="We'll email you a link to choose a new password.">
+            @if (session('status'))<p class="pa-good pa-small-s mb-3" role="status">{{ session('status') }}</p>@endif
+            <form wire:submit="sendPasswordResetLink" class="grid gap-3">
+                <div>
+                    <label class="pa-field {{ $errors->has('email') ? 'is-error' : '' }}">
+                        <x-ui.icon name="mail" class="h-[18px] w-[18px]" />
+                        <input wire:model="email" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="Email" aria-label="Email">
+                    </label>
+                    @error('email')<span class="pa-err">{{ $message }}</span>@enderror
+                </div>
+                <button class="pa-btn pa-btn-primary pa-btn-lg mt-1.5 w-full" wire:loading.attr="disabled" wire:target="sendPasswordResetLink">Send reset link</button>
+                <a href="{{ route('login') }}" wire:navigate class="pa-btn pa-btn-ghost w-full">Back to sign in</a>
+            </form>
+        </x-phone.auth>
+    @endif
+    <div class="{{ \App\Support\Portal::current() === \App\Support\Portal::SHOP ? 'hidden md:block' : '' }}">
     <div class="mb-4 text-sm text-muted">
         {{ __('Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.') }}
     </div>
@@ -61,4 +78,5 @@ new #[Layout('layouts.guest')] class extends Component
             </x-primary-button>
         </div>
     </form>
+</div>
 </div>

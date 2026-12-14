@@ -38,8 +38,10 @@
         </div>
 
         {{-- form panel --}}
-        <div class="flex flex-col items-center justify-center px-6 py-12">
-            <a href="/" wire:navigate class="mb-8 flex items-center lg:hidden" aria-label="Panmotive home">
+        {{-- Shopper sign-in on phones draws the app's own screen (logo + close), so no padding or logo here. --}}
+        @php($shopPhone = \App\Support\Portal::current() === \App\Support\Portal::SHOP)
+        <div class="flex flex-col items-center {{ $shopPhone ? 'justify-start md:justify-center md:px-6 md:py-12' : 'justify-center px-6 py-12' }}">
+            <a href="/" wire:navigate class="mb-8 {{ $shopPhone ? 'hidden md:flex' : 'flex' }} items-center lg:hidden" aria-label="Panmotive home">
                 <x-ui.logo variant="stacked" class="h-16 w-auto" />
             </a>
 

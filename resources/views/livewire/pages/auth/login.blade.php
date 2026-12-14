@@ -52,6 +52,32 @@ new #[Layout('layouts.guest')] class extends Component
 
 <div>
     @php($portal = Portal::current())
+    @if ($portal === Portal::SHOP)
+        <x-phone.auth title="Welcome back" sub="Sign in to track orders, manage saved parts and spend your cashback." tab="login">
+            @if (session('status'))<p class="pa-good pa-small-s mb-3" role="status">{{ session('status') }}</p>@endif
+            <form wire:submit="login" class="grid gap-3" x-data="{ show: false }" x-init="if (matchMedia('(max-width: 767px)').matches) $wire.form.remember = true">
+                <div>
+                    <label class="pa-field {{ $errors->has('form.email') ? 'is-error' : '' }}">
+                        <x-ui.icon name="mail" class="h-[18px] w-[18px]" />
+                        <input wire:model="form.email" type="email" name="email" required autocomplete="username" inputmode="email" placeholder="Email" aria-label="Email">
+                    </label>
+                    @error('form.email')<span class="pa-err">{{ $message }}</span>@enderror
+                </div>
+                <div>
+                    <label class="pa-field {{ $errors->has('form.password') ? 'is-error' : '' }}">
+                        <x-ui.icon name="shield" class="h-[18px] w-[18px]" />
+                        <input wire:model="form.password" :type="show ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password" placeholder="Password" aria-label="Password">
+                        <button type="button" class="pa-small-s pa-muted" @click="show = ! show" x-text="show ? 'Hide' : 'Show'" :aria-label="show ? 'Hide password' : 'Show password'">Show</button>
+                    </label>
+                    @error('form.password')<span class="pa-err">{{ $message }}</span>@enderror
+                </div>
+                <a href="{{ route('password.request') }}" wire:navigate class="pa-small-s justify-self-end underline">Forgot password?</a>
+                <button class="pa-btn pa-btn-primary pa-btn-lg mt-1.5 w-full" wire:loading.attr="disabled" wire:target="login">Sign in</button>
+            </form>
+            <div class="mt-[22px] grid gap-3"><x-auth.google-button label="Continue with Google" divider="before" /></div>
+        </x-phone.auth>
+    @endif
+    <div class="{{ $portal === Portal::SHOP ? 'hidden md:block' : '' }}">
     @if ($portal === Portal::ADMIN)
         <h1 class="text-2xl font-bold">Admin console</h1>
         <p class="mt-1 text-sm text-muted">Staff only. Staff accounts are created by an admin.</p>
@@ -107,4 +133,5 @@ new #[Layout('layouts.guest')] class extends Component
             </p>
         @endif
     </form>
+</div>
 </div>

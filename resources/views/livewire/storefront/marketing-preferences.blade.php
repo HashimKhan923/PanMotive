@@ -1,4 +1,6 @@
-<div class="container-x max-w-2xl py-10">
+<div>
+@include('storefront.phone.preferences')
+<div class="hidden md:block container-x max-w-2xl py-10">
     <h1 class="text-2xl font-bold sm:text-3xl">Email &amp; marketing preferences</h1>
     <p class="mt-1 text-sm text-muted">Choose which emails we send you. Order updates, receipts, refunds, account and security emails always arrive.</p>
 
@@ -66,4 +68,5 @@
             </div>
         @endif
     </div>
+</div>
 </div>

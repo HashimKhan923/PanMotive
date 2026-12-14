@@ -264,4 +264,40 @@ class PhoneLayoutTest extends TestCase
             ->call('ask', 1)->assertSee('How do returns work?')->assertSee('Returns are easy.')
             ->call('ask', 99)->call('askForPerson')->assertSee('Send to support');
     }
+
+    public function test_sign_in_create_account_and_reset_are_the_app_screens(): void
+    {
+        $this->get(route('login'))->assertOk()->assertSee('pa-tabs2', false)->assertSee('Welcome back')->assertSee('Forgot password?');
+        $this->get(route('register'))->assertOk()->assertSee('Create your account')->assertSee('Full name');
+        $this->get(route('password.request'))->assertOk()->assertSee('Reset your password')->assertSee('Back to sign in');
+
+        // One password box on phones: the confirmation is filled from it, and sign-up returns to checkout.
+        $this->get(route('register', ['redirect' => route('checkout.index')]));
+        \Livewire\Volt\Volt::test('pages.auth.register')
+            ->set('name', 'Rae Buyer')->set('email', 'rae@example.com')->set('password', 'Secret-pass-123')->set('password_confirmation', 'Secret-pass-123')
+            ->call('register')->assertRedirect(route('checkout.index'));
+        $this->assertAuthenticated();
+    }
+
+    public function test_profile_preferences_affiliates_and_delete_account(): void
+    {
+        $buyer = User::factory()->create(['name' => 'Rae Buyer', 'password' => bcrypt('old-password-1')]);
+        $this->actingAs($buyer)->get(route('profile'))->assertOk()->assertSee('Your details')->assertSee('Change password')->assertSee('Profile Information');
+
+        Livewire::test(\App\Livewire\Storefront\PhoneProfile::class)
+            ->set('name', 'Rae B')->set('phone', '512 555 0100')->call('saveProfile')->assertHasNoErrors()
+            ->set('current_password', 'wrong')->set('password', 'New-password-22')->call('savePassword')->assertHasErrors('current_password')
+            ->set('current_password', 'old-password-1')->set('password', 'New-password-22')->call('savePassword')->assertHasNoErrors();
+        $this->assertSame('Rae B', $buyer->fresh()->name);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('New-password-22', $buyer->fresh()->password));
+
+        $this->get(route('marketing.preferences'))->assertOk()->assertSee('pa-switchrow', false)->assertSee('Emails from stores')->assertSee('Text messages');
+        $this->get(route('affiliate.dashboard'))->assertOk()->assertSee('No affiliate programs yet');
+
+        $this->get(route('account.delete'))->assertOk()->assertSee('Delete my account')->assertSee('Wallet credit is lost.');
+        Livewire::test(\App\Livewire\Storefront\PhoneDeleteAccount::class)->set('password', 'nope')->call('delete')->assertHasErrors('password');
+        $this->assertNotSoftDeleted($buyer);
+        Livewire::test(\App\Livewire\Storefront\PhoneDeleteAccount::class)->set('password', 'New-password-22')->call('delete')->assertRedirect('/');
+        $this->assertSoftDeleted($buyer);
+    }
 }

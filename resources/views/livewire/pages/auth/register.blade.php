@@ -22,6 +22,11 @@ new #[Layout('layouts.guest')] class extends Component
         // Staff accounts are made by an admin, never by signing up on the console.
         abort_if(\App\Support\Portal::isAdmin(), 404);
         $this->ref = (string) request()->query('ref', '');
+        // Like sign-in: a sign-up link can say where to go afterwards (e.g. back to checkout), only on our own site.
+        $back = (string) request()->query('redirect', '');
+        if ($back !== '' && parse_url($back, PHP_URL_HOST) === request()->getHost()) {
+            session()->put('url.intended', $back);
+        }
     }
 
     /**
@@ -59,11 +64,43 @@ new #[Layout('layouts.guest')] class extends Component
         // On the seller portal a new account goes straight on to setting up the store.
         \App\Support\Portal::isSeller()
             ? $this->redirect(route('seller.onboarding.start'))
-            : $this->redirect(route('dashboard', absolute: false), navigate: true);
+            : $this->redirectIntended(default: route('dashboard', absolute: false), navigate: true);
     }
 }; ?>
 
 <div>
+    @if (\App\Support\Portal::current() === \App\Support\Portal::SHOP)
+        <x-phone.auth title="Create your account" sub="Track orders, message sellers and earn cashback on delivered orders." tab="register">
+            <form wire:submit="register" class="grid gap-3" x-data="{ show: false }">
+                <div>
+                    <label class="pa-field {{ $errors->has('name') ? 'is-error' : '' }}">
+                        <x-ui.icon name="user" class="h-[18px] w-[18px]" />
+                        <input wire:model="name" type="text" name="name" required autocomplete="name" placeholder="Full name" aria-label="Full name">
+                    </label>
+                    @error('name')<span class="pa-err">{{ $message }}</span>@enderror
+                </div>
+                <div>
+                    <label class="pa-field {{ $errors->has('email') ? 'is-error' : '' }}">
+                        <x-ui.icon name="mail" class="h-[18px] w-[18px]" />
+                        <input wire:model="email" type="email" name="email" required autocomplete="username" inputmode="email" placeholder="Email" aria-label="Email">
+                    </label>
+                    @error('email')<span class="pa-err">{{ $message }}</span>@enderror
+                </div>
+                <div>
+                    {{-- One password box like the app; Show lets people check it, so it doubles as the confirmation. --}}
+                    <label class="pa-field {{ $errors->has('password') ? 'is-error' : '' }}">
+                        <x-ui.icon name="shield" class="h-[18px] w-[18px]" />
+                        <input wire:model="password" @input="$wire.password_confirmation = $el.value" :type="show ? 'text' : 'password'" type="password" name="password" required autocomplete="new-password" placeholder="Password" aria-label="Password">
+                        <button type="button" class="pa-small-s pa-muted" @click="show = ! show" x-text="show ? 'Hide' : 'Show'" :aria-label="show ? 'Hide password' : 'Show password'">Show</button>
+                    </label>
+                    @error('password')<span class="pa-err">{{ $message }}</span>@enderror
+                </div>
+                <button class="pa-btn pa-btn-primary pa-btn-lg mt-1.5 w-full" wire:loading.attr="disabled" wire:target="register">Create account</button>
+            </form>
+            <div class="mt-[22px] grid gap-3"><x-auth.google-button label="Sign up with Google" divider="before" /></div>
+        </x-phone.auth>
+    @endif
+    <div class="{{ \App\Support\Portal::current() === \App\Support\Portal::SHOP ? 'hidden md:block' : '' }}">
     @if (\App\Support\Portal::isSeller())
         <h1 class="text-2xl font-bold">Create your seller account</h1>
         <p class="mt-1 text-sm text-muted">Free to join. Next you'll set up your store and get approved.</p>
@@ -115,4 +152,5 @@ new #[Layout('layouts.guest')] class extends Component
             <a href="{{ route('login') }}" wire:navigate class="font-medium text-fg underline underline-offset-2">{{ __('Log in') }}</a>
         </p>
     </form>
+</div>
 </div>
