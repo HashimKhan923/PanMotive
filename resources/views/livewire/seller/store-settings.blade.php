@@ -73,7 +73,7 @@
                         <input wire:model="ship_from.state" class="input" placeholder="State" maxlength="40" aria-label="State">
                         <input wire:model="ship_from.postal_code" class="input" placeholder="ZIP" maxlength="10" aria-label="ZIP code">
                     </div>
-                    <input wire:model="ship_from.phone" class="input" placeholder="Phone (carriers may require it)" aria-label="Phone">
+                    <input wire:model="ship_from.phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="17" data-us-phone class="input" placeholder="US phone, (555) 123-4567 (carriers may require it)" aria-label="US phone">
                 </div>
                 @foreach (['ship_from.line1', 'ship_from.city', 'ship_from.state', 'ship_from.postal_code', 'ship_from.phone'] as $f)
                     @error($f) <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror

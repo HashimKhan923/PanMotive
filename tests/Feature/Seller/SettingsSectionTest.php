@@ -127,6 +127,19 @@ class SettingsSectionTest extends TestCase
         $this->assertSame(60, $p->return_window_days);
     }
 
+    public function test_ship_from_phone_must_be_a_us_number(): void
+    {
+        $seller = $this->seller();
+        $addr = fn ($t) => $t->set('ship_from.line1', '12 Dock St')->set('ship_from.city', 'Austin')->set('ship_from.state', 'TX')->set('ship_from.postal_code', '78701');
+
+        foreach (['+923410225636', '+44 20 7946 0958', '512555010', '(512) 555-0100 ext'] as $bad) {
+            $addr(Livewire::actingAs($seller)->test(StoreSettings::class))->set('ship_from.phone', $bad)->call('save')->assertHasErrors('ship_from.phone');
+        }
+        $addr(Livewire::actingAs($seller)->test(StoreSettings::class))->set('ship_from.phone', '512 555 0100')->call('save')->assertHasNoErrors();
+        $this->assertSame('+15125550100', $seller->sellerProfile->fresh()->ship_from['phone']);
+        Livewire::actingAs($seller)->test(StoreSettings::class)->assertSet('ship_from.phone', '(512) 555-0100');
+    }
+
     public function test_seller_return_window_is_honoured_and_shown(): void
     {
         $seller = $this->seller(['return_window_days' => 60, 'return_shipping' => 'seller']);

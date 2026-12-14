@@ -80,6 +80,7 @@ class StoreSettings extends Component
         $this->return_window_days = (int) ($profile->return_window_days ?: 30);
         $this->return_shipping = $profile->return_shipping ?: 'buyer';
         $this->ship_from = array_merge($this->ship_from, array_map(fn ($v) => (string) $v, $profile->ship_from ?? []));
+        $this->ship_from['phone'] = \App\Rules\UsPhone::display($this->ship_from['phone']);
         $this->handling_fee = (float) ($profile->handling_fee ?? 0);
         $this->free_shipping_threshold = $profile->free_shipping_threshold !== null ? (float) $profile->free_shipping_threshold : null;
         $this->default_carrier = $s['default_carrier'] ?? 'usps';
@@ -103,7 +104,7 @@ class StoreSettings extends Component
             'ship_from.city' => 'nullable|required_with:ship_from.line1|string|max:80',
             'ship_from.state' => 'nullable|required_with:ship_from.line1|string|max:40',
             'ship_from.postal_code' => ['nullable', 'required_with:ship_from.line1', 'regex:/^\d{5}(-\d{4})?$/'],
-            'ship_from.phone' => ['nullable', 'regex:/^\+?[0-9 ()\-.]{10,20}$/'],
+            'ship_from.phone' => ['nullable', 'string', 'max:30', new \App\Rules\UsPhone], // ships from the US only
         ], ['ship_from.postal_code.regex' => 'Enter a 5-digit ZIP code.'], [
             'ship_from.line1' => 'street address', 'ship_from.city' => 'city', 'ship_from.state' => 'state', 'ship_from.postal_code' => 'ZIP code',
         ]);
@@ -111,6 +112,7 @@ class StoreSettings extends Component
         $profile = auth()->user()->sellerProfile;
         $shipFrom = array_map(fn ($v) => trim((string) $v), $this->ship_from);
         $shipFrom['state'] = \App\Services\Shipping\ShippingEstimateService::normalizeState($shipFrom['state']) ?? $shipFrom['state'];
+        $shipFrom['phone'] = (string) \App\Rules\UsPhone::clean($shipFrom['phone']);
 
         $profile->update([
             'business_name' => $this->business_name,
