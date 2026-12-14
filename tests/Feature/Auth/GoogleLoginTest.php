@@ -99,4 +99,68 @@ class GoogleLoginTest extends TestCase
         $this->get(route('auth.google', ['redirect' => 'https://evil.example/steal']));
         $this->assertNull(session('url.intended'));
     }
+
+    /** The app's flow: browser sign-in ends at panmotive://auth?code=…, the app swaps the code for a token. */
+    private function appGoogle(string $verifier, array $profile = []): string
+    {
+        $this->profile = $profile + ['sub' => 'g-app', 'email' => 'app.user@gmail.com', 'name' => 'App User', 'email_verified' => true];
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'g-token']),
+            'openidconnect.googleapis.com/v1/userinfo' => fn () => Http::response($this->profile),
+        ]);
+        $this->get(route('auth.google', ['app' => 1, 'challenge' => hash('sha256', $verifier)]))->assertRedirect();
+        $back = $this->get(route('auth.google.callback', ['code' => 'c', 'state' => session('google_oauth_state')]))->headers->get('Location');
+
+        return (string) $back;
+    }
+
+    public function test_the_app_signs_in_with_google_through_the_browser(): void
+    {
+        $verifier = str_repeat('v', 43);
+        $back = $this->appGoogle($verifier);
+        $this->assertStringStartsWith('panmotive://auth?code=', $back);
+        $this->assertGuest(); // the browser itself is not signed in to the website
+        parse_str((string) parse_url($back, PHP_URL_QUERY), $q);
+
+        // wrong secret: refused, and the code is used up
+        $this->postJson('/api/shop/v1/auth/google/exchange', ['code' => $q['code'], 'verifier' => str_repeat('x', 43)])
+            ->assertStatus(422)->assertJsonPath('code', 'invalid_code');
+        $this->postJson('/api/shop/v1/auth/google/exchange', ['code' => $q['code'], 'verifier' => $verifier])->assertStatus(422);
+
+        // a fresh run with the right secret works, once
+        parse_str((string) parse_url($this->appGoogle($verifier), PHP_URL_QUERY), $q);
+        $this->postJson('/api/shop/v1/auth/google/exchange', ['code' => $q['code'], 'verifier' => $verifier, 'device_name' => 'Panmotive Android app'])
+            ->assertOk()->assertJsonPath('user.email', 'app.user@gmail.com')->assertJsonStructure(['token']);
+        $this->assertSame('g-app', User::where('email', 'app.user@gmail.com')->value('google_id'));
+        $this->postJson('/api/shop/v1/auth/google/exchange', ['code' => $q['code'], 'verifier' => $verifier])->assertStatus(422);
+    }
+
+    public function test_app_google_errors_go_back_to_the_app(): void
+    {
+        $this->get(route('auth.google', ['app' => 1, 'challenge' => 'not-a-hash']))->assertStatus(422);
+
+        $verifier = str_repeat('v', 43);
+        $this->get(route('auth.google', ['app' => 1, 'challenge' => hash('sha256', $verifier)]));
+        $back = $this->get(route('auth.google.callback', ['code' => 'c', 'state' => 'wrong']))->headers->get('Location');
+        $this->assertStringStartsWith('panmotive://auth?error=', $back);
+
+        // suspended between the browser step and the swap
+        parse_str((string) parse_url($this->appGoogle($verifier), PHP_URL_QUERY), $q);
+        User::where('email', 'app.user@gmail.com')->update(['is_active' => false]);
+        $this->postJson('/api/shop/v1/auth/google/exchange', ['code' => $q['code'], 'verifier' => $verifier])->assertStatus(422);
+    }
+
+    public function test_the_app_flow_works_when_the_browser_is_signed_in_to_the_website(): void
+    {
+        $this->seed(RoleSeeder::class);
+        $other = User::factory()->create();
+        $this->actingAs($other);
+
+        // a signed-in website visitor is just sent on, as before
+        $this->get(route('auth.google'))->assertRedirect();
+        $this->assertStringNotContainsString('accounts.google.com', (string) $this->get(route('auth.google'))->headers->get('Location'));
+
+        $this->assertStringStartsWith('panmotive://auth?code=', $this->appGoogle(str_repeat('v', 43)));
+        $this->assertAuthenticatedAs($other);
+    }
 }

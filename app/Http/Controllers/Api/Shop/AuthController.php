@@ -14,6 +14,7 @@ use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
@@ -105,6 +106,30 @@ class AuthController extends Controller
         }
 
         return $this->signedIn($request, $user, $user->wasRecentlyCreated ? 201 : 200);
+    }
+
+    /**
+     * "Continue with Google" in the app: the browser flow (GoogleAuthController) ends with a one-time
+     * code sent back to panmotive://auth. The app swaps it here, proving it holds the secret behind
+     * the challenge it started with.
+     */
+    public function googleExchange(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:100'],
+            'verifier' => ['required', 'string', 'min:32', 'max:200'],
+        ]);
+
+        $saved = Cache::pull(\App\Http\Controllers\Auth\GoogleAuthController::appCodeKey($data['code']));
+        $user = is_array($saved) && hash_equals((string) $saved['challenge'], hash('sha256', $data['verifier']))
+            ? User::find($saved['user'])
+            : null;
+
+        if (! $user || $user->is_active === false) {
+            return response()->json(['message' => 'Google sign-in expired. Please try again.', 'code' => 'invalid_code'], 422);
+        }
+
+        return $this->signedIn($request, $user);
     }
 
     public function forgotPassword(Request $request): JsonResponse

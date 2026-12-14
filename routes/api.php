@@ -53,6 +53,7 @@ Route::prefix('shop/v1')->middleware([ShopApiContext::class, 'throttle:shop-api'
             Route::post('/auth/register', [Shop\AuthController::class, 'register'])->name('auth.register');
             Route::post('/auth/login', [Shop\AuthController::class, 'login'])->name('auth.login');
             Route::post('/auth/social/{provider}', [Shop\AuthController::class, 'social'])->name('auth.social');
+            Route::post('/auth/google/exchange', [Shop\AuthController::class, 'googleExchange'])->name('auth.google.exchange');
             Route::post('/auth/forgot-password', [Shop\AuthController::class, 'forgotPassword'])->name('auth.forgot');
         });
 

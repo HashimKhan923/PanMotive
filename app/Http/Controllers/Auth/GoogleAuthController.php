@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Services\Auth\SocialAccountService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -15,6 +16,15 @@ use Illuminate\Support\Str;
  */
 class GoogleAuthController extends Controller
 {
+    /** The shopping app opens this flow in a browser and gets sent back here with a one-time code. */
+    public const APP_RETURN = 'panmotive://auth';
+
+    /** Cache key for a one-time app code (only its hash is stored). */
+    public static function appCodeKey(string $code): string
+    {
+        return 'google_app_code:'.hash('sha256', $code);
+    }
+
     public static function configured(): bool
     {
         return filled(config('services.google.client_id')) && filled(config('services.google.client_secret'));
@@ -36,6 +46,18 @@ class GoogleAuthController extends Controller
             $request->session()->put('url.intended', $back);
         }
 
+        // From the app: it sends the SHA-256 of a secret it keeps, and must show the secret to swap
+        // the code for a sign-in, so another app catching the panmotive:// link can't use it.
+        $request->session()->forget('google_app_challenge');
+        if (! $request->boolean('app') && Auth::check()) {
+            return redirect()->intended(route('dashboard', absolute: false));
+        }
+        if ($request->boolean('app')) {
+            $challenge = strtolower((string) $request->query('challenge', ''));
+            abort_unless(preg_match('/^[a-f0-9]{64}$/', $challenge) === 1, 422);
+            $request->session()->put('google_app_challenge', $challenge);
+        }
+
         $state = Str::random(40);
         $request->session()->put('google_oauth_state', $state);
 
@@ -52,7 +74,13 @@ class GoogleAuthController extends Controller
     public function callback(Request $request)
     {
         abort_unless(self::availableHere(), 404);
-        $fail = fn (string $msg) => redirect()->route('login')->withErrors(['form.email' => $msg]);
+        $challenge = $request->session()->pull('google_app_challenge');
+        $fail = fn (string $msg) => $challenge
+            ? redirect()->away(self::APP_RETURN.'?'.http_build_query(['error' => $msg]))
+            : redirect()->route('login')->withErrors(['form.email' => $msg]);
+        if (! $challenge && Auth::check()) {
+            return redirect()->intended(route('dashboard', absolute: false));
+        }
 
         if (! $request->filled('state') || $request->session()->pull('google_oauth_state') !== $request->state) {
             return $fail('Google sign-in expired. Please try again.');
@@ -82,6 +110,13 @@ class GoogleAuthController extends Controller
         );
         if (is_string($user)) {
             return $fail($user);
+        }
+
+        if ($challenge) {
+            $code = Str::random(48);
+            Cache::put(self::appCodeKey($code), ['user' => $user->id, 'challenge' => $challenge], now()->addMinutes(5));
+
+            return redirect()->away(self::APP_RETURN.'?'.http_build_query(['code' => $code]));
         }
 
         Auth::login($user, remember: true);
