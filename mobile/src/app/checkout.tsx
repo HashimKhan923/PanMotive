@@ -21,6 +21,7 @@ import { GUTTER } from '@/ui/Section';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
+import { formatUsPhone } from '@/ui/phone';
 import { font, palette, radius } from '@/theme/tokens';
 
 type Address = { name: string; line1: string; line2: string; city: string; state: string; postal_code: string; phone: string; email: string };
@@ -54,14 +55,14 @@ export default function CheckoutScreen() {
   useEffect(() => {
     void AsyncStorage.getItem(ADDRESS_KEY).then((raw) => {
       const saved = raw ? (JSON.parse(raw) as Address) : EMPTY;
-      setA({ ...saved, name: saved.name || user?.name || '', phone: saved.phone || user?.phone || '', email: saved.email || user?.email || '' });
+      setA({ ...saved, name: saved.name || user?.name || '', phone: formatUsPhone(saved.phone || user?.phone || ''), email: saved.email || user?.email || '' });
     });
   }, [user]);
 
   const field = (k: keyof Address) => ({
     value: a[k],
     onChangeText: (v: string) => {
-      setA((old) => ({ ...old, [k]: k === 'state' ? v.toUpperCase().slice(0, 2) : v }));
+      setA((old) => ({ ...old, [k]: k === 'state' ? v.toUpperCase().slice(0, 2) : k === 'phone' ? formatUsPhone(v) : v }));
       if (errors[k]) setErrors((e) => ({ ...e, [k]: '' }));
     },
     error: errors[k],
@@ -154,7 +155,8 @@ export default function CheckoutScreen() {
               <Field label="ZIP" keyboardType="number-pad" textContentType="postalCode" autoComplete="postal-code" maxLength={10} {...field('postal_code')} />
             </View>
           </View>
-          <Field label="Phone (for the carrier)" keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" {...field('phone')} />
+          <Field label="Country" value="United States" editable={false} selectTextOnFocus={false} style={{ opacity: 0.6 }} />
+          <Field label="US phone (for the carrier)" placeholder="(555) 123-4567" keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" maxLength={14} {...field('phone')} />
           {!user ? <Field label="Email (for your receipt and tracking)" keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" autoComplete="email" {...field('email')} /> : null}
           {d?.blocked.length ? (
             <Text variant="small" tone="error">

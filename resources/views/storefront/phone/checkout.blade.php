@@ -23,7 +23,7 @@
         ['city', 'City', 'col-span-5', 'autocomplete="address-level2" maxlength="120"', true],
         ['state', 'State', 'col-span-3', 'autocomplete="address-level1" placeholder="TX" autocapitalize="characters" minlength="2"', true],
         ['postal_code', 'ZIP', 'col-span-4', 'autocomplete="postal-code" inputmode="numeric" maxlength="10"', true],
-        ['phone', 'Phone (for the carrier)', 'col-span-12', 'type="tel" autocomplete="tel" inputmode="tel" maxlength="30"', true],
+        ['phone', 'Phone (for the carrier)', 'col-span-12', 'type="tel" autocomplete="tel" inputmode="tel" maxlength="17" placeholder="(555) 123-4567" data-us-phone', true],
     ];
     if (! $u) {
         $fields[] = ['email', 'Email (for your receipt and tracking)', 'col-span-12', 'type="email" autocomplete="email" autocapitalize="none"', true];

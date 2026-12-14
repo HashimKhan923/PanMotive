@@ -47,11 +47,11 @@ class CheckoutService
             'city' => 'required|string|max:120',
             'state' => 'required|string|max:120',
             'postal_code' => 'required|string|max:20',
-            'country' => 'required|string|size:2',
+            // We only ship inside the US: the country is fixed, and the delivery phone must be a US number.
+            'country' => 'nullable|string|in:US,us',
             'phone' => ['required', 'string', 'max:30', function ($attr, $value, $fail) {
-                $digits = strlen(preg_replace('/\D/', '', (string) $value));
-                if ($digits < 10 || $digits > 15 || preg_match('/[^0-9+()\-.\s]/', (string) $value)) {
-                    $fail('Enter a valid phone number, like (555) 123-4567.');
+                if (! self::isUsPhone((string) $value)) {
+                    $fail('Enter a US phone number, like (555) 123-4567.');
                 }
             }],
         ];
@@ -72,6 +72,7 @@ class CheckoutService
             'postal_code.required' => 'Enter your ZIP code.',
             'phone.required' => 'Enter a phone number so the carrier can reach you about delivery.',
             'email.required' => 'Enter your email for the receipt and tracking.',
+            'country.in' => 'We only deliver to addresses in the United States.',
         ];
     }
 
@@ -186,6 +187,7 @@ class CheckoutService
         $email = $address['email'] ?? null;
         $address = collect($address)->only(['name', 'line1', 'line2', 'city', 'state', 'postal_code', 'country', 'phone'])->all();
         $address['phone'] = self::cleanPhone((string) $address['phone']);
+        $address['country'] = 'US';
 
         // Remember the phone on the account for next time.
         if ($user && blank($user->phone)) {
@@ -406,6 +408,26 @@ class CheckoutService
         }
 
         return '+'.$digits;
+    }
+
+    /**
+     * A US phone number: 10 digits (an optional leading +1 / 1 is fine), area code not starting
+     * with 0 or 1, and nothing but digits, spaces, dashes, dots, brackets and a leading "+".
+     */
+    public static function isUsPhone(string $phone): bool
+    {
+        $phone = trim($phone);
+        if ($phone === '' || preg_match('/[^0-9+()\-.\s]/', $phone) || substr_count($phone, '+') > 1 || (str_contains($phone, '+') && ! str_starts_with($phone, '+'))) {
+            return false;
+        }
+        $digits = preg_replace('/\D/', '', $phone);
+        if (strlen($digits) === 11 && $digits[0] === '1') {
+            $digits = substr($digits, 1);
+        } elseif (str_starts_with($phone, '+')) {
+            return false; // "+" must be followed by the US code 1
+        }
+
+        return strlen($digits) === 10 && $digits[0] >= '2';
     }
 
     /** @param Collection<int, array<string, mixed>> $lines */

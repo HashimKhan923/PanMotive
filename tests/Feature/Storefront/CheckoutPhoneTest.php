@@ -56,7 +56,22 @@ class CheckoutPhoneTest extends TestCase
         $this->actingAs($buyer)->post(route('checkout.store'), $this->address(['phone' => '12345']))->assertSessionHasErrors('phone');
         $this->actingAs($buyer)->post(route('checkout.store'), $this->address(['phone' => 'call me maybe 5551234567']))->assertSessionHasErrors('phone');
         $this->actingAs($buyer)->post(route('checkout.store'), ['phone' => '(555) 123-4567'])
-            ->assertSessionHasErrors(['name', 'line1', 'city', 'state', 'postal_code', 'country'])->assertSessionDoesntHaveErrors('phone');
+            ->assertSessionHasErrors(['name', 'line1', 'city', 'state', 'postal_code'])->assertSessionDoesntHaveErrors(['phone', 'country']);
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_only_us_phones_and_the_us_are_accepted(): void
+    {
+        $buyer = $this->buyer();
+        foreach (['+923410225636', '+923410225636mmmmm', '+44 20 7946 0958', '(155) 123-4567', '512555010', '5125550100x'] as $bad) {
+            $this->actingAs($buyer)->post(route('checkout.store'), $this->address(['phone' => $bad]))
+                ->assertSessionHasErrors(['phone' => 'Enter a US phone number, like (555) 123-4567.']);
+        }
+        $this->actingAs($buyer)->post(route('checkout.store'), $this->address(['country' => 'PK']))
+            ->assertSessionHasErrors(['country' => 'We only deliver to addresses in the United States.']);
+        foreach (['(512) 555-0100', '512-555-0100', '+1 512 555 0100', '15125550100'] as $good) {
+            $this->assertTrue(\App\Services\Orders\CheckoutService::isUsPhone($good), $good);
+        }
         $this->assertDatabaseCount('orders', 0);
     }
 

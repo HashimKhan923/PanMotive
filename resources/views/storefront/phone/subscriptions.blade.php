@@ -88,7 +88,7 @@
                             @foreach ($fields as $field => [$label, $auto])
                                 <label class="{{ in_array($field, ['state', 'postal_code'], true) ? '' : 'col-span-2' }}">
                                     <span class="pa-label">{{ $label }}</span>
-                                    <input name="{{ $field }}" autocomplete="{{ $auto }}" class="pa-input {{ $bag->has($field) ? 'is-error' : '' }}" @required($field !== 'line2')
+                                    <input name="{{ $field }}" autocomplete="{{ $auto }}" @if ($field === 'phone') type="tel" inputmode="tel" maxlength="17" placeholder="(555) 123-4567" data-us-phone @endif class="pa-input {{ $bag->has($field) ? 'is-error' : '' }}" @required($field !== 'line2')
                                            value="{{ $bag->any() ? old($field) : ($to[$field] ?? ($field === 'name' ? $u->name : ($field === 'phone' ? $u->phone : ''))) }}">
                                     @if ($bag->has($field))<span class="pa-err">{{ $bag->first($field) }}</span>@endif
                                 </label>

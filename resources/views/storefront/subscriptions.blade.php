@@ -86,7 +86,7 @@
                             <input type="hidden" name="country" value="{{ $to['country'] ?? 'US' }}">
                             @foreach (['name' => ['Full name', 'col-span-2', 'name'], 'line1' => ['Street address', 'col-span-2', 'address-line1'], 'line2' => ['Apartment, suite (optional)', 'col-span-2', 'address-line2'], 'city' => ['City', 'col-span-2', 'address-level2'], 'state' => ['State', '', 'address-level1'], 'postal_code' => ['ZIP code', '', 'postal-code'], 'phone' => ['Phone', 'col-span-2', 'tel']] as $field => [$label, $span, $auto])
                                 <label class="text-xs text-muted {{ $span }}">{{ $label }}
-                                    <input name="{{ $field }}" autocomplete="{{ $auto }}" value="{{ $bag->any() ? old($field) : ($to[$field] ?? ($field === 'name' ? auth()->user()->name : ($field === 'phone' ? auth()->user()->phone : ''))) }}" class="input mt-1 text-sm" @required($field !== 'line2')>
+                                    <input name="{{ $field }}" autocomplete="{{ $auto }}" @if ($field === 'phone') type="tel" inputmode="tel" maxlength="17" placeholder="(555) 123-4567" data-us-phone @endif value="{{ $bag->any() ? old($field) : ($to[$field] ?? ($field === 'name' ? auth()->user()->name : ($field === 'phone' ? auth()->user()->phone : ''))) }}" class="input mt-1 text-sm" @required($field !== 'line2')>
                                     @if ($bag->has($field))<span class="mt-1 block text-rose-500">{{ $bag->first($field) }}</span>@endif
                                 </label>
                             @endforeach

@@ -53,17 +53,19 @@
                                 <label for="co-{{ $field }}" class="label">{{ $label }} @if ($required)<span class="text-rose-500" aria-hidden="true">*</span>@endif</label>
                                 <input id="co-{{ $field }}" name="{{ $field }}" value="{{ old($field, $field === 'phone' ? auth()->user()?->phone : null) }}"
                                        autocomplete="{{ ['name'=>'name','line1'=>'address-line1','line2'=>'address-line2','city'=>'address-level2','state'=>'address-level1','postal_code'=>'postal-code','phone'=>'tel'][$field] }}"
-                                       @if ($field === 'phone') type="tel" inputmode="tel" placeholder="(555) 123-4567" maxlength="30" @endif
+                                       @if ($field === 'phone') type="tel" inputmode="tel" placeholder="(555) 123-4567" maxlength="17" data-us-phone @endif
                                        @if ($field === 'postal_code') inputmode="numeric" maxlength="10" @endif
                                        @required($required)
                                        class="input @error($field) !border-rose-500 @enderror">
-                                @if ($field === 'phone')<p class="mt-1 text-xs text-muted">Only used by the carrier and seller if there's a problem with delivery.</p>@endif
+                                @if ($field === 'phone')<p class="mt-1 text-xs text-muted">A US number. Only used by the carrier and seller if there's a problem with delivery.</p>@endif
                                 @error($field) <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                             </div>
                         @endforeach
                         <div>
                             <label for="co-country" class="label">Country <span class="text-rose-500" aria-hidden="true">*</span></label>
-                            <input id="co-country" name="country" value="{{ old('country', 'US') }}" maxlength="2" autocomplete="country" required class="input @error('country') !border-rose-500 @enderror">
+                            {{-- We only deliver inside the US, so the country is fixed. --}}
+                            <input type="hidden" name="country" value="US">
+                            <input id="co-country" value="United States" readonly aria-readonly="true" tabindex="-1" class="input cursor-not-allowed bg-surface-2 text-muted">
                             @error('country') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                         </div>
                     </div>

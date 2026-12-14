@@ -876,3 +876,20 @@ if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/sw.js').catch(() => {});
     });
 }
+
+// US phone boxes (data-us-phone): digits only, formatted as (555) 123-4567 while typing. We only
+// deliver inside the US, and the server checks the same rule (CheckoutService::isUsPhone).
+function formatUsPhone(value) {
+    let d = String(value || '').replace(/\D/g, '');
+    if (d.length > 10 && d[0] === '1') d = d.slice(1);
+    d = d.slice(0, 10);
+    if (d.length < 4) return d.length ? '(' + d : '';
+    if (d.length < 7) return '(' + d.slice(0, 3) + ') ' + d.slice(3);
+    return '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6);
+}
+const pmPhoneFix = (el) => { const v = formatUsPhone(el.value); if (v !== el.value) el.value = v; };
+document.addEventListener('input', (e) => { if (e.target.matches?.('[data-us-phone]') && ! e.isComposing) pmPhoneFix(e.target); }, true);
+// Saved numbers like +15125550100 show formatted too; the input event keeps Alpine/Livewire bindings in step.
+document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('[data-us-phone]').forEach((el) => {
+    const before = el.value; pmPhoneFix(el); if (el.value !== before) el.dispatchEvent(new Event('input', { bubbles: true }));
+}));

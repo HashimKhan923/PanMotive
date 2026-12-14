@@ -60,6 +60,7 @@ class SubscriptionService
     {
         $address = collect($address)->only(['name', 'line1', 'line2', 'city', 'state', 'postal_code', 'country', 'phone'])->all();
         $address['phone'] = \App\Services\Orders\CheckoutService::cleanPhone((string) ($address['phone'] ?? ''));
+        $address['country'] = 'US';
         $address['state'] = \App\Services\Shipping\ShippingEstimateService::normalizeState($address['state'] ?? null);
         $s->update(['shipping_address' => $address]);
     }
