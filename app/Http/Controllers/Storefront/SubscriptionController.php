@@ -15,7 +15,7 @@ class SubscriptionController extends Controller
     public function index()
     {
         $subs = Subscription::where('buyer_id', auth()->id())
-            ->with(['product.brand', 'variant', 'seller.sellerProfile'])
+            ->with(['product.brand', 'product.media', 'variant', 'seller.sellerProfile'])
             ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END")
             ->orderBy('next_run_at')
             ->get();

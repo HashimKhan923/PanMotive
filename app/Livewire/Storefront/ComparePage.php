@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Storefront;
 
+use App\Http\Resources\Shop\ShopPresenter;
 use App\Models\Product;
 use App\Services\Cart\CartService;
 use App\Support\Compare;
@@ -46,9 +47,17 @@ class ComparePage extends Component
             ->unique()
             ->values();
 
+        // The phone screen is the app's (mobile/src/app/compare.tsx): the same card data the app gets.
+        $products->loadMissing('media')->loadCount('activeVariants');
+        $phone = (new ShopPresenter)->cards($products);
+        $phone = collect($phone)->map(fn (array $card, int $i) => $card + [
+            'attributes' => $attributeNames->mapWithKeys(fn ($n) => [$n => $products[$i]->attributeValues->first(fn ($av) => $av->attribute?->name === $n)?->value])->all(),
+        ])->all();
+
         return view('livewire.storefront.compare-page', [
             'products' => $products,
             'attributeNames' => $attributeNames,
+            'phone' => $phone,
         ]);
     }
 }

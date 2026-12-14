@@ -34,6 +34,11 @@ class SupportChat extends Component
 
     public string $email = '';
 
+    /** True on the /help page: the app's full-screen Help chat instead of the floating bubble. */
+    public bool $page = false;
+
+    public const QUICK = ['Where is my order?', 'How do returns work?', 'Will this part fit my car?'];
+
     public function mount(): void
     {
         $this->email = (string) (auth()->user()?->email ?? '');
@@ -65,6 +70,15 @@ class SupportChat extends Component
         }
 
         $this->say($assistant->reply($this->messages));
+    }
+
+    /** One of the suggested questions on the Help page. */
+    public function ask(int $i, SupportAssistant $assistant): void
+    {
+        if (isset(self::QUICK[$i])) {
+            $this->input = self::QUICK[$i];
+            $this->send($assistant);
+        }
     }
 
     public function askForPerson(): void
@@ -108,6 +122,6 @@ class SupportChat extends Component
 
     public function render()
     {
-        return view('livewire.storefront.support-chat');
+        return view($this->page ? 'livewire.storefront.support-chat-page' : 'livewire.storefront.support-chat');
     }
 }

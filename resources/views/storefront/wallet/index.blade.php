@@ -3,7 +3,8 @@
 @section('title', 'Wallet & Credits — ' . config('app.name'))
 
 @section('content')
-<div class="container-x max-w-2xl py-10">
+@include('storefront.phone.wallet')
+<div class="hidden md:block container-x max-w-2xl py-10">
     <div class="relative overflow-hidden rounded-3xl bg-brand p-7 text-brand-fg" data-reveal="scale">
         <div class="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-accent/25 blur-3xl"></div>
         <p class="relative text-sm text-white/80">Available credit</p>

@@ -3,7 +3,8 @@
 @section('meta_description', 'If a part listed for your vehicle doesn’t fit, you get a full refund and free return shipping. Here is how the Panmotive Fit Guarantee works.')
 
 @section('content')
-<div class="container-x max-w-3xl py-12">
+@include('storefront.phone.fit-guarantee')
+<div class="hidden md:block container-x max-w-3xl py-12">
     <div class="text-center" data-reveal>
         <span class="pill !bg-surface-2 !text-fg">Buyer protection</span>
         <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Panmotive <span class="text-accent">Fit Guarantee</span></h1>

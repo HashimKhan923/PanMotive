@@ -3,7 +3,8 @@
 @section('title', 'Track your order — ' . config('app.name'))
 
 @section('content')
-<div class="container-x max-w-lg py-12 lg:py-16">
+@include('storefront.phone.track')
+<div class="hidden md:block container-x max-w-lg py-12 lg:py-16">
     <div class="text-center" data-reveal>
         <span class="pill !bg-surface-2 !text-fg"><x-ui.icon name="truck" class="w-4 h-4" /> Order tracking</span>
         <h1 class="mt-3 text-2xl font-bold sm:text-3xl">Where's my order?</h1>

@@ -39,7 +39,7 @@
 
     @livewire('storefront.garage-banner')
 </div>
-@unless ($phoneTab || request()->routeIs('products.index', 'products.show', 'checkout.confirmation', 'sellers.show', 'find-parts'))
+@unless ($phoneTab || request()->routeIs('products.index', 'products.show', 'checkout.confirmation', 'sellers.show', 'find-parts', 'help'))
     {{-- The shop and product screens draw their own tops, like the app. --}}
     <x-phone.top-bar :title="$pageTitle" />
 @endunless
@@ -54,7 +54,9 @@
         <x-phone.tab-bar />
     @endif
 
-    @livewire('storefront.support-chat')
+    @unless (request()->routeIs('help'))
+        @livewire('storefront.support-chat')
+    @endunless
 
     <x-storefront.mini-cart />
     <x-ui.toaster />

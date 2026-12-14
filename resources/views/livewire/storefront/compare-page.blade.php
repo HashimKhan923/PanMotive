@@ -1,4 +1,6 @@
-<div class="container-x py-10" data-reveal>
+<div>
+@include('storefront.phone.compare')
+<div class="hidden md:block container-x py-10" data-reveal>
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold sm:text-3xl">Compare parts</h1>
@@ -122,4 +124,5 @@
             </table>
         </div>
     @endif
+</div>
 </div>

@@ -113,6 +113,7 @@ Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, '
 // Guest order tracking (order number + email)
 Route::get('/track', [TrackController::class, 'form'])->name('track.form');
 Route::view('/fit-guarantee', 'storefront.fit-guarantee')->name('fit-guarantee');
+Route::view('/help', 'storefront.help')->name('help');
 Route::view('/data-deletion', 'storefront.data-deletion')->name('data-deletion');
 Route::view('/privacy', 'storefront.legal.privacy')->name('privacy');
 Route::view('/terms', 'storefront.legal.terms')->name('terms');

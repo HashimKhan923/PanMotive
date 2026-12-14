@@ -8,15 +8,25 @@
     $label = trim(preg_replace('/\s*[|·—-]\s*' . preg_quote($name, '/') . '.*$/u', '', $raw));
     $label = ($label === $name || request()->routeIs('products.show')) ? '' : $label;
     // The app's task screens (checkout, orders, messages, saved parts): centred title, nothing on the right.
-    $plain = request()->routeIs('checkout.*', 'orders.*', 'messages.*', 'wishlist.*');
+    $plain = request()->routeIs('checkout.*', 'orders.*', 'messages.*', 'wishlist.*', 'wallet.index', 'plus.show', 'subscriptions.index', 'track.*', 'guides.*', 'fit-guarantee', 'compare.index');
     $label = match (true) {
         request()->routeIs('wishlist.*') => 'Saved parts',
         request()->routeIs('orders.index') => 'Orders',
+        request()->routeIs('wallet.index') => 'Wallet & cashback',
+        request()->routeIs('plus.show') => 'Panmotive Plus',
+        request()->routeIs('subscriptions.index') => 'Subscribe & Save',
+        request()->routeIs('track.form') => 'Track an order',
+        request()->routeIs('guides.index') => 'Buying guides',
+        request()->routeIs('guides.show') => 'Guide',
+        request()->routeIs('fit-guarantee') => 'Fit Guarantee',
+        request()->routeIs('compare.index') => 'Compare',
         default => $label,
     };
     $backTo = match (true) {
         request()->routeIs('orders.show', 'orders.pay', 'checkout.store') => route('orders.index'),
         request()->routeIs('checkout.*') => route('cart.index'),
+        request()->routeIs('track.lookup') => route('track.form'),
+        request()->routeIs('guides.show') => route('guides.index'),
         $plain => route('phone.account'),
         default => route('home'),
     };
@@ -31,7 +41,12 @@
     @else
         <a href="{{ route('home') }}" class="flex-1" aria-label="{{ $name }} home"><x-ui.logo class="h-[22px]" /></a>
     @endif
-    @if ($plain)
+    @if ($plain && request()->routeIs('guides.show'))
+        <button type="button" class="pa-iconbtn" aria-label="Share"
+                onclick="navigator.share ? navigator.share({ title: document.title, url: location.href }).catch(() => {}) : navigator.clipboard.writeText(location.href).then(() => window.dispatchEvent(new CustomEvent('toast', { detail: { message: 'Link copied' } })))">
+            <x-ui.icon name="external" class="h-5 w-5" />
+        </button>
+    @elseif ($plain)
         <span class="pa-iconbtn pa-muted" aria-hidden="true">@if (request()->routeIs('checkout.*'))<x-ui.icon name="shield" class="h-5 w-5" />@endif</span>
     @else
     <a href="{{ route('phone.search') }}" class="pa-iconbtn" aria-label="Search"><x-ui.icon name="search" class="h-[22px] w-[22px]" /></a>

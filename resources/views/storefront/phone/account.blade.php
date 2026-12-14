@@ -28,7 +28,7 @@
         'Help' => [
             ['icon' => 'shield', 'label' => 'Fit Guarantee', 'href' => route('fit-guarantee'), 'guest' => true],
             ['icon' => 'list', 'label' => 'Buying guides', 'href' => route('guides.index'), 'guest' => true],
-            ['icon' => 'help', 'label' => 'Help & support chat', 'chat' => true, 'guest' => true],
+            ['icon' => 'help', 'label' => 'Help & support chat', 'href' => route('help'), 'guest' => true],
             ['icon' => 'mail', 'label' => 'Email support', 'href' => 'mailto:support@panmotive.com', 'guest' => true],
             ['icon' => 'info', 'label' => 'Privacy policy', 'href' => route('privacy'), 'guest' => true],
             ['icon' => 'list', 'label' => 'Terms', 'href' => route('terms'), 'guest' => true],

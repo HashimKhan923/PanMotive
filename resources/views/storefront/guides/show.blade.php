@@ -4,7 +4,8 @@
 @section('meta_description', $guide->excerpt ?: \Illuminate\Support\Str::limit($guide->plainText(), 155))
 
 @section('content')
-<article class="container-x py-8 lg:py-12">
+@include('storefront.phone.guides.show')
+<article class="hidden md:block container-x py-8 lg:py-12">
     <nav aria-label="Breadcrumb" class="text-xs text-muted">
         <a href="{{ route('home') }}" class="hover:text-accent">Home</a> <span aria-hidden="true">/</span>
         <a href="{{ route('guides.index') }}" class="hover:text-accent">Guides</a>

@@ -16,7 +16,8 @@
     };
 @endphp
 
-<div class="container-x max-w-3xl py-10">
+@include('storefront.phone.order', ['o' => $phone])
+<div class="hidden md:block container-x max-w-3xl py-10">
     <a href="{{ route('track.form') }}" class="text-sm text-muted hover:text-accent">&larr; Track another order</a>
 
     <div class="mt-3 flex flex-wrap items-end justify-between gap-3" data-reveal>

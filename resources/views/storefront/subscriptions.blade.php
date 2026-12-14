@@ -2,7 +2,8 @@
 @section('title', 'Subscribe & Save')
 
 @section('content')
-<div class="container-x max-w-3xl py-10">
+@include('storefront.phone.subscriptions')
+<div class="hidden md:block container-x max-w-3xl py-10">
     <h1 class="text-2xl font-bold">Subscribe &amp; Save</h1>
     <p class="mt-1 text-sm text-muted">Recurring deliveries for the parts and fluids you reorder. Skip, pause, or cancel anytime.</p>
 

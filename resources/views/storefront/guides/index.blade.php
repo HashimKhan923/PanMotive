@@ -4,7 +4,8 @@
 @section('meta_description', 'Plain-English guides for car owners: how to choose, fit and install parts, what fits your vehicle, and what to check before you buy.')
 
 @section('content')
-<div class="container-x py-8 lg:py-12">
+@include('storefront.phone.guides.index')
+<div class="hidden md:block container-x py-8 lg:py-12">
     <h1 class="text-2xl font-bold sm:text-3xl" data-reveal>Guides &amp; how-tos</h1>
     <p class="mt-2 max-w-2xl text-sm text-muted" data-reveal>Plain-English help for car owners: choosing the right part, checking fitment and installing it yourself.</p>
 

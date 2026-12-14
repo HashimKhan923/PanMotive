@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\Shop\OrderDetail;
 use Illuminate\Http\Request;
 
 class TrackController extends Controller
@@ -31,6 +32,22 @@ class TrackController extends Controller
             return back()->withErrors(['order_number' => 'We couldn\'t find an order matching that number and email.'])->withInput();
         }
 
-        return view('storefront.track.show', compact('order'));
+        // The phone page shows the app's order screen. A guest looking it up gets it read-only:
+        // returns, claims and messages need the signed-in buyer.
+        $owner = auth()->check() && $order->buyer_id === auth()->id();
+        $phone = OrderDetail::detail($order, $owner ? auth()->user() : null);
+        if (! $owner) {
+            $phone['pay_by'] = null;
+            $phone['items'] = collect($phone['items'])->map(function (array $it) {
+                $it['can'] = array_fill_keys(array_keys($it['can']), false);
+                if ($it['return']) {
+                    $it['return']['can_escalate'] = false;
+                }
+
+                return $it;
+            })->all();
+        }
+
+        return view('storefront.track.show', compact('order', 'phone'));
     }
 }

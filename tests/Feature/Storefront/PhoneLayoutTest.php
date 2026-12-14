@@ -197,4 +197,71 @@ class PhoneLayoutTest extends TestCase
         $this->actingAs($fan)->postJson(route('sellers.follow', $profile))->assertOk()->assertJson(['following' => false, 'followers' => 0]);
         $this->actingAs($profile->user)->postJson(route('sellers.follow', $profile))->assertStatus(422);
     }
+
+    public function test_wallet_plus_and_subscriptions_render_the_app_screens(): void
+    {
+        $buyer = User::factory()->create(['wallet_balance' => 12.5]);
+        $this->actingAs($buyer)->get(route('wallet.index'))->assertOk()
+            ->assertSee('pa-wcard', false)->assertSee('Invite a friend')->assertSee('Cashback from delivered orders shows up here.');
+
+        $this->get(route('plus.show'))->assertOk()->assertSee('pa-phero', false)->assertSee('Free shipping. Every order.')->assertSee('/year');
+        auth()->logout();
+        $this->get(route('plus.show'))->assertOk()->assertSee('Sign in to join');
+
+        $this->actingAs($buyer)->get(route('subscriptions.index'))->assertOk()->assertSee('No subscriptions');
+        $p = $this->product(['title' => 'Cabin Filter']);
+        $sub = \App\Models\Subscription::create([
+            'buyer_id' => $buyer->id, 'seller_id' => $p->seller_id, 'product_id' => $p->id, 'quantity' => 2,
+            'interval_days' => 60, 'discount_pct' => 10, 'status' => 'active', 'next_run_at' => now()->addDays(5),
+        ]);
+        $this->get(route('subscriptions.index'))->assertOk()->assertSee('pa-sub', false)->assertSee('Cabin Filter')
+            ->assertSee('2 × every 2 months · 10% off', false)->assertSee('Add a delivery address')->assertSee('Skip next');
+        $this->patch(route('subscriptions.update', $sub), ['action' => 'pause'])->assertRedirect();
+        $this->assertSame('paused', $sub->fresh()->status);
+    }
+
+    public function test_track_finds_an_order_read_only_for_guests(): void
+    {
+        $buyer = User::factory()->create();
+        $order = $this->orderFor($buyer);
+        $this->get(route('track.form'))->assertOk()->assertSee('Find my order')->assertSee('Track an order');
+
+        $this->post(route('track.lookup'), ['order_number' => $order->order_number, 'email' => 'nobody@example.com'])
+            ->assertSessionHasErrors('order_number');
+
+        $this->post(route('track.lookup'), ['order_number' => $order->order_number, 'email' => $buyer->email])->assertOk()
+            ->assertSee('pa-otrack', false)->assertSee('Order Rotor')->assertDontSee('Request a return')->assertDontSee('Buyer-protection claim');
+
+        $this->actingAs($buyer)->post(route('track.lookup'), ['order_number' => $order->order_number, 'email' => $buyer->email])->assertOk()
+            ->assertSee('Request a return');
+    }
+
+    public function test_compare_guides_and_fit_guarantee_render_the_app_screens(): void
+    {
+        $this->get(route('compare.index'))->assertOk()->assertSee('Nothing to compare yet');
+        $p = $this->product(['title' => 'Compare Rotor', 'part_number' => 'CR-77']);
+        $this->withSession(['compare' => [$p->id]])->get(route('compare.index'))->assertOk()
+            ->assertSee('pa-cmp-col', false)->assertSee('Compare Rotor')->assertSee('CR-77')->assertSee('Fits your vehicle');
+
+        $this->get(route('fit-guarantee'))->assertOk()->assertSee('Panmotive Fit Guarantee')->assertSee('Add your vehicle')->assertSee('When it doesn');
+
+        $this->get(route('guides.index'))->assertOk()->assertSee('No guides yet');
+        \App\Models\Guide::create(['title' => 'Pick brake pads', 'slug' => 'pick-brake-pads', 'excerpt' => 'Ceramic or not?', 'status' => 'published', 'published_at' => now()->subDay(),
+            'body' => '<h2>Ceramic</h2><p>Quiet.</p><h2>Semi-metallic</h2><p>Bite.</p>']);
+        $this->get(route('guides.index'))->assertOk()->assertSee('Pick brake pads')->assertSee('min read');
+        $this->get(route('guides.show', 'pick-brake-pads'))->assertOk()->assertSee('pa-guide', false)->assertSee('In this guide')->assertSee('aria-label="Share"', false);
+    }
+
+    public function test_help_page_is_the_app_help_chat(): void
+    {
+        $this->mock(\App\Services\Support\SupportAssistant::class, function ($m) {
+            $m->shouldReceive('wantsPerson')->andReturn(false);
+            $m->shouldReceive('reply')->andReturn('Returns are easy.');
+        });
+        $this->get(route('help'))->assertOk()->assertSee('pa-help', false)->assertSee('Where is my order?')->assertDontSee('Open support chat');
+
+        Livewire::test(\App\Livewire\Storefront\SupportChat::class, ['page' => true])
+            ->call('ask', 1)->assertSee('How do returns work?')->assertSee('Returns are easy.')
+            ->call('ask', 99)->call('askForPerson')->assertSee('Send to support');
+    }
 }
