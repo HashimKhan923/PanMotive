@@ -7,13 +7,14 @@ import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Area, FormScreen } from '@/ui/FormScreen';
 import { Text } from '@/ui/Text';
+import { formatUsPhone } from '@/ui/phone';
 import { toast } from '@/ui/Toast';
 
 /** Name and phone, and changing the password (which signs out every other phone). */
 export default function ProfileScreen() {
   const { user, setUser } = useSession();
   const [name, setName] = useState(user?.name ?? '');
-  const [phone, setPhone] = useState(user?.phone ?? '');
+  const [phone, setPhone] = useState(formatUsPhone(user?.phone));
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -56,7 +57,7 @@ export default function ProfileScreen() {
     <FormScreen title="Profile & password">
       <Text variant="h3">Your details</Text>
       <Area value={name} onChangeText={setName} placeholder="Full name" multiline={false} error={errors.name} />
-      <Area value={phone} onChangeText={setPhone} placeholder="Phone" multiline={false} keyboardType="phone-pad" error={errors.phone} />
+      <Area value={phone} onChangeText={(v) => setPhone(formatUsPhone(v))} placeholder="US phone, (555) 123-4567" multiline={false} keyboardType="phone-pad" maxLength={14} error={errors.phone} />
       <Text variant="small" tone="muted">
         Email: {user.email}
       </Text>

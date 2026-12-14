@@ -126,8 +126,11 @@ class AuthController extends Controller
         $user = $request->user();
         $data = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30', new \App\Rules\UsPhone],
         ]);
+        if (array_key_exists('phone', $data)) {
+            $data['phone'] = \App\Rules\UsPhone::clean($data['phone']);
+        }
         $user->forceFill($data)->save();
 
         return response()->json(['user' => self::profile($user->fresh())]);

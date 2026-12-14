@@ -49,7 +49,7 @@
                 </button>
             </div>
             @unless ($smsOn)
-                <input wire:model="phone" class="input mt-3 h-10 text-sm sm:w-64" placeholder="Mobile number" aria-label="Mobile number">
+                <input wire:model="phone" type="tel" inputmode="tel" maxlength="17" data-us-phone class="input mt-3 h-10 text-sm sm:w-64" placeholder="US mobile, (555) 123-4567" aria-label="Mobile number">
                 @error('phone') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
             @endunless
         </div>

@@ -6,7 +6,7 @@
             @error('name')<span class="pa-err">{{ $message }}</span>@enderror
         </div>
         <div>
-            <input wire:model="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Phone" aria-label="Phone" class="pa-input {{ $errors->has('phone') ? 'is-error' : '' }}">
+            <input wire:model="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="17" data-us-phone placeholder="US phone, (555) 123-4567" aria-label="Phone" class="pa-input {{ $errors->has('phone') ? 'is-error' : '' }}">
             @error('phone')<span class="pa-err">{{ $message }}</span>@enderror
         </div>
         <p class="pa-small pa-muted">Email: {{ $email }}</p>

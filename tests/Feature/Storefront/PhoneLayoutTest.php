@@ -300,4 +300,30 @@ class PhoneLayoutTest extends TestCase
         Livewire::test(\App\Livewire\Storefront\PhoneDeleteAccount::class)->set('password', 'New-password-22')->call('delete')->assertRedirect('/');
         $this->assertSoftDeleted($buyer);
     }
+
+    public function test_profile_and_text_message_phones_are_us_only(): void
+    {
+        $buyer = User::factory()->create(['phone' => '+15125550100']);
+        $this->actingAs($buyer);
+
+        Livewire::test(\App\Livewire\Storefront\PhoneProfile::class)->assertSet('phone', '(512) 555-0100')
+            ->set('phone', '+923410225636')->call('saveProfile')->assertHasErrors(['phone'])
+            ->set('phone', '(214) 555-0199')->call('saveProfile')->assertHasNoErrors();
+        $this->assertSame('+12145550199', $buyer->fresh()->phone);
+        Livewire::test(\App\Livewire\Storefront\PhoneProfile::class)->set('phone', '')->call('saveProfile')->assertHasNoErrors();
+        $this->assertNull($buyer->fresh()->phone);
+
+        Livewire::test(\App\Livewire\Storefront\MarketingPreferences::class)
+            ->set('phone', '+44 20 7946 0958')->call('toggleSms')->assertHasErrors(['phone'])
+            ->set('phone', '512 555 0100')->call('toggleSms')->assertHasNoErrors();
+        $this->assertSame('+15125550100', $buyer->fresh()->phone);
+        $this->assertNotNull($buyer->fresh()->sms_opt_in_at);
+
+        // The app's profile screen: a real app token, like the phone sends.
+        auth()->forgetGuards();
+        $app = ['Authorization' => 'Bearer '.$buyer->createToken('test app')->plainTextToken, 'Accept' => 'application/json'];
+        $this->withHeaders($app)->patchJson('/api/shop/v1/me', ['phone' => '+923410225636'])->assertStatus(422)->assertJsonValidationErrors('phone');
+        $this->withHeaders($app)->patchJson('/api/shop/v1/me', ['phone' => '(425) 623-4651'])->assertOk();
+        $this->assertSame('+14256234651', $buyer->fresh()->phone);
+    }
 }

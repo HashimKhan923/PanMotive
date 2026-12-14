@@ -29,13 +29,13 @@
         <button type="button" class="pa-switchrow" wire:click="toggleSms" role="switch" aria-checked="{{ $smsOn ? 'true' : 'false' }}">
             <span class="min-w-0 flex-1">
                 <span class="pa-body-s block">Text messages</span>
-                <span class="pa-small pa-muted block">{{ $smsOn && $phone ? 'To '.$phone.'. Reply STOP to any text to opt out.' : 'Occasional deals by text. Msg & data rates may apply.' }}</span>
+                <span class="pa-small pa-muted block">{{ $smsOn && $phone ? 'To '.\App\Rules\UsPhone::display($phone).'. Reply STOP to any text to opt out.' : 'Occasional deals by text. Msg & data rates may apply.' }}</span>
             </span>
             <span class="pa-switch {{ $smsOn ? 'is-on' : '' }}" aria-hidden="true"></span>
         </button>
         @unless ($smsOn)
             <div class="border-t border-line px-3.5 pb-3.5 pt-3">
-                <input wire:model="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Mobile number for texts" aria-label="Mobile number" class="pa-input {{ $errors->has('phone') ? 'is-error' : '' }}">
+                <input wire:model="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="17" data-us-phone placeholder="US mobile number, (555) 123-4567" aria-label="Mobile number" class="pa-input {{ $errors->has('phone') ? 'is-error' : '' }}">
                 @error('phone')<span class="pa-err">{{ $message }}</span>@enderror
             </div>
         @endunless

@@ -20,16 +20,16 @@ class PhoneProfile extends Component
     public function mount(): void
     {
         $this->name = (string) auth()->user()->name;
-        $this->phone = (string) auth()->user()->phone;
+        $this->phone = \App\Rules\UsPhone::display(auth()->user()->phone);
     }
 
     public function saveProfile(): void
     {
         $data = $this->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', 'max:30', new \App\Rules\UsPhone],
         ]);
-        auth()->user()->forceFill(['name' => trim($data['name']), 'phone' => filled($data['phone']) ? trim($data['phone']) : null])->save();
+        auth()->user()->forceFill(['name' => trim($data['name']), 'phone' => \App\Rules\UsPhone::clean($data['phone'] ?? null)])->save();
         $this->dispatch('toast', message: 'Profile saved');
     }
 

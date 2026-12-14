@@ -394,8 +394,8 @@ class AccountController extends Controller
         $data = $request->validate([
             'email' => 'nullable|string|max:60', 'on' => 'nullable|boolean',
             'store_marketing' => 'nullable|boolean',
-            'sms' => 'nullable|boolean', 'phone' => ['nullable', 'regex:/^\+?[0-9 ()\-.]{10,20}$/'],
-        ], ['phone.regex' => 'Enter a valid mobile number.']);
+            'sms' => 'nullable|boolean', 'phone' => ['nullable', 'string', 'max:30', new \App\Rules\UsPhone],
+        ]);
 
         if (isset($data['email'])) {
             abort_unless(array_key_exists($data['email'], EmailPreferences::for($user)), 404);
@@ -406,10 +406,10 @@ class AccountController extends Controller
         }
         if (array_key_exists('sms', $data) && $data['sms'] !== null) {
             if ($data['sms']) {
-                if (blank($data['phone'] ?? $user->phone)) {
-                    throw ValidationException::withMessages(['phone' => 'Enter a mobile number for text messages.']);
+                if (! \App\Services\Orders\CheckoutService::isUsPhone((string) ($data['phone'] ?? $user->phone))) {
+                    throw ValidationException::withMessages(['phone' => 'Add a US mobile number in your profile first.']);
                 }
-                $user->forceFill(['phone' => trim((string) ($data['phone'] ?? $user->phone)), 'sms_opt_in_at' => now()])->save();
+                $user->forceFill(['phone' => \App\Rules\UsPhone::clean($data['phone'] ?? $user->phone), 'sms_opt_in_at' => now()])->save();
             } else {
                 $user->forceFill(['sms_opt_in_at' => null])->save();
             }

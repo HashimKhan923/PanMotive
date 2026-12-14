@@ -16,7 +16,7 @@ class MarketingPreferences extends Component
 
     public function mount(): void
     {
-        $this->phone = (string) auth()->user()->phone;
+        $this->phone = \App\Rules\UsPhone::display(auth()->user()->phone);
     }
 
     public function toggleAll(MarketingConsent $consent): void
@@ -55,8 +55,8 @@ class MarketingPreferences extends Component
             return;
         }
 
-        $this->validate(['phone' => ['required', 'regex:/^\+?[0-9 ()\-.]{10,20}$/']], ['phone.regex' => 'Enter a valid mobile number.']);
-        $user->forceFill(['phone' => trim($this->phone), 'sms_opt_in_at' => now()])->save();
+        $this->validate(['phone' => ['required', 'string', 'max:30', new \App\Rules\UsPhone]], ['phone.required' => 'Enter a US mobile number for text messages.']);
+        $user->forceFill(['phone' => \App\Rules\UsPhone::clean($this->phone), 'sms_opt_in_at' => now()])->save();
         $this->dispatch('toast', message: 'Text messages on. Reply STOP to any text to opt out.');
     }
 
