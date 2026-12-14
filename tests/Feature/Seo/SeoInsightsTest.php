@@ -52,11 +52,17 @@ class SeoInsightsTest extends TestCase
                 str_contains($url, 'oauth2.googleapis.com') => Http::response(['access_token' => 'tok', 'expires_in' => 3600]),
                 str_ends_with($url, '/webmasters/v3/sites') => Http::response(['siteEntry' => [['siteUrl' => 'sc-domain:panmotive.com', 'permissionLevel' => 'siteFullUser']]]),
                 str_contains($url, '/searchAnalytics/query') && $queryStatus !== 200 => Http::response(['error' => ['message' => 'User does not have sufficient permission for site']], $queryStatus),
+                // A search paired with a date or page: the old hack's gambling spam, on the last day.
+                str_contains($url, '/searchAnalytics/query') && count($r['dimensions'] ?? []) === 2 => Http::response(['rows' => [
+                    ['keys' => [$r['dimensions'][0] === 'date' ? $r['endDate'] : 'https://panmotive.com/', 'sultanplay77'], 'clicks' => 8, 'impressions' => 343, 'ctr' => 0.02, 'position' => 6.7],
+                ]]),
                 str_contains($url, '/searchAnalytics/query') => Http::response(['rows' => match ($r['dimensions'][0] ?? null) {
                     'date' => [['keys' => [$r['endDate']], 'clicks' => 12, 'impressions' => 400, 'ctr' => 0.03, 'position' => 9.5]],
                     'query' => [
                         ['keys' => ['led tail lights civic'], 'clicks' => 9, 'impressions' => 150, 'ctr' => 0.06, 'position' => 4.2],
                         ['keys' => ['camry side skirts'], 'clicks' => 1, 'impressions' => 90, 'ctr' => 0.011, 'position' => 12.3],
+                        ['keys' => ['sultanplay77'], 'clicks' => 8, 'impressions' => 343, 'ctr' => 0.02, 'position' => 6.7],
+                        ['keys' => ['Sultan Play 77 link'], 'clicks' => 0, 'impressions' => 13, 'ctr' => 0, 'position' => 7.3],
                     ],
                     'page' => [['keys' => ['https://panmotive.com/products/civic-tails'], 'clicks' => 9, 'impressions' => 150, 'ctr' => 0.06, 'position' => 4.2]],
                     default => [],
@@ -90,7 +96,14 @@ class SeoInsightsTest extends TestCase
             ->assertSee('led tail lights civic')
             ->assertSee('camry side skirts')        // position 12 → "almost on page 1"
             ->assertSee('Send sitemap to Google')
-            ->assertDontSee('PRIVATE KEY');
+            ->assertDontSee('PRIVATE KEY')
+            ->assertDontSee('sultanplay77')->assertDontSee('Sultan Play 77');   // the old hack's gambling searches are hidden
+
+        // …and taken out of the totals: 400 views and 12 clicks that day, 343 and 8 of them spam.
+        $report = app(SearchConsole::class)->report(28);
+        $this->assertSame(57, $report['totals']['impressions']);
+        $this->assertSame(4, $report['totals']['clicks']);
+        $this->assertSame(['led tail lights civic', 'camry side skirts'], array_column($report['allQueries'], 'key'));
 
         $this->actingAs($this->admin)->post($this->adminUrl.'/seo/google/sitemap')->assertSessionHas('success');
         Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_contains($r->url(), '/sitemaps/') && $r->body() === '');   // Google rejects "[]"

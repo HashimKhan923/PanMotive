@@ -117,9 +117,9 @@ class SearchConsole
     }
 
     /** @return list<array{keys?: list<string>, clicks: float, impressions: float, ctr: float, position: float}> */
-    public function query(Carbon $from, Carbon $to, array $dimensions = [], int $rows = 1000, ?string $exactQuery = null): array
+    public function query(Carbon $from, Carbon $to, array $dimensions = [], int $rows = 1000, ?string $exactQuery = null, bool $withSpam = false): array
     {
-        return $this->call('post', $this->siteBase().'/searchAnalytics/query', array_filter([
+        $result = $this->call('post', $this->siteBase().'/searchAnalytics/query', array_filter([
             'startDate' => $from->toDateString(),
             'endDate' => $to->toDateString(),
             'dimensions' => $dimensions,
@@ -129,6 +129,14 @@ class SearchConsole
                 ? [['filters' => [['dimension' => 'query', 'operator' => 'equals', 'expression' => $exactQuery]]]]
                 : null,
         ], fn ($v) => $v !== null))->json('rows') ?? [];
+
+        // Rows that name a search never include the old hack's gambling-spam searches (config seo.spam_queries).
+        $at = array_search('query', $dimensions, true);
+        if ($withSpam || $at === false) {
+            return $result;
+        }
+
+        return array_values(array_filter($result, fn ($r) => ! self::isSpam((string) ($r['keys'][$at] ?? ''))));
     }
 
     public function sitemaps(): array
@@ -161,8 +169,9 @@ class SearchConsole
         $prevFrom = $prevTo->copy()->subDays($days - 1);
 
         $byDate = fn (array $rows) => collect($rows)->keyBy(fn ($r) => $r['keys'][0]);
-        $now = $byDate($this->query($from, $to, ['date']));
-        $before = $byDate($this->query($prevFrom, $prevTo, ['date']));
+        // Spam searches (config seo.spam_queries) are taken out of every number on the dashboard.
+        $now = $this->withoutSpam($byDate($this->query($from, $to, ['date'])), $from, $to, 'date');
+        $before = $this->withoutSpam($byDate($this->query($prevFrom, $prevTo, ['date'])), $prevFrom, $prevTo, 'date');
 
         $labels = $clicks = $previous = $impressions = [];
         for ($i = 0; $i < $days; $i++) {
@@ -174,10 +183,11 @@ class SearchConsole
             $previous[] = (int) ($before[$p]['clicks'] ?? 0);
         }
 
-        $queries = $this->query($from, $to, ['query']);
-        $prevQueries = collect($this->query($prevFrom, $prevTo, ['query']))->keyBy(fn ($r) => $r['keys'][0]);
-        $pages = $this->query($from, $to, ['page']);
-        $prevPages = collect($this->query($prevFrom, $prevTo, ['page']))->keyBy(fn ($r) => $r['keys'][0]);
+        $queries = array_values(array_filter($this->query($from, $to, ['query']), fn ($r) => ! self::isSpam($r['keys'][0])));
+        $prevQueries = collect($this->query($prevFrom, $prevTo, ['query']))->reject(fn ($r) => self::isSpam($r['keys'][0]))->keyBy(fn ($r) => $r['keys'][0]);
+        $pages = $this->withoutSpam(collect($this->query($from, $to, ['page']))->keyBy(fn ($r) => $r['keys'][0]), $from, $to, 'page')
+            ->filter(fn ($r) => $r['impressions'] > 0)->values()->all();
+        $prevPages = $this->withoutSpam(collect($this->query($prevFrom, $prevTo, ['page']))->keyBy(fn ($r) => $r['keys'][0]), $prevFrom, $prevTo, 'page');
 
         $q = collect($queries)->map(fn ($r) => $this->row($r, $prevQueries[$r['keys'][0]] ?? null));
         $pg = collect($pages)->map(fn ($r) => $this->row($r, $prevPages[$r['keys'][0]] ?? null) + ['path' => $this->path($r['keys'][0])]);
@@ -203,6 +213,56 @@ class SearchConsole
             'pageCount' => count($pages),
             'fetchedAt' => now()->toIso8601String(),
         ];
+    }
+
+    /** A gambling-spam search left over from the hacked server (config seo.spam_queries). */
+    public static function isSpam(string $query): bool
+    {
+        $q = mb_strtolower($query);
+        foreach ((array) config('seo.spam_queries', []) as $word) {
+            if ($word !== '' && str_contains($q, mb_strtolower($word))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Rows keyed by date or page, with the spam searches' clicks and views taken out (the average
+     * position is re-weighted without them). Google can't filter "everything but", so the spam is
+     * fetched per date/page + search and subtracted.
+     */
+    private function withoutSpam(Collection $rows, Carbon $from, Carbon $to, string $dimension): Collection
+    {
+        if (empty(config('seo.spam_queries')) || $rows->isEmpty()) {
+            return $rows;
+        }
+        $spam = [];
+        foreach ($this->query($from, $to, [$dimension, 'query'], 25000, null, true) as $r) {
+            if (self::isSpam($r['keys'][1] ?? '')) {
+                $k = $r['keys'][0];
+                $spam[$k]['clicks'] = ($spam[$k]['clicks'] ?? 0) + $r['clicks'];
+                $spam[$k]['impressions'] = ($spam[$k]['impressions'] ?? 0) + $r['impressions'];
+                $spam[$k]['weight'] = ($spam[$k]['weight'] ?? 0) + $r['position'] * $r['impressions'];
+            }
+        }
+
+        return $rows->map(function ($r, $k) use ($spam) {
+            if (! isset($spam[$k])) {
+                return $r;
+            }
+            $impressions = max(0, $r['impressions'] - $spam[$k]['impressions']);
+            $clicks = max(0, $r['clicks'] - $spam[$k]['clicks']);
+            $weight = $r['position'] * $r['impressions'] - $spam[$k]['weight'];
+
+            return array_merge($r, [
+                'clicks' => $clicks,
+                'impressions' => $impressions,
+                'ctr' => $impressions ? $clicks / $impressions : 0.0,
+                'position' => $impressions && $weight > 0 ? $weight / $impressions : 0.0,
+            ]);
+        });
     }
 
     private function row(array $r, ?array $prev): array

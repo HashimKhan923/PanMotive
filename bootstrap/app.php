@@ -52,6 +52,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Old shop addresses → new ones (Admin → SEO → Redirects), and "page not found" counting.
         // Global, so it also sees addresses that match no route.
         $middleware->append(\App\Http\Middleware\ApplyRedirects::class);
+        // Spam links left in Google by the old hacked server answer "410 Gone".
+        $middleware->prepend(\App\Http\Middleware\GoneSpamLinks::class);
 
         $middleware->web(append: [EnforcePlatformAccess::class]);
         // Baseline browser protections on every page (the strict CSP below replaces its CSP when on).

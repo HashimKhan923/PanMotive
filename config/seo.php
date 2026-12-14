@@ -5,6 +5,10 @@
 | so the owner never needs a deploy. These are only the starting values.
 */
 return [
+    // Gambling-spam searches Google tied to the site while the old server was hacked (Dec 5–9, 2026).
+    // Hidden from the SEO dashboard and taken out of its totals. Matched case-insensitively, anywhere in the search.
+    'spam_queries' => ['sultan', 'suktan', 'play77', 'pay77', 'mpo303', 'ratu303', 'togel', 'angka keluar', 'gacor', 'judi', 'slot77', 'slot online'],
+
     // Search engine ownership checks (the "content" value of the meta tag each tool gives you).
     'google_verification' => env('SEO_GOOGLE_VERIFICATION', ''),
     'bing_verification' => env('SEO_BING_VERIFICATION', ''),
