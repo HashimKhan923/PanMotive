@@ -82,19 +82,25 @@
                     </label>
 
                     <div x-show="! same" x-cloak x-collapse class="mt-4 grid gap-4 sm:grid-cols-2">
-                        @foreach (['name' => 'Full name', 'line1' => 'Address', 'line2' => 'Apt, suite (optional)', 'city' => 'City', 'state' => 'State', 'postal_code' => 'ZIP code', 'country' => 'Country'] as $field => $label)
+                        @foreach (['name' => 'Full name', 'line1' => 'Address', 'line2' => 'Apt, suite (optional)', 'city' => 'City', 'state' => 'State', 'postal_code' => 'ZIP code'] as $field => $label)
                             @php($required = $field !== 'line2')
                             <div class="{{ in_array($field, ['name', 'line1', 'line2']) ? 'sm:col-span-2' : '' }}">
                                 <label for="bill-{{ $field }}" class="label">{{ $label }} @if ($required)<span class="text-rose-500" aria-hidden="true">*</span>@endif</label>
-                                <input id="bill-{{ $field }}" name="billing[{{ $field }}]" value="{{ old('billing.'.$field, $field === 'country' ? 'US' : null) }}"
-                                       autocomplete="billing {{ ['name'=>'name','line1'=>'address-line1','line2'=>'address-line2','city'=>'address-level2','state'=>'address-level1','postal_code'=>'postal-code','country'=>'country'][$field] }}"
+                                <input id="bill-{{ $field }}" name="billing[{{ $field }}]" value="{{ old('billing.'.$field) }}"
+                                       autocomplete="billing {{ ['name'=>'name','line1'=>'address-line1','line2'=>'address-line2','city'=>'address-level2','state'=>'address-level1','postal_code'=>'postal-code'][$field] }}"
                                        @if ($field === 'postal_code') inputmode="numeric" maxlength="10" @endif
-                                       @if ($field === 'country') maxlength="2" @endif
                                        x-bind:disabled="same" @if ($required) x-bind:required="! same" @endif
                                        class="input @error('billing.'.$field) !border-rose-500 @enderror">
                                 @error('billing.'.$field) <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
                             </div>
                         @endforeach
+                        {{-- Billing addresses are US only, like delivery. --}}
+                        <div>
+                            <label for="bill-country" class="label">Country <span class="text-rose-500" aria-hidden="true">*</span></label>
+                            <input type="hidden" name="billing[country]" value="US" x-bind:disabled="same">
+                            <input id="bill-country" value="United States" readonly aria-readonly="true" tabindex="-1" class="input cursor-not-allowed bg-surface-2 text-muted">
+                            @error('billing.country') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+                        </div>
                     </div>
                 </div>
 

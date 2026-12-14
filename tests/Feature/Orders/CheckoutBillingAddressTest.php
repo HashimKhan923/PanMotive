@@ -69,6 +69,16 @@ class CheckoutBillingAddressTest extends TestCase
         $this->assertArrayNotHasKey('billing', $order->shipping_address);
     }
 
+    public function test_the_billing_address_must_be_in_the_us(): void
+    {
+        $this->actingAs($this->buyer)->from(route('checkout.index'))
+            ->post(route('checkout.store'), $this->shipping() + ['billing_same' => '0',
+                'billing' => ['name' => 'Jane Card', 'line1' => '9 Bank Ave', 'city' => 'Karachi', 'state' => 'Sindh', 'postal_code' => '74000', 'country' => 'PK']])
+            ->assertSessionHasErrors(['billing.country' => 'The billing address must be in the United States.']);
+        $this->assertSame(0, Order::count());
+        $this->actingAs($this->buyer)->get(route('checkout.index'))->assertSee('name="billing[country]" value="US"', false);
+    }
+
     public function test_a_different_billing_address_must_be_filled_in(): void
     {
         $this->actingAs($this->buyer)->from(route('checkout.index'))

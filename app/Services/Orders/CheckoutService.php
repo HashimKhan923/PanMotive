@@ -73,6 +73,7 @@ class CheckoutService
             'phone.required' => 'Enter a phone number so the carrier can reach you about delivery.',
             'email.required' => 'Enter your email for the receipt and tracking.',
             'country.in' => 'We only deliver to addresses in the United States.',
+            'billing.country.in' => 'The billing address must be in the United States.',
         ];
     }
 
@@ -94,7 +95,7 @@ class CheckoutService
             'billing.city' => "{$req}|nullable|string|max:120",
             'billing.state' => "{$req}|nullable|string|max:120",
             'billing.postal_code' => "{$req}|nullable|string|max:20",
-            'billing.country' => "{$req}|nullable|string|size:2",
+            'billing.country' => 'nullable|string|in:US,us', // billing addresses are US only, like delivery
         ];
     }
 
@@ -122,8 +123,8 @@ class CheckoutService
             return null;
         }
 
-        return collect($data['billing'])->only(['name', 'line1', 'line2', 'city', 'state', 'postal_code', 'country'])
-            ->map(fn ($v) => is_string($v) ? trim($v) : $v)->all();
+        return collect($data['billing'])->only(['name', 'line1', 'line2', 'city', 'state', 'postal_code'])
+            ->map(fn ($v) => is_string($v) ? trim($v) : $v)->all() + ['country' => 'US'];
     }
 
     /**
@@ -204,7 +205,7 @@ class CheckoutService
         $address['state'] = ShippingEstimateService::normalizeState($address['state'] ?? null);
         if ($billing) {
             $billing['state'] = ShippingEstimateService::normalizeState($billing['state'] ?? null);
-            $billing['country'] = strtoupper((string) ($billing['country'] ?? 'US'));
+            $billing['country'] = 'US';
         }
 
         // Sellers away with sales paused aren't taking new orders.
