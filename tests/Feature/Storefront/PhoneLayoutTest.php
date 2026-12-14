@@ -167,4 +167,34 @@ class PhoneLayoutTest extends TestCase
         $this->flushSession();
         $this->get(route('login', ['redirect' => 'https://evil.example/x']))->assertSessionMissing('url.intended');
     }
+
+    public function test_garage_screen_and_setting_the_vehicle(): void
+    {
+        $this->get(route('find-parts'))->assertOk()->assertSee('paGarage', false)->assertSee('Add a vehicle');
+
+        $make = \App\Models\VehicleMake::create(['name' => 'Honda', 'slug' => 'honda']);
+        $model = \App\Models\VehicleModel::create(['vehicle_make_id' => $make->id, 'name' => 'Civic', 'slug' => 'civic']);
+        $vehicle = \App\Models\Vehicle::create(['vehicle_make_id' => $make->id, 'vehicle_model_id' => $model->id, 'year' => 2019]);
+
+        $this->postJson(route('garage.set'), ['vehicle_id' => $vehicle->id])->assertOk()->assertJsonPath('vehicle.id', $vehicle->id);
+        $this->assertSame($vehicle->id, app(\App\Services\GarageService::class)->vehicleId());
+        $this->get(route('find-parts'))->assertOk()->assertSee($vehicle->label());
+        $this->postJson(route('garage.set'), ['vehicle_id' => null])->assertOk()->assertJson(['vehicle' => null]);
+        $this->postJson(route('garage.set'), ['vehicle_id' => 999999])->assertNotFound();
+    }
+
+    public function test_store_screen_lists_parts_and_follow_works(): void
+    {
+        $p = $this->product(['title' => 'Store Rotor']);
+        $profile = \App\Models\SellerProfile::create(['user_id' => $p->seller_id, 'business_name' => 'Rotor Shop', 'slug' => 'rotor-shop', 'status' => 'approved', 'business_type' => 'llc']);
+
+        $this->get(route('sellers.show', $profile))->assertOk()->assertSee('pa-sbanner', false)->assertSee('Store Rotor')->assertSee('0 followers');
+        $this->get(route('sellers.show', [$profile, 'q' => 'nothing-like-this']))->assertOk()->assertSee('Nothing matches');
+
+        $this->postJson(route('sellers.follow', $profile))->assertUnauthorized();
+        $fan = User::factory()->create();
+        $this->actingAs($fan)->postJson(route('sellers.follow', $profile))->assertOk()->assertJson(['following' => true, 'followers' => 1]);
+        $this->actingAs($fan)->postJson(route('sellers.follow', $profile))->assertOk()->assertJson(['following' => false, 'followers' => 0]);
+        $this->actingAs($profile->user)->postJson(route('sellers.follow', $profile))->assertStatus(422);
+    }
 }

@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Storefront;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Shop\ShopPresenter;
 use App\Models\Product;
 use App\Models\SellerProfile;
 use App\Services\Search\CatalogSearch;
+use App\Services\Shop\StorePage;
 use Illuminate\Http\Request;
 
 class SellerStoreController extends Controller
@@ -57,8 +59,22 @@ class SellerStoreController extends Controller
 
         Product::primeForCards(collect($products->items())->merge($featured));
 
+        // Phones: the app's store screen from the same data the app gets.
+        $products->getCollection()->loadMissing('seller.sellerProfile', 'media')->loadCount('activeVariants');
+        $phone = StorePage::header($sellerProfile, $request->user());
+        $phoneCards = (new ShopPresenter)->cards($products->getCollection());
+
         return view('storefront.seller-store', compact(
-            'sellerProfile', 'products', 'stats', 'featured', 'offers', 'affiliateProgram', 'loyaltyAccount'
+            'sellerProfile', 'products', 'stats', 'featured', 'offers', 'affiliateProgram', 'loyaltyAccount', 'phone', 'phoneCards'
         ));
+    }
+
+    /** Phone store page: follow / unfollow without a page load. */
+    public function follow(Request $request, SellerProfile $sellerProfile)
+    {
+        abort_unless($sellerProfile->status === 'approved', 404);
+        [$following, $followers] = StorePage::toggleFollow($request->user(), $sellerProfile);
+
+        return response()->json(['following' => $following, 'followers' => $followers]);
     }
 }

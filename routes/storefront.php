@@ -50,6 +50,7 @@ Route::get('/feeds/offsite/{channel}.xml', [\App\Http\Controllers\Storefront\Off
     ->where('channel', '[a-z]+')->name('feeds.offsite');
 Route::get('/@{slug}', [\App\Http\Controllers\Storefront\LinkInBioController::class, 'show'])->where('slug', '[A-Za-z0-9-]+')->name('bio.show');
 Route::get('/sellers/{sellerProfile}', [\App\Http\Controllers\Storefront\SellerStoreController::class, 'show'])->name('sellers.show');
+Route::post('/sellers/{sellerProfile}/follow', [\App\Http\Controllers\Storefront\SellerStoreController::class, 'follow'])->middleware(['auth', 'throttle:30,1'])->name('sellers.follow');
 Route::get('/go/{promoLink}', [\App\Http\Controllers\Storefront\PromoLinkController::class, 'go'])->name('promo.go');
 Route::get('/m/unsubscribe/{user}/{seller?}', [\App\Http\Controllers\Marketing\UnsubscribeController::class, 'show'])->middleware('signed')->name('marketing.unsubscribe');
 Route::post('/m/unsubscribe/{user}/{seller?}', [\App\Http\Controllers\Marketing\UnsubscribeController::class, 'store'])->middleware(['signed', 'throttle:20,1']);
@@ -83,6 +84,7 @@ Route::get('/sitemaps/{type}-{page}.xml', [SitemapController::class, 'show'])
 Route::get('/membership', [\App\Http\Controllers\Storefront\MembershipController::class, 'show'])->name('plus.show');
 Route::permanentRedirect('/plus', '/membership');
 Route::get('/find-parts', [\App\Http\Controllers\Storefront\PartFinderController::class, 'index'])->name('find-parts');
+Route::post('/garage', [\App\Http\Controllers\Storefront\PartFinderController::class, 'setGarage'])->middleware('throttle:30,1')->name('garage.set');
 
 // Wishlist + compare (guest-friendly)
 Route::get('/wishlist', WishlistPage::class)->name('wishlist.index');

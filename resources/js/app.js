@@ -496,6 +496,132 @@ window.addEventListener('alpine:init', () => {
         },
     }));
 
+    /* The app's garage (mobile/src/app/garage.tsx): saved vehicles, make → model → year → engine, VIN.
+       Uses the app's own vehicle lists (/api/shop/v1/vehicles); the choice is saved by POST /garage. */
+    window.Alpine.data('paGarage', (s) => ({
+        steps: ['make', 'model', 'year', 'engine'],
+        current: s.vehicle, saved: [], picking: false, step: 'make', make: null, model: null, year: null,
+        items: [], loading: false, busy: false, filter: '', vin: false, vinText: '', vinBusy: false,
+        init() {
+            try { this.saved = JSON.parse(localStorage.getItem('pm-garage') || '[]').filter((v) => v && v.id && v.label); } catch (e) { this.saved = []; }
+            if (this.current && !this.saved.some((v) => v.id === this.current.id)) this.saved.unshift(this.current);
+            this.keep();
+            this.picking = !this.saved.length;
+            if (this.picking) this.load();
+        },
+        keep() { try { localStorage.setItem('pm-garage', JSON.stringify(this.saved.slice(0, 8))); } catch (e) { /* private mode */ } },
+        get shown() { const f = this.filter.trim().toLowerCase(); return f ? this.items.filter((i) => i.name.toLowerCase().includes(f)) : this.items; },
+        get progress() { return ((this.steps.indexOf(this.step) + 1) / 4) * 100; },
+        crumb(st, i) {
+            const val = st === 'make' ? this.make?.name : st === 'model' ? this.model?.name : st === 'year' ? (this.year ? String(this.year) : null) : null;
+            const done = this.steps.indexOf(this.step) > i;
+            return (val && done ? val : st.charAt(0).toUpperCase() + st.slice(1)) + (i < 3 ? '  ›' : '');
+        },
+        crumbTone(st, i) { return st === this.step ? '' : this.steps.indexOf(this.step) > i ? 'pa-muted' : 'pa-faint'; },
+        load() {
+            const api = s.api;
+            const url = this.step === 'make' ? `${api}/vehicles/makes`
+                : this.step === 'model' ? `${api}/vehicles/makes/${this.make.id}/models`
+                : this.step === 'year' ? `${api}/vehicles/models/${this.model.id}/years`
+                : `${api}/vehicles/models/${this.model.id}/years/${this.year}/engines`;
+            this.loading = true; this.items = [];
+            return fetch(url, { headers: { Accept: 'application/json' } }).then((r) => (r.ok ? r.json() : Promise.reject(r)))
+                .then((d) => {
+                    this.items = this.step === 'year' ? d.years.map((y) => ({ id: y, name: String(y) })) : (d.makes || d.models || d.engines || []);
+                    // No engines listed for this year: the year is enough.
+                    if (this.step === 'engine' && !this.items.length) return this.resolve(null);
+                })
+                .catch(() => toast("Couldn't load the list. Try again.", 'error'))
+                .finally(() => { this.loading = false; });
+        },
+        add() { this.picking = true; this.step = 'make'; this.make = this.model = this.year = null; this.filter = ''; this.load(); },
+        pick(item) {
+            this.filter = '';
+            if (this.step === 'make') { this.make = item; this.step = 'model'; }
+            else if (this.step === 'model') { this.model = item; this.step = 'year'; }
+            else if (this.step === 'year') { this.year = item.id; this.step = 'engine'; }
+            else return this.resolve(item.id);
+            this.load();
+            window.scrollTo(0, 0);
+        },
+        back() {
+            this.filter = '';
+            const i = this.steps.indexOf(this.step);
+            if (i === 0) { if (this.saved.length) this.picking = false; else this.leave(); return; }
+            this.step = this.steps[i - 1];
+            this.load();
+        },
+        resolve(engineId) {
+            this.loading = true;
+            const q = new URLSearchParams({ model_id: this.model.id, year: this.year });
+            if (engineId) q.set('engine_id', engineId);
+            return fetch(`${s.api}/vehicles/resolve?${q}`, { headers: { Accept: 'application/json' } })
+                .then((r) => (r.ok ? r.json() : Promise.reject(r))).then((d) => this.choose(d.vehicle))
+                .catch(() => { this.loading = false; toast("We don't have that vehicle yet.", 'error'); });
+        },
+        choose(v) {
+            if (this.busy) return;
+            this.busy = true;
+            return postJson(s.setUrl, { vehicle_id: v ? v.id : null })
+                .then(() => {
+                    if (v) { this.saved = [{ id: v.id, label: v.label }, ...this.saved.filter((x) => x.id !== v.id)]; this.keep(); }
+                    toast(v ? `Shopping for ${v.label}` : 'Shopping without a vehicle', 'success');
+                    setTimeout(() => this.leave(), 450);
+                })
+                .catch(() => { this.busy = false; this.loading = false; toast("Couldn't save that. Try again.", 'error'); });
+        },
+        forget(v) {
+            this.saved = this.saved.filter((x) => x.id !== v.id); this.keep();
+            if (this.current && this.current.id === v.id) { this.current = null; postJson(s.setUrl, { vehicle_id: null }).catch(() => {}); }
+            if (!this.saved.length) this.add();
+        },
+        findVin() {
+            const code = this.vinText.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (this.vinBusy || code.length !== 17) return;
+            this.vinBusy = true;
+            postJson(`${s.api}/vehicles/vin`, { vin: code })
+                .then((r) => {
+                    if (r.vehicle) { this.vin = false; return this.choose(r.vehicle); }
+                    toast(`Found a ${r.decoded.year} ${r.decoded.make} ${r.decoded.model || ''}. Pick the rest below.`, 'info');
+                    this.vin = false; this.picking = true; this.filter = '';
+                    this.make = r.match.make_id ? { id: r.match.make_id, name: r.decoded.make } : null;
+                    this.model = r.match.model_id ? { id: r.match.model_id, name: r.decoded.model } : null;
+                    this.step = this.model ? 'year' : (this.make ? 'model' : 'make');
+                    this.load();
+                })
+                .catch(async (r) => { const j = r && r.json ? await r.json().catch(() => ({})) : {}; toast(j.message || "We couldn't read that VIN.", 'error'); })
+                .finally(() => { this.vinBusy = false; });
+        },
+        leave() {
+            const back = document.referrer && document.referrer.indexOf(location.host) !== -1 && !/\/find-parts/.test(document.referrer);
+            if (back) location.href = document.referrer; else location.href = s.home;
+        },
+    }));
+
+    /* The app's store screen (mobile/src/app/store/[slug].tsx): follow and copy a store coupon. */
+    window.Alpine.data('paStore', (s) => ({
+        following: s.following, followers: s.followers, busy: false,
+        follow() {
+            if (!s.signedIn) { location.href = s.login; return; }
+            if (this.busy) return;
+            this.busy = true;
+            postJson(s.followUrl, {})
+                .then((r) => { this.following = r.following; this.followers = r.followers; toast(r.following ? `Following ${s.name}` : 'Unfollowed', r.following ? 'success' : 'info'); })
+                .catch(() => toast("Couldn't follow right now.", 'error'))
+                .finally(() => { this.busy = false; });
+        },
+        copy(code) {
+            (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject())
+                .then(() => toast(`Copied ${code}. Use it at checkout`, 'success'))
+                .catch(() => toast(`Code: ${code}`, 'info'));
+        },
+        share() {
+            if (navigator.share) navigator.share({ title: s.name, text: `${s.name} on Panmotive`, url: s.shareUrl }).catch(() => {});
+            else this.copyLink();
+        },
+        copyLink() { navigator.clipboard?.writeText(s.shareUrl).then(() => toast('Link copied', 'success')); },
+    }));
+
     /* The app's deal countdown (components/phone/countdown.blade.php). */
     window.Alpine.data('paCountdown', (endsAt) => ({
         left: 0, d: 0, h: 0, m: 0, s: 0, label: '',

@@ -21,7 +21,8 @@
 @endphp
 
 @section('content')
-<div class="container-x py-8 lg:py-12" @if ($accentRgb) style="--c-accent: {{ $accentRgb }}" @endif>
+@include('storefront.phone.store')
+<div class="container-x hidden py-8 md:block lg:py-12" @if ($accentRgb) style="--c-accent: {{ $accentRgb }}" @endif>
     @if ($sellerProfile->activeAnnouncement())
         <div class="mb-4 flex items-start gap-3 rounded-xl border border-accent/30 bg-accent/10 px-4 py-3 text-sm" data-reveal>
             <x-ui.icon name="sparkles" class="mt-0.5 w-4 h-4 text-fg" />
