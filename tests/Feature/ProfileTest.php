@@ -83,6 +83,24 @@ class ProfileTest extends TestCase
         $this->assertSoftDeleted($user);
     }
 
+    public function test_seller_and_staff_accounts_cannot_delete_themselves(): void
+    {
+        $seller = User::factory()->create();
+        \App\Models\SellerProfile::create(['user_id' => $seller->id, 'business_name' => 'Rotor Shop', 'slug' => 'rotor-shop', 'business_type' => 'individual']);
+        $this->actingAs($seller);
+        $this->get('/profile')->assertOk()->assertSee('or has staff access, so it');
+        Volt::test('profile.delete-user-form')->set('password', 'password')->call('deleteUser')
+            ->assertHasErrors('password')->assertNoRedirect();
+        $this->assertNotSoftDeleted($seller);
+
+        \Spatie\Permission\Models\Role::findOrCreate('support_agent', 'web');
+        $staff = User::factory()->create();
+        $staff->assignRole('support_agent');
+        $this->actingAs($staff);
+        Volt::test('profile.delete-user-form')->set('password', 'password')->call('deleteUser')->assertHasErrors('password');
+        $this->assertNotSoftDeleted($staff);
+    }
+
     public function test_correct_password_must_be_provided_to_delete_account(): void
     {
         $user = User::factory()->create();
