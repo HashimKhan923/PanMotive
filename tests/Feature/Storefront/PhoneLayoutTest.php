@@ -156,6 +156,8 @@ class PhoneLayoutTest extends TestCase
         $c = Conversation::create(['buyer_id' => $buyer->id, 'seller_id' => User::factory()->create()->id, 'subject' => 'Rotor', 'last_message_at' => now()]);
         Livewire::test(BuyerMessages::class)->call('open', $c->id)->assertSee('pa-thread', false)
             ->set('body', 'Does it ship today?')->call('reply')->assertHasNoErrors()->assertSee('Does it ship today?')
+            // desktop: list preview marks your own last message, the thread has day separators
+            ->assertSee('You: Does it ship today?')->assertSee('Today')
             ->call('closeThread')->assertSet('activeId', null)->assertDontSee('pa-composer', false);
 
         $this->actingAs(User::factory()->create())->get(route('messages.index', ['c' => $c->id]))->assertNotFound();

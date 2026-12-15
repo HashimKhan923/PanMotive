@@ -83,7 +83,7 @@
         </div>
 
         {{-- thread --}}
-        <div class="card flex flex-col overflow-hidden" style="min-height: 60vh;">
+        <div class="card flex flex-col overflow-hidden" style="height: 72vh; min-height: 480px;">
             @if (! $active)
                 <div class="grid flex-1 place-items-center p-10 text-center text-sm text-muted">
                     <div>
@@ -101,7 +101,7 @@
                             @else
                                 {{ $active->subject }}
                             @endif
-                            @if ($active->order) · Order {{ $active->order->order_number }} @endif
+                            @if ($active->order) · <a href="{{ route('seller.orders.index', ['q' => $active->order->order_number]) }}" class="hover:text-accent">Order {{ $active->order->order_number }}</a> @endif
                         </p>
                     </div>
                     <div class="flex shrink-0 flex-wrap gap-1">
@@ -113,7 +113,10 @@
                     </div>
                 </div>
 
-                <div class="flex-1 space-y-3 overflow-y-auto p-5" x-data x-init="$el.scrollTop = $el.scrollHeight">
+                <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-5"
+                     x-data="{ stick: true }"
+                     x-init="const go = () => $el.scrollTop = $el.scrollHeight; go(); new MutationObserver(() => { if (stick) go() }).observe($el, { childList: true, subtree: true })"
+                     @scroll="stick = $el.scrollHeight - $el.scrollTop - $el.clientHeight < 80">
                     @foreach ($active->messages as $m)
                         @php($mine = $m->sender_id === auth()->id())
                         <div class="flex {{ $mine ? 'justify-end' : 'justify-start' }}" wire:key="m-{{ $m->id }}">
@@ -187,7 +190,7 @@
                         @endif
 
                         <div class="flex gap-2">
-                            <textarea wire:model="body" rows="3" maxlength="4000" class="input flex-1 text-sm" placeholder="Write a reply…"
+                            <textarea wire:model="body" rows="3" maxlength="4000" class="input flex-1 text-sm" placeholder="Write a reply… (Ctrl+Enter to send)"
                                       @keydown.ctrl.enter="$wire.reply()" @keydown.meta.enter="$wire.reply()"></textarea>
                             <button class="btn-accent btn-sm self-end" wire:loading.attr="disabled" wire:target="reply,photos">Send</button>
                         </div>

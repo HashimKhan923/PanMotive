@@ -38,7 +38,7 @@ class BuyerMessages extends Component
         }
 
         return Conversation::where('buyer_id', auth()->id())
-            ->with(['seller.sellerProfile', 'product:id,title,slug', 'order:id,order_number', 'messages.sender:id,name'])
+            ->with(['seller.sellerProfile', 'product:id,title,slug', 'product.media', 'order:id,order_number', 'messages.sender:id,name'])
             ->find($this->activeId);
     }
 
@@ -91,7 +91,7 @@ class BuyerMessages extends Component
     public function render()
     {
         $conversations = Conversation::where('buyer_id', auth()->id())
-            ->with(['seller.sellerProfile', 'product:id,title', 'latestMessage'])
+            ->with(['seller.sellerProfile', 'product:id,title', 'product.media', 'latestMessage'])
             ->where(fn ($q) => $q->whereNotNull('last_message_at')->orWhere('id', $this->activeId))
             ->orderByDesc('last_message_at')
             ->orderByDesc('created_at')
