@@ -67,9 +67,16 @@ class PayoutController extends Controller
             'pending' => $pending,
             'released' => OrderItem::where('seller_id', $sellerId)
                 ->where('status', OrderStatus::PayoutReleased->value)
-                ->with('order:id,order_number')
+                ->with('order:id,order_number', 'statusHistory')
                 ->orderByDesc('payout_released_at')
-                ->paginate(25),
+                ->paginate(25)
+                ->through(function (OrderItem $i) {
+                    // The Stripe transfer id, so the seller can match it to their bank / Stripe balance.
+                    $note = (string) optional($i->statusHistory->firstWhere('status', OrderStatus::PayoutReleased->value))->note;
+                    $i->transfer_ref = preg_match('/transfer (\S+)/i', $note, $m) ? rtrim($m[1], '.,') : null;
+
+                    return $i;
+                }),
             'reversed' => OrderItem::where('seller_id', $sellerId)
                 ->where('status', OrderStatus::Refunded->value)->whereNotNull('payout_released_at')
                 ->with('order:id,order_number')->latest('updated_at')->take(20)->get(),

@@ -111,6 +111,12 @@ class FinanceSectionTest extends TestCase
             ->assertOk()
             ->assertSee('Verify your identity')
             ->assertSee('Waiting on: Verify your identity');
+
+        // released lines show the Stripe transfer id from the payout history note
+        $paid = $this->line($seller, OrderStatus::PayoutReleased, 80, ['payout_released_at' => now()]);
+        $paid->statusHistory()->create(['status' => 'payout_released', 'note' => 'Released via transfer tr_9AbC123.']);
+        $this->actingAs($seller)->get(route('seller.payouts.index'))->assertOk()
+            ->assertSee('tr_9AbC123')->assertDontSee('tr_9AbC123.')->assertSee('Stripe transfer');
     }
 
     public function test_out_for_delivery_items_auto_confirm_too(): void

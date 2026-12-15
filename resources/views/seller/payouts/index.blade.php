@@ -22,7 +22,7 @@
             <x-ui.icon name="check" class="w-6 h-6 text-emerald-600" />
             <div class="text-sm">
                 <p class="font-medium">Payouts are on</p>
-                <p class="text-muted">Stripe account {{ $profile?->stripe_account_id }}</p>
+                <p class="text-muted">Connected to Stripe (account …{{ substr((string) $profile?->stripe_account_id, -4) }}). Released money goes to your Stripe balance, then on to your bank on your Stripe payout schedule.</p>
             </div>
         </div>
     @endforelse
@@ -40,7 +40,7 @@
             <p class="mt-1 text-xs text-muted">Shipped, waiting for delivery confirmation</p>
         </div>
         <div class="card p-5">
-            <p class="text-xs font-semibold uppercase tracking-wide text-muted">To ship</p>
+            <p class="text-xs font-semibold uppercase tracking-wide text-muted">Not shipped yet</p>
             <p class="mt-2 text-2xl font-bold">${{ number_format($status['pending'], 2) }}</p>
             <p class="mt-1 text-xs text-muted">Paid orders not shipped yet</p>
         </div>
@@ -74,9 +74,9 @@
                 <tbody class="divide-y divide-line">
                     @foreach ($pending as $item)
                         <tr class="bg-surface">
-                            <td class="px-4 py-3">{{ $item->order->order_number }}</td>
+                            <td class="px-4 py-3"><a href="{{ route('seller.orders.show', $item) }}" class="font-medium hover:text-accent">{{ $item->order->order_number }}</a></td>
                             <td class="px-4 py-3">{{ $item->product_title }}</td>
-                            <td class="px-4 py-3"><span class="pill">{{ $item->status->label() }}</span></td>
+                            <td class="px-4 py-3"><span class="pill whitespace-nowrap">{{ $item->status->label() }}</span></td>
                             <td class="px-4 py-3 text-xs {{ str_starts_with($item->release_note, 'On hold') || str_starts_with($item->release_note, 'Waiting') ? 'text-amber-600' : 'text-muted' }}">{{ $item->release_note }}</td>
                             <td class="px-4 py-3 text-right font-semibold">${{ number_format($item->seller_payout_amount, 2) }}</td>
                         </tr>
@@ -94,7 +94,7 @@
                     @foreach ($reversed as $item)
                         <tr class="bg-surface">
                             <td class="px-4 py-3">{{ $item->updated_at->format('M j, Y') }}</td>
-                            <td class="px-4 py-3">{{ $item->order->order_number }}</td>
+                            <td class="px-4 py-3"><a href="{{ route('seller.orders.show', $item) }}" class="font-medium hover:text-accent">{{ $item->order->order_number }}</a></td>
                             <td class="px-4 py-3">{{ $item->product_title }}</td>
                             <td class="px-4 py-3 text-right font-semibold text-rose-500">−${{ number_format($item->seller_payout_amount, 2) }}</td>
                         </tr>
@@ -119,7 +119,7 @@
                             <td class="px-4 py-3">{{ $a->orderItem->order->order_number }}</td>
                             <td class="px-4 py-3 font-semibold">${{ number_format($a->net_paid, 2) }}</td>
                             <td class="px-4 py-3 text-muted">${{ number_format($a->fee, 2) }}</td>
-                            <td class="px-4 py-3"><span class="pill capitalize">{{ str_replace('_', ' ', $a->status) }}</span></td>
+                            <td class="px-4 py-3"><span class="pill">{{ ['advanced' => 'Paid early, settles on delivery', 'recouped' => 'Settled'][$a->status] ?? ucfirst(str_replace('_', ' ', $a->status)) }}</span></td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -128,22 +128,26 @@
     @endif
 
     {{-- released --}}
-    <h2 class="mt-8 font-bold">Payout history</h2>
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-bold">Payout history</h2>
+        <a href="{{ route('seller.finance.ledger') }}" class="text-xs font-medium underline underline-offset-2">Ledger, P&amp;L and CSV export →</a>
+    </div>
     <div class="mt-3 overflow-x-auto rounded-xl border border-line">
         <table class="w-full min-w-[560px] text-sm">
             <thead class="bg-surface-2 text-left text-xs uppercase text-muted">
-                <tr><th class="px-4 py-3">Released</th><th class="px-4 py-3">Order</th><th class="px-4 py-3">Item</th><th class="px-4 py-3 text-right">Amount</th></tr>
+                <tr><th class="px-4 py-3">Released</th><th class="px-4 py-3">Order</th><th class="px-4 py-3">Item</th><th class="px-4 py-3">Stripe transfer</th><th class="px-4 py-3 text-right">Amount</th></tr>
             </thead>
             <tbody class="divide-y divide-line">
                 @forelse ($released as $item)
                     <tr class="bg-surface">
                         <td class="px-4 py-3">{{ optional($item->payout_released_at)->format('M j, Y') ?: '—' }}</td>
-                        <td class="px-4 py-3">{{ $item->order->order_number }}</td>
+                        <td class="px-4 py-3"><a href="{{ route('seller.orders.show', $item) }}" class="font-medium hover:text-accent">{{ $item->order->order_number }}</a></td>
                         <td class="px-4 py-3">{{ $item->product_title }}</td>
+                        <td class="px-4 py-3 font-mono text-xs text-muted">{{ $item->transfer_ref ?? '—' }}</td>
                         <td class="px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">+${{ number_format($item->seller_payout_amount, 2) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="4" class="px-4 py-12 text-center text-sm text-muted">No payouts released yet.</td></tr>
+                    <tr><td colspan="5" class="px-4 py-12 text-center text-sm text-muted">No payouts released yet. Your first one arrives after a buyer confirms delivery.</td></tr>
                 @endforelse
             </tbody>
         </table>
