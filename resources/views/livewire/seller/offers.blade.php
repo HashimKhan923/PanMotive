@@ -11,11 +11,16 @@
 
     <div class="mt-4 space-y-3">
         @forelse ($offers as $offer)
-            @php($list = $offer->product->effectivePrice())
+            @php($gone = ! $offer->product || $offer->product->trashed())
+            @php($list = $offer->product?->effectivePrice() ?? (float) $offer->offer_price)
             <div class="card p-5" wire:key="offer-{{ $offer->id }}" data-reveal>
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                        <a href="{{ route('products.show', $offer->product->slug) }}" target="_blank" class="font-semibold hover:text-accent">{{ $offer->product->title }}</a>
+                        @if ($gone)
+                            <p class="font-semibold">{{ $offer->product?->title ?? 'Deleted listing' }} <span class="text-xs font-normal text-muted">(listing deleted)</span></p>
+                        @else
+                            <a href="{{ route('products.show', $offer->product->slug) }}" target="_blank" class="font-semibold hover:text-accent">{{ $offer->product->title }}</a>
+                        @endif
                         <p class="text-sm text-muted">{{ $offer->buyer->name }} · qty {{ $offer->quantity }}</p>
                         @if ($offer->message)<p class="mt-1 text-sm">“{{ $offer->message }}”</p>@endif
                     </div>
@@ -24,7 +29,7 @@
                         @php($pctOff = $list > 0 ? round((1 - $offered / $list) * 100) : 0)
                         <p class="text-lg font-bold text-accent">${{ number_format($offered, 2) }}<span class="text-xs font-normal text-muted">/ea</span></p>
                         <p class="text-xs text-muted"><span class="line-through">${{ number_format($list, 2) }}</span> · {{ $pctOff }}% off</p>
-                        @if ($offer->product->cost_price)
+                        @if (! $gone && $offer->product->cost_price)
                             @php($profit = ($offered - (float) $offer->product->cost_price - $offered * (float) (auth()->user()->sellerProfile?->commissionRate() ?? config('marketplace.default_commission_rate')) / 100) * $offer->quantity)
                             <p class="text-xs {{ $profit < 0 ? 'font-semibold text-rose-600' : 'text-emerald-600' }}">
                                 {{ $profit < 0 ? 'Loss' : 'Profit' }} ${{ number_format(abs($profit), 2) }} after cost &amp; fees
@@ -38,7 +43,7 @@
                     <p class="mt-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-600">Deal at ${{ number_format($offer->listPrice(), 2) }}/ea — the buyer's price is held until {{ $offer->expires_at?->format('M j, g:i A') }}.</p>
                 @elseif ($offer->status === 'countered')
                     <p class="mt-3 rounded-lg bg-accent/10 px-3 py-2 text-xs">You countered at <span class="font-semibold">${{ number_format($offer->counter_price, 2) }}/ea</span> — waiting on the buyer until {{ $offer->expires_at?->format('M j, g:i A') }}.</p>
-                @elseif ($offer->status === 'pending' && $canManage)
+                @elseif ($offer->status === 'pending' && $canManage && ! $gone)
                     <div class="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-4">
                         <button wire:click="accept({{ $offer->id }})" class="btn-accent btn-sm">Accept ${{ number_format($offer->listPrice(), 2) }}</button>
                         <div class="flex items-end gap-1">

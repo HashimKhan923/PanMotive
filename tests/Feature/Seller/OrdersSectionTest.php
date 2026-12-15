@@ -282,6 +282,36 @@ class OrdersSectionTest extends TestCase
         $this->assertTrue($coupons->validate($code, $buyer, 300, [$line($product, 2), $line($other, 1)])['valid']);
     }
 
+    public function test_offers_page_shows_profit_and_survives_a_deleted_listing(): void
+    {
+        $seller = $this->seller();
+        $product = $this->product($seller, 100, ['accepts_offers' => true, 'cost_price' => 40]);
+        $gone = $this->product($seller, 100, ['accepts_offers' => true, 'title' => 'Old Deleted Part']);
+        $svc = app(OfferService::class);
+        $svc->create(User::factory()->create(), $product, 80, 1);
+        $closed = $svc->create(User::factory()->create(), $gone, 70, 1);
+        $open = $svc->create(User::factory()->create(), $gone, 75, 1);
+        $svc->decline($closed->fresh());
+
+        $gone->delete();
+        $this->assertSame('expired', $open->fresh()->status);   // open offers close with the listing
+        $this->assertSame('declined', $closed->fresh()->status); // finished ones keep their outcome
+
+        Livewire::actingAs($seller)->test(Offers::class)->set('filter', 'all')
+            ->assertOk()
+            ->assertSee('Profit $')                // cost price is loaded now
+            ->assertSee('Old Deleted Part')
+            ->assertSee('(listing deleted)');
+
+        // Even a stale open offer on a deleted listing can't be accepted.
+        $open->update(['status' => 'pending', 'expires_at' => now()->addDay()]);
+        Livewire::actingAs($seller)->test(Offers::class)->call('accept', $open->id);
+        $this->assertNotSame('accepted', $open->fresh()->status);
+        $this->assertNull($open->fresh()->coupon_code);
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $svc->accept($open->fresh()->forceFill(['status' => 'pending']), 'seller');
+    }
+
     public function test_expired_offers_cannot_be_accepted_and_errors_show(): void
     {
         $seller = $this->seller();

@@ -70,6 +70,7 @@ class OfferService
     public function counter(Offer $offer, float $counterPerUnit): void
     {
         abort_unless($offer->isActionable(), 422, 'This offer can no longer be countered.');
+        abort_unless($offer->product, 422, 'This listing has been deleted.');
 
         $counterPerUnit = round($counterPerUnit, 2);
         $list = $offer->product->effectivePrice();
@@ -91,7 +92,7 @@ class OfferService
     {
         abort_if(in_array($offer->status, ['accepted', 'declined'], true), 422);
         $offer->update(['status' => 'declined', 'responded_at' => now()]);
-        $offer->buyer?->notify(new OfferActivity($offer, 'declined', route('products.show', $offer->product->slug)));
+        $offer->buyer?->notify(new OfferActivity($offer, 'declined', $offer->product ? route('products.show', $offer->product->slug) : url('/')));
     }
 
     /**
@@ -101,6 +102,7 @@ class OfferService
     public function accept(Offer $offer, string $by = 'seller'): Offer
     {
         abort_if(in_array($offer->status, ['accepted', 'declined', 'expired', 'withdrawn'], true), 422, 'This offer is closed.');
+        abort_unless($offer->product, 422, 'This listing has been deleted.');
 
         // The clock is checked here too — the hourly expiry sweep may not have run yet.
         if ($offer->expires_at && $offer->expires_at->isPast()) {

@@ -94,6 +94,9 @@ class Product extends Model implements HasMedia
         // Shop filter counts are cached under the catalogue version: any listing change refreshes them.
         static::saved(fn () => self::bumpCatalogVersion());
         static::deleted(fn () => self::bumpCatalogVersion());
+        // A deleted listing can't be sold, so its open offers close instead of waiting to be accepted.
+        static::deleted(fn (Product $product) => \App\Models\Offer::where('product_id', $product->id)
+            ->whereIn('status', ['pending', 'countered'])->update(['status' => 'expired']));
         static::deleted(fn (Product $product) => $product->reviews_count > 0 ? self::refreshStoreRating((int) $product->seller_id) : null);
         static::restored(fn (Product $product) => $product->reviews_count > 0 ? self::refreshStoreRating((int) $product->seller_id) : null);
         static::restored(fn () => self::bumpCatalogVersion());

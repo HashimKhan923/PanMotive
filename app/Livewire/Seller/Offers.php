@@ -71,7 +71,8 @@ class Offers extends Component
     public function render()
     {
         $offers = Offer::where('seller_id', auth()->id())
-            ->with('product:id,title,slug,price,sale_price', 'buyer:id,name')
+            // Deleted listings still show (as deleted) so their offer history doesn't break the page.
+            ->with(['product' => fn ($q) => $q->withTrashed()->select('id', 'title', 'slug', 'price', 'sale_price', 'sale_starts_at', 'deal_ends_at', 'cost_price', 'deleted_at'), 'buyer:id,name'])
             ->when($this->filter === 'open', fn ($q) => $q->whereIn('status', ['pending', 'countered']))
             ->when($this->filter === 'accepted', fn ($q) => $q->where('status', 'accepted'))
             ->when($this->filter === 'closed', fn ($q) => $q->whereIn('status', ['declined', 'expired', 'withdrawn']))
