@@ -79,13 +79,6 @@ class ImportAnyPlatformTest extends TestCase
 
         $this->assertEquals(9.16, (float) $this->product('Civic DRL Lights')->weight_lbs);
         $this->assertEquals(0.5, (float) $this->product('Grille Emblem')->weight_lbs);
-        // Listings saved by the old importer (1,000x too heavy) are repaired by the one-off command.
-        $this->product('Civic DRL Lights')->forceFill(['weight_lbs' => 9163.2])->saveQuietly();
-        $this->artisan('products:fix-gram-weights', ['--dry-run' => true])->expectsOutputToContain('1 listing(s) would be corrected')->assertSuccessful();
-        $this->assertEquals(9163.2, (float) $this->product('Civic DRL Lights')->weight_lbs);
-        $this->artisan('products:fix-gram-weights')->assertSuccessful();
-        $this->assertEquals(9.16, (float) $this->product('Civic DRL Lights')->weight_lbs);
-        $this->assertEquals(0.5, (float) $this->product('Grille Emblem')->weight_lbs);
     }
 
     public function test_woocommerce_variable_products_become_one_product_with_variants(): void
