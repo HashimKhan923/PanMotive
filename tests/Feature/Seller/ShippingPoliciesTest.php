@@ -67,6 +67,15 @@ class ShippingPoliciesTest extends TestCase
         $this->assertEquals(9.99, $policy->region_surcharges['AK']);
     }
 
+    public function test_by_weight_shows_sellers_the_prices_buyers_pay(): void
+    {
+        $seller = $this->seller();
+        Livewire::actingAs($seller)->test(ShippingPolicies::class)
+            ->set('method', 'flat')->assertDontSee('What buyers pay by weight')
+            ->set('method', 'weight')->assertSee('What buyers pay by weight')
+            ->assertSee('Up to 1 lb')->assertSee('$4.99')->assertSee('Over 50 lb')->assertSee('$49.99');
+    }
+
     public function test_flat_rate_and_free_over_override_weight_pricing(): void
     {
         $seller = $this->seller();

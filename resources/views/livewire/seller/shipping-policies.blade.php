@@ -71,6 +71,24 @@
             </div>
         </div>
 
+        @if ($method === 'weight')
+            {{-- The same price table checkout uses (ShippingEstimateService::WEIGHT_BANDS). --}}
+            <div class="rounded-xl bg-surface-2 p-4 text-sm">
+                <p class="font-semibold">What buyers pay by weight</p>
+                <p class="mt-0.5 text-xs text-muted">Each order from your store is priced on the total weight of its items. Listings with no weight count as 2 lb.</p>
+                <dl class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                    @php($prev = 0)
+                    @foreach (\App\Services\Shipping\ShippingEstimateService::WEIGHT_BANDS as [$upTo, $price])
+                        <div class="rounded-lg bg-surface px-3 py-2">
+                            <dt class="text-xs text-muted">{{ $upTo === null ? 'Over '.$prev.' lb' : 'Up to '.$upTo.' lb' }}</dt>
+                            <dd class="font-semibold tabular-nums">${{ number_format($price, 2) }}</dd>
+                        </div>
+                        @php($prev = $upTo ?? $prev)
+                    @endforeach
+                </dl>
+            </div>
+        @endif
+
         @if ($method === 'flat')
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>

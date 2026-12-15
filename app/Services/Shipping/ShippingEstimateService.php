@@ -170,14 +170,17 @@ class ShippingEstimateService
         return ShippingPolicy::where('seller_id', $sellerId)->where('is_default', true)->first();
     }
 
+    /** Weight-based shipping: [up to lb (null = anything heavier), price]. Shown to sellers on the shipping policy page. */
+    public const WEIGHT_BANDS = [[1, 4.99], [5, 7.99], [20, 12.99], [50, 24.99], [null, 49.99]];
+
     private function rateForWeight(float $lbs): float
     {
-        return match (true) {
-            $lbs <= 1 => 4.99,
-            $lbs <= 5 => 7.99,
-            $lbs <= 20 => 12.99,
-            $lbs <= 50 => 24.99,
-            default => 49.99,
-        };
+        foreach (self::WEIGHT_BANDS as [$upTo, $price]) {
+            if ($upTo === null || $lbs <= $upTo) {
+                return $price;
+            }
+        }
+
+        return 49.99;
     }
 }

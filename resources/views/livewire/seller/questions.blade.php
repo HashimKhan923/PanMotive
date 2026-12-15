@@ -28,7 +28,7 @@
                     @foreach ($products as $p)<option value="{{ $p->id }}">{{ \Illuminate\Support\Str::limit($p->title, 45) }}</option>@endforeach
                 </select>
             @endif
-            <div class="relative w-full sm:w-56">
+            <div class="relative w-full sm:w-72">
                 <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-muted" />
                 <input wire:model.live.debounce.300ms="search" placeholder="Search questions or products" class="input h-9 pl-9 text-sm" aria-label="Search questions">
             </div>
