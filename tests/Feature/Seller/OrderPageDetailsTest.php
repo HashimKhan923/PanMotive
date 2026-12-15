@@ -86,7 +86,13 @@ class OrderPageDetailsTest extends TestCase
         // Admins see both, labelled.
         $this->actingAs($this->admin())->get(route('admin.orders.show', $item->order))->assertOk()
             ->assertSee('Packed with extra foam')->assertSee('Store note from '.$seller->name)
-            ->assertSee('Internal: buyer called support twice')->assertSee("Staff note");
+            ->assertSee('Internal: buyer called support twice')->assertSee("Staff note")
+            // at-a-glance facts, unit price, tracking link and a readable address
+            ->assertSee('Panmotive commission')->assertSee('Seller payouts')->assertSee('Qty 1 × $100.00')
+            ->assertSee('Track ↗')->assertSee('United States')->assertSee('Customer since');
+
+        // the store's orders list: sale and payout, buyer city
+        $this->actingAs($seller)->get(route('seller.orders.index'))->assertOk()->assertSee('$100.00')->assertSee('$90.00');
     }
 
     public function test_notes_are_refused_for_other_stores_and_empty_text(): void

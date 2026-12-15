@@ -7,10 +7,29 @@
     use App\Enums\OrderStatus;
     $me = auth()->user();
     $address = is_array($order->shipping_address) ? $order->shipping_address : [];
+    $placedAt = $order->placed_at ?? $order->created_at;
+    $live = $order->items->reject(fn ($i) => in_array($i->status, [OrderStatus::Cancelled, OrderStatus::Refunded], true));
+    $facts = [
+        ['Order total', '$'.number_format((float) $order->total, 2), $order->items->sum('quantity').' '.\Illuminate\Support\Str::plural('item', (int) $order->items->sum('quantity')).' · '.$order->items->pluck('seller_id')->unique()->count().' '.\Illuminate\Support\Str::plural('seller', $order->items->pluck('seller_id')->unique()->count())],
+        ['Panmotive commission', '$'.number_format((float) $live->sum('platform_fee_amount'), 2), 'on active lines'],
+        ['Seller payouts', '$'.number_format((float) $live->sum('seller_payout_amount'), 2), $live->whereNotNull('payout_released_at')->count().' of '.$live->count().' paid out'],
+        ['Buyer status', \App\Services\Shop\OrderDetail::headline($order), 'what the buyer sees'],
+    ];
+    $money = fn ($v) => '$'.number_format((float) $v, 2);
 @endphp
-<x-admin.header :title="'Order '.$order->order_number" :subtitle="'Placed '.$order->created_at->format('M j, Y g:i A')" :back="route('admin.orders.index')">
+<x-admin.header :title="'Order '.$order->order_number" :subtitle="'Placed '.$placedAt->format('M j, Y g:i A')" :back="route('admin.orders.index')">
     <x-admin.status :value="$order->status" :label="$order->status->label()" class="!text-xs" />
 </x-admin.header>
+
+<div class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    @foreach ($facts as [$label, $value, $hint])
+        <div class="rounded-xl border border-line bg-surface px-4 py-3">
+            <p class="text-xs text-muted">{{ $label }}</p>
+            <p class="mt-0.5 text-lg font-bold tabular-nums">{{ $value }}</p>
+            <p class="text-xs text-muted">{{ $hint }}</p>
+        </div>
+    @endforeach
+</div>
 
 <div class="grid gap-4 xl:grid-cols-3">
     <div class="space-y-4 xl:col-span-2">
@@ -29,13 +48,30 @@
                             @if ($item->isLate())<x-admin.status value="escalated" label="Late to ship" />@endif
                         </div>
                         <p class="mt-1 text-xs text-muted">
-                            {{ $item->variant_label ? $item->variant_label.' · ' : '' }}Qty {{ $item->quantity }} ·
+                            {{ $item->variant_label ? $item->variant_label.' · ' : '' }}{{ $item->product_sku ? 'SKU '.$item->product_sku.' · ' : '' }}Qty {{ $item->quantity }} × {{ $money($item->unit_price) }} ·
                             @if ($item->seller?->sellerProfile && $me->can('sellers.approve'))
                                 <a href="{{ route('admin.sellers.show', $item->seller->sellerProfile) }}" class="hover:text-accent">{{ $item->seller->sellerProfile->business_name }}</a>
                             @else
                                 {{ $item->seller?->sellerProfile?->business_name ?? 'Unknown seller' }}
                             @endif
-                            @if ($item->tracking_number) · {{ $item->carrier }} <span class="font-mono">{{ $item->tracking_number }}</span> <x-copy-button :text="$item->tracking_number" label="Copy tracking number" class="!h-5 !w-5 align-middle" /> @endif
+                        </p>
+                        @if ($item->reseller_id)
+                            <p class="mt-0.5 text-xs text-muted">Resold by {{ $item->reseller?->sellerProfile?->business_name ?? 'a reseller' }} (Supply Network, margin {{ $money($item->reseller_margin) }})</p>
+                        @endif
+                        @if ($item->tracking_number)
+                            <p class="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-xs">
+                                <x-ui.icon name="truck" class="h-4 w-4 text-muted" /> {{ $item->carrier }} <span class="font-mono">{{ $item->tracking_number }}</span>
+                                <x-copy-button :text="$item->tracking_number" label="Copy tracking number" class="!h-5 !w-5" />
+                                @if ($item->trackingUrl())<a href="{{ $item->trackingUrl() }}" target="_blank" rel="noopener" class="font-medium hover:text-accent">Track ↗</a>@endif
+                            </p>
+                        @endif
+                        <p class="mt-1 text-xs text-muted">
+                            {{ collect([
+                                $item->shipBy() && ! $item->shipped_at && in_array($item->status, [OrderStatus::Paid, OrderStatus::SellerAccepted], true) ? 'Ship by '.$item->shipBy()->format('M j') : null,
+                                $item->shipped_at ? 'Shipped '.$item->shipped_at->format('M j') : null,
+                                $item->delivered_at ? 'Delivered '.$item->delivered_at->format('M j') : null,
+                                $item->fit_vehicle_label ? ($item->fit_confirmed ? 'Fit Guarantee: ' : 'For ').$item->fit_vehicle_label : null,
+                            ])->filter()->implode(' · ') }}
                         </p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
@@ -62,6 +98,18 @@
                         @endcan
                     </div>
                 </div>
+
+                @php($rmas = $item->returnRequests->sortByDesc('id'))
+                @if ($rmas->isNotEmpty() || ($claims[$item->id] ?? collect())->isNotEmpty())
+                    <div class="mt-3 flex flex-wrap gap-2 text-xs">
+                        @foreach ($rmas as $rma)
+                            <a href="{{ route('admin.returns.index') }}" class="rounded-lg border border-line px-2.5 py-1.5 hover:border-fg">Return {{ $rma->rma_number }} · <span class="capitalize">{{ $rma->status }}</span>{{ $rma->escalated_at ? ' · escalated' : '' }}</a>
+                        @endforeach
+                        @foreach ($claims[$item->id] ?? [] as $claim)
+                            <a href="{{ route('admin.disputes.index') }}" class="rounded-lg border border-line px-2.5 py-1.5 hover:border-fg">Claim {{ $claim->claim_number }} · {{ str_replace('_', ' ', $claim->status) }}</a>
+                        @endforeach
+                    </div>
+                @endif
 
                 <dl class="mt-4 grid grid-cols-2 gap-3 border-t border-line/60 pt-3 text-sm sm:grid-cols-4">
                     <div><dt class="text-xs text-muted">Line total</dt><dd class="font-semibold tabular-nums">${{ number_format((float) $item->line_total, 2) }}</dd></div>
@@ -131,11 +179,11 @@
         <x-admin.card title="Payment">
             <dl class="space-y-2 text-sm tabular-nums">
                 <div class="flex justify-between"><dt class="text-muted">Paid with</dt><dd>{{ \App\Support\OrderInsight::paymentMethod($order) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-muted">Items</dt><dd>${{ number_format((float) $order->subtotal, 2) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-muted">Shipping</dt><dd>${{ number_format((float) $order->shipping_total, 2) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-muted">Tax</dt><dd>${{ number_format((float) $order->tax_total, 2) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-muted">Discount</dt><dd>−${{ number_format((float) $order->discount_total, 2) }}</dd></div>
-                <div class="flex justify-between"><dt class="text-muted">Store credit</dt><dd>−${{ number_format((float) $order->credits_used, 2) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-muted">Items</dt><dd>{{ $money($order->subtotal) }}</dd></div>
+                <div class="flex justify-between"><dt class="text-muted">Shipping</dt><dd>{{ (float) $order->shipping_total > 0 ? $money($order->shipping_total) : 'Free' }}</dd></div>
+                @if ((float) $order->tax_total > 0)<div class="flex justify-between"><dt class="text-muted">Sales tax</dt><dd>{{ $money($order->tax_total) }}</dd></div>@endif
+                @if ((float) $order->discount_total > 0)<div class="flex justify-between"><dt class="text-muted">Discount{{ $order->coupon_id ? ' (coupon)' : '' }}</dt><dd>−{{ $money($order->discount_total) }}</dd></div>@endif
+                @if ((float) $order->credits_used > 0)<div class="flex justify-between"><dt class="text-muted">Store credit</dt><dd>−{{ $money($order->credits_used) }}</dd></div>@endif
                 <div class="flex justify-between border-t border-line/60 pt-2 font-semibold"><dt>{{ $order->status === OrderStatus::Placed ? 'To pay by card (not paid yet)' : 'Paid by card' }}</dt><dd>${{ number_format((float) $order->total, 2) }}</dd></div>
             </dl>
             @if ($order->stripe_payment_intent_id)
@@ -151,6 +199,7 @@
                     <p class="font-medium">{{ $order->buyer->name }}</p>
                 @endcan
                 <p class="flex items-center gap-1 text-xs text-muted">{{ $order->buyer->email }} <x-copy-button :text="$order->buyer->email" label="Copy email" class="!h-5 !w-5" /></p>
+                <p class="mt-1 text-xs text-muted">Customer since {{ $order->buyer->created_at->format('M Y') }} · {{ $buyerOrders }} {{ \Illuminate\Support\Str::plural('order', (int) $buyerOrders) }}</p>
             @else
                 <p class="font-medium">{{ $order->guest_name ?? 'Guest' }}</p>
                 @if ($order->guest_email)<p class="flex items-center gap-1 text-xs text-muted">{{ $order->guest_email }} <x-copy-button :text="$order->guest_email" label="Copy email" class="!h-5 !w-5" /></p>@endif
@@ -161,11 +210,18 @@
             @if ($address)
                 <x-slot:actions><x-copy-button :text="\App\Support\OrderInsight::addressText($address)" label="Copy address" /></x-slot:actions>
             @endif
-            <address class="space-y-0.5 text-sm not-italic text-muted">
-                @foreach (collect($address)->only(['name', 'line1', 'line2', 'address_line1', 'address_line2', 'city', 'state', 'postal_code', 'zip', 'country', 'phone'])->filter() as $line)
-                    <p>{{ is_scalar($line) ? $line : '' }}</p>
-                @endforeach
-            </address>
+            @if ($address)
+                <address class="text-sm not-italic leading-relaxed">
+                    <span class="font-medium">{{ $address['name'] ?? $order->contactName() }}</span><br>
+                    {{ $address['line1'] ?? $address['address_line1'] ?? '' }}<br>
+                    @if (! empty($address['line2'] ?? $address['address_line2'] ?? null)){{ $address['line2'] ?? $address['address_line2'] }}<br>@endif
+                    {{ $address['city'] ?? '' }}{{ ! empty($address['state']) ? ', '.$address['state'] : '' }} {{ $address['postal_code'] ?? $address['zip'] ?? '' }}<br>
+                    {{ in_array(strtoupper($address['country'] ?? 'US'), ['US', 'USA'], true) ? 'United States' : $address['country'] }}
+                    @if (! empty($address['phone']))<br><span class="text-muted">{{ \App\Rules\UsPhone::display($address['phone']) }}</span>@endif
+                </address>
+            @else
+                <p class="text-sm text-muted">No address on this order.</p>
+            @endif
             @if ($maps = \App\Support\OrderInsight::mapsUrl($address))
                 <a href="{{ $maps }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1 text-xs font-medium hover:text-accent">Open in Maps <x-ui.icon name="external" class="w-4 h-4" /></a>
             @endif

@@ -80,6 +80,8 @@ class OrderController extends Controller
             'timeline' => $order->items->flatMap->statusHistory->sortByDesc('created_at')->values(),
             'cancelReasons' => OrderCancellationService::REASONS,
             'chargebacks' => \App\Models\CardDispute::where('order_id', $order->id)->latest()->get(),
+            'claims' => \App\Models\BuyerClaim::whereIn('order_item_id', $order->items->pluck('id'))->latest('id')->get()->groupBy('order_item_id'),
+            'buyerOrders' => $order->buyer_id ? \App\Models\Order::where('buyer_id', $order->buyer_id)->count() : null,
         ]);
     }
 

@@ -93,8 +93,8 @@
                     <th class="px-4 py-3">Order</th>
                     <th class="px-4 py-3">Buyer</th>
                     <th class="px-4 py-3">Product</th>
-                    <th class="px-4 py-3">Qty</th>
-                    <th class="px-4 py-3">Payout</th>
+                    <th class="px-4 py-3 text-right">Qty</th>
+                    <th class="px-4 py-3 text-right">Sale / payout</th>
                     <th class="px-4 py-3">Status</th>
                     <th class="px-4 py-3">Ship by</th>
                     <th class="px-4 py-3"></th>
@@ -103,29 +103,36 @@
             <tbody class="divide-y divide-line">
                 @forelse ($items as $item)
                     @php($s = $item->status->value)
-                    <tr class="{{ $item->isLate() ? 'bg-rose-500/5' : 'bg-surface' }}">
+                    @php($a = $item->order->shipping_address ?? [])
+                    <tr class="align-top transition-colors {{ $item->isLate() ? 'bg-rose-500/5' : 'bg-surface hover:bg-surface-2/50' }}">
                         @if ($status === 'new')
                             <td class="px-4 py-3">@if ($s === 'paid')<input type="checkbox" form="bulk-accept" name="ids[]" value="{{ $item->id }}" class="bulk-accept-box rounded border-line text-accent" aria-label="Select order">@endif</td>
                         @endif
                         <td class="px-4 py-3">
                             <a href="{{ route('seller.orders.show', $item) }}" class="font-medium hover:text-accent">{{ $item->order->order_number }}</a>
-                            <p class="text-xs text-muted">{{ $item->created_at->format('M j, Y') }}</p>
+                            <p class="text-xs text-muted">{{ ($item->order->placed_at ?? $item->order->created_at)->format('M j, g:i A') }}</p>
                         </td>
-                        <td class="px-4 py-3 text-muted">{{ $item->order->contactName() ?: '—' }}</td>
+                        <td class="px-4 py-3">
+                            <p>{{ $item->order->contactName() ?: 'Guest' }}</p>
+                            @if (! empty($a['city']))<p class="text-xs text-muted">{{ $a['city'] }}{{ ! empty($a['state']) ? ', '.$a['state'] : '' }}</p>@endif
+                        </td>
                         <td class="px-4 py-3">
                             <div class="flex items-center gap-3">
                                 <x-order-thumb :item="$item" size="h-11 w-11" />
                                 <div class="min-w-0">
-                                    <p class="line-clamp-2">{{ $item->product_title }}</p>
-                                    @if ($item->variant_label)<p class="text-xs text-muted">{{ $item->variant_label }}</p>@endif
+                                    <a href="{{ route('seller.orders.show', $item) }}" class="line-clamp-2 hover:text-accent">{{ $item->product_title }}</a>
+                                    <p class="text-xs text-muted">{{ collect([$item->variant_label, $item->product_sku ? 'SKU '.$item->product_sku : null])->filter()->implode(' · ') }}</p>
                                 </div>
                             </div>
                         </td>
-                        <td class="px-4 py-3">{{ $item->quantity }}</td>
-                        <td class="px-4 py-3 font-semibold {{ in_array($s, ['cancelled', 'refunded']) ? 'text-muted line-through' : '' }}">${{ number_format($item->seller_payout_amount, 2) }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums">{{ $item->quantity }}</td>
+                        <td class="px-4 py-3 text-right tabular-nums">
+                            <p class="text-xs text-muted">${{ number_format($item->line_total, 2) }}</p>
+                            <p class="font-semibold {{ in_array($s, ['cancelled', 'refunded']) ? 'text-muted line-through' : '' }}">${{ number_format($item->seller_payout_amount, 2) }}</p>
+                        </td>
                         <td class="px-4 py-3">
                             <span class="pill {{ match ($s) { 'paid' => '!bg-emerald-500/10 !text-emerald-600', 'cancelled', 'refunded' => '!bg-rose-500/10 !text-rose-600', 'return_requested', 'disputed' => '!bg-amber-500/15 !text-amber-700 dark:!text-amber-400', default => '' } }}">
-                                {{ $s === 'paid' ? 'New — to accept' : $item->status->label() }}
+                                {{ match ($s) { 'paid' => 'New — to accept', 'seller_accepted' => 'Accepted — to ship', 'placed' => 'Awaiting payment', default => $item->status->label() } }}
                             </span>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-xs">

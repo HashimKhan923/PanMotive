@@ -47,7 +47,7 @@ class OrderController extends Controller
 
         $items = $this->filtered($request, $status === 'late' ? '' : $status)
             ->when($status === 'late', fn ($q) => $q->whereIn('id', $lateIds ?: [0]))
-            ->with('order:id,order_number,buyer_id,guest_name,created_at,placed_at', 'order.buyer:id,name', 'product:id,slug,handling_days,shipping_policy_id,seller_id', 'product.shippingPolicy', 'product.media', 'variant.media')
+            ->with('order:id,order_number,buyer_id,guest_name,created_at,placed_at,shipping_address', 'order.buyer:id,name', 'product:id,slug,handling_days,shipping_policy_id,seller_id', 'product.shippingPolicy', 'product.media', 'variant.media')
             ->latest()
             ->paginate(20)
             ->withQueryString();
