@@ -3,7 +3,7 @@
         <a href="{{ route('seller.products.index') }}" class="btn-ghost !p-2" aria-label="Back"><x-ui.icon name="arrow-left" class="w-6 h-6" /></a>
         <h1 class="text-2xl font-bold">{{ $product ? 'Edit product' : 'New product' }}</h1>
         @if ($product)
-            <span class="pill">{{ str_replace('_', ' ', $product->status) }}</span>
+            <span class="pill">{{ ['active' => 'Active', 'pending_review' => 'In review', 'draft' => 'Draft', 'rejected' => 'Rejected', 'archived' => 'Archived'][$product->status] ?? ucfirst(str_replace('_', ' ', $product->status)) }}</span>
         @endif
     </div>
 

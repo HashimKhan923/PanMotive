@@ -213,7 +213,10 @@ class ProductCsvImporter
                     'price' => $price > 0 ? $price : 0.01,
                     'sale_price' => $salePrice,
                     'quantity' => $this->shopifyQty($base, $assumed),
-                    'weight_lbs' => $this->weightToLbs($this->get($base, 'Variant Grams', 'Grams', 'Weight'), $this->get($base, 'Variant Weight Unit', 'Weight Unit')),
+                    // Shopify's "Variant Grams" is always grams; "Variant Weight Unit" only says how the shop displays it.
+                    'weight_lbs' => ($grams = $this->get($base, 'Variant Grams', 'Grams')) !== null
+                        ? $this->weightToLbs($grams, 'g')
+                        : $this->weightToLbs($this->get($base, 'Weight'), $this->get($base, 'Variant Weight Unit', 'Weight Unit')),
                     'status' => $archived ? 'archived' : 'draft',
                 ]);
                 $this->archived += $archived ? 1 : 0;
@@ -391,7 +394,7 @@ class ProductCsvImporter
                     'sale_price' => $sale,
                     'quantity' => $qty,
                     'description' => $this->description($cols, $row),
-                    'weight_lbs' => $this->weightToLbs($cols->get($row, 'weight'), $cols->get($row, 'weight_unit') ?? $this->unitFromHeader($cols->header('weight'))),
+                    'weight_lbs' => $this->weightToLbs($cols->get($row, 'weight'), $this->weightUnit($cols, $row)),
                     'status' => 'draft',
                 ]);
 
@@ -775,6 +778,21 @@ class ProductCsvImporter
             str_contains($h, 'oz') => 'oz',
             default => 'lb', // US marketplace files are in pounds unless they say otherwise
         };
+    }
+
+    /**
+     * A column named in grams ("Variant Grams") is grams whatever a separate unit column says:
+     * Shopify's "Variant Weight Unit" is only the shop's display unit, and reading grams as
+     * kilograms made parts 1,000x too heavy.
+     */
+    private function weightUnit(ColumnMap $cols, array $row): string
+    {
+        $fromHeader = $this->unitFromHeader($cols->header('weight'));
+        if ($fromHeader === 'g') {
+            return 'g';
+        }
+
+        return $cols->get($row, 'weight_unit') ?? $fromHeader;
     }
 
     private function weightToLbs(?string $value, ?string $unit): ?float

@@ -65,6 +65,29 @@ class ImportAnyPlatformTest extends TestCase
         return $p->fitments()->with('model')->get()->map(fn ($v) => $v->model->name.' '.$v->year)->sort()->values()->all();
     }
 
+    public function test_shopify_grams_stay_grams_whatever_the_display_unit_says(): void
+    {
+        // Real Shopify exports: "Variant Grams" is grams; "Variant Weight Unit" is only the shop's display unit.
+        $path = tempnam(sys_get_temp_dir(), 'pm').'.csv';
+        file_put_contents($path, implode("\n", [
+            'Handle,Title,Body (HTML),Vendor,Published,Variant SKU,Variant Grams,Variant Weight Unit,Variant Inventory Qty,Variant Price',
+            'drl-lights,Civic DRL Lights,<p>Bright DRL lights for the Civic.</p>,HiRev,TRUE,DRL-1,4156,kg,5,149.99',
+            'small-emblem,Grille Emblem,<p>A small emblem.</p>,HiRev,TRUE,EMB-1,227,lb,5,19.99',
+        ]));
+        app(ProductCsvImporter::class)->import($this->seller->id, $path, null, withImages: false, useAi: false);
+        @unlink($path);
+
+        $this->assertEquals(9.16, (float) $this->product('Civic DRL Lights')->weight_lbs);
+        $this->assertEquals(0.5, (float) $this->product('Grille Emblem')->weight_lbs);
+        // Listings saved by the old importer (1,000x too heavy) are repaired by the one-off command.
+        $this->product('Civic DRL Lights')->forceFill(['weight_lbs' => 9163.2])->saveQuietly();
+        $this->artisan('products:fix-gram-weights', ['--dry-run' => true])->expectsOutputToContain('1 listing(s) would be corrected')->assertSuccessful();
+        $this->assertEquals(9163.2, (float) $this->product('Civic DRL Lights')->weight_lbs);
+        $this->artisan('products:fix-gram-weights')->assertSuccessful();
+        $this->assertEquals(9.16, (float) $this->product('Civic DRL Lights')->weight_lbs);
+        $this->assertEquals(0.5, (float) $this->product('Grille Emblem')->weight_lbs);
+    }
+
     public function test_woocommerce_variable_products_become_one_product_with_variants(): void
     {
         $r = $this->import('woocommerce_products.csv');
