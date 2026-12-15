@@ -37,6 +37,7 @@ class SellerStoreController extends Controller
         $featured = collect($sellerProfile->featured_product_ids ?? [])->isNotEmpty()
             ? Product::listed()->whereIn('id', $sellerProfile->featured_product_ids)->where('seller_id', $sellerId)
                 ->with('brand')->get()
+                ->sortBy(fn ($p) => array_search($p->id, array_map('intval', $sellerProfile->featured_product_ids)))->values()
             : collect();
 
         $offers = \App\Models\Coupon::where('seller_id', $sellerId)

@@ -65,10 +65,60 @@
 
         <section class="card p-6">
             <h2 class="font-bold">Featured products</h2>
-            <p class="mt-1 text-sm text-muted">Pick a few to spotlight at the top of your store.</p>
-            <select multiple wire:model="featured" class="input mt-3 h-40 text-sm">
-                @foreach ($products as $p)<option value="{{ $p->id }}">{{ $p->title }}</option>@endforeach
-            </select>
+            <p class="mt-1 text-sm text-muted">Pick up to {{ \App\Livewire\Seller\StoreBuilder::MAX_FEATURED }} listings to spotlight at the top of your store. They show in this order.</p>
+
+            @if (count($featured) < \App\Livewire\Seller\StoreBuilder::MAX_FEATURED)
+                <div class="relative mt-3">
+                    <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                    <input type="search" wire:model.live.debounce.300ms="featuredSearch" class="input pl-9" placeholder="Search your listings by title or SKU" autocomplete="off">
+                </div>
+                @if (mb_strlen(trim($featuredSearch)) >= 2)
+                    <ul class="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line" data-keep>
+                        @forelse ($results as $r)
+                            <li wire:key="res-{{ $r->id }}">
+                                <button type="button" wire:click="addFeatured({{ $r->id }})" class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-surface-2">
+                                    @php $thumb = $r->getFirstMediaUrl('images', 'thumb') ?: $r->getFirstMediaUrl('images'); @endphp
+                                    @if ($thumb)<img src="{{ $thumb }}" alt="" class="h-10 w-10 shrink-0 rounded-lg object-cover" loading="lazy">@else<span class="h-10 w-10 shrink-0 rounded-lg bg-surface-2"></span>@endif
+                                    <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ $r->title }}</span><span class="block text-xs text-muted">{{ $r->sku ? $r->sku.' · ' : '' }}${{ number_format($r->price, 2) }}</span></span>
+                                    <span class="shrink-0 text-xs font-semibold text-accent">Add</span>
+                                </button>
+                            </li>
+                        @empty
+                            <li class="px-3 py-3 text-sm text-muted">No active listings match "{{ $featuredSearch }}".</li>
+                        @endforelse
+                    </ul>
+                @endif
+            @else
+                <p class="mt-3 text-sm text-muted">You've picked the most allowed. Remove one to add another.</p>
+            @endif
+
+            @if ($picked->isNotEmpty())
+                <ol class="mt-4 space-y-2" data-keep>
+                    @foreach ($picked as $i => $p)
+                        <li wire:key="pick-{{ $p->id }}" class="flex items-center gap-3 rounded-xl border border-line bg-surface p-2 text-sm">
+                            <span class="w-5 shrink-0 text-center text-xs font-semibold text-muted">{{ $i + 1 }}</span>
+                            @php $thumb = $p->getFirstMediaUrl('images', 'thumb') ?: $p->getFirstMediaUrl('images'); @endphp
+                            @if ($thumb)<img src="{{ $thumb }}" alt="" class="h-10 w-10 shrink-0 rounded-lg object-cover" loading="lazy">@else<span class="h-10 w-10 shrink-0 rounded-lg bg-surface-2"></span>@endif
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate font-medium">{{ $p->title }}</span>
+                                @if ($p->trashed())
+                                    <span class="block text-xs text-rose-500">Deleted — not shown on your store</span>
+                                @elseif ($p->status !== 'active')
+                                    <span class="block text-xs text-amber-600">Not active — hidden until you publish it</span>
+                                @else
+                                    <span class="block text-xs text-muted">${{ number_format($p->price, 2) }}</span>
+                                @endif
+                            </span>
+                            <button type="button" wire:click="moveFeatured({{ $p->id }}, -1)" @disabled($loop->first) class="rounded-lg p-1.5 text-muted hover:bg-surface-2 disabled:opacity-30" aria-label="Move up"><x-ui.icon name="chevron-down" class="h-4 w-4 rotate-180" /></button>
+                            <button type="button" wire:click="moveFeatured({{ $p->id }}, 1)" @disabled($loop->last) class="rounded-lg p-1.5 text-muted hover:bg-surface-2 disabled:opacity-30" aria-label="Move down"><x-ui.icon name="chevron-down" class="h-4 w-4" /></button>
+                            <button type="button" wire:click="removeFeatured({{ $p->id }})" class="rounded-lg p-1.5 text-muted hover:bg-surface-2 hover:text-rose-500" aria-label="Remove"><x-ui.icon name="x" class="h-4 w-4" /></button>
+                        </li>
+                    @endforeach
+                </ol>
+                <p class="mt-2 text-xs text-muted">Changes go live when you press Save.</p>
+            @else
+                <p class="mt-3 text-sm text-muted">Nothing picked yet — your store shows your newest listings instead.</p>
+            @endif
         </section>
 
         <section class="card p-6">

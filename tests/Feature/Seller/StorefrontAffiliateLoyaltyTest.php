@@ -102,6 +102,51 @@ class StorefrontAffiliateLoyaltyTest extends TestCase
         $this->assertSame('Shipping', $theme['sections'][0]['heading']);
     }
 
+    public function test_featured_listings_are_searched_picked_ordered_and_shown_in_that_order(): void
+    {
+        $seller = $this->seller();
+        $a = $this->product($seller); $a->update(['title' => 'Brembo Rotor Front', 'sku' => 'BR-100']);
+        $b = $this->product($seller); $b->update(['title' => 'Bosch Brake Pads']);
+        $draft = $this->product($seller); $draft->update(['title' => 'Brake Draft Kit', 'status' => 'draft']);
+        $other = $this->product($this->seller()); $other->update(['title' => 'Brake Someone Else']);
+
+        $c = Livewire::actingAs($seller)->test(StoreBuilder::class)
+            ->set('featuredSearch', 'brake')
+            ->assertSee('Bosch Brake Pads')
+            ->assertDontSee('Brake Draft Kit')       // only active listings
+            ->assertDontSee('Brake Someone Else')    // only your own
+            ->set('featuredSearch', 'BR-100')
+            ->assertSee('Brembo Rotor Front')        // SKU search
+            ->call('addFeatured', $a->id)
+            ->assertSet('featuredSearch', '')
+            ->call('addFeatured', $b->id)
+            ->call('addFeatured', $a->id)            // no duplicates
+            ->call('addFeatured', $other->id)        // not yours: ignored
+            ->call('addFeatured', $draft->id)        // not active: ignored
+            ->assertSet('featured', [$a->id, $b->id])
+            ->call('moveFeatured', $b->id, -1)
+            ->assertSet('featured', [$b->id, $a->id])
+            ->call('save')->assertHasNoErrors();
+
+        $this->assertSame([$b->id, $a->id], $seller->sellerProfile->fresh()->featured_product_ids);
+
+        $html = $this->get(route('sellers.show', $seller->sellerProfile->fresh()))->assertOk()->getContent();
+        $this->assertLessThan(strpos($html, 'Brembo Rotor Front'), strpos($html, 'Bosch Brake Pads'));
+
+        $c->call('removeFeatured', $b->id)->assertSet('featured', [$a->id]);
+    }
+
+    public function test_featured_picks_stop_at_the_limit(): void
+    {
+        $seller = $this->seller();
+        $c = Livewire::actingAs($seller)->test(StoreBuilder::class);
+        for ($i = 0; $i < StoreBuilder::MAX_FEATURED + 2; $i++) {
+            $c->call('addFeatured', $this->product($seller)->id);
+        }
+        $this->assertCount(StoreBuilder::MAX_FEATURED, $c->get('featured'));
+        $c->assertSee('picked the most allowed');
+    }
+
     public function test_seller_can_upload_replace_and_remove_a_store_logo(): void
     {
         Storage::fake('public');

@@ -25,6 +25,7 @@ class StorePage
         $featured = collect($sellerProfile->featured_product_ids ?? [])->isNotEmpty()
             ? Product::listed()->whereIn('id', $sellerProfile->featured_product_ids)->where('seller_id', $sellerId)
                 ->with('seller.sellerProfile', 'media')->withCount('activeVariants')->get()
+                ->sortBy(fn ($p) => array_search($p->id, array_map('intval', $sellerProfile->featured_product_ids)))->values()
             : collect();
 
         $offers = Coupon::where('seller_id', $sellerId)->where('is_active', true)
