@@ -82,4 +82,22 @@ class OrderPagesTest extends TestCase
         $this->assertSame('Awaiting payment', OrderDetail::headline($this->order($buyer, 'placed')->load('items')));
         $this->assertSame('Delivered', OrderDetail::headline($this->order($buyer, 'payout_released')->load('items')));
     }
+
+    public function test_the_confirmation_page_explains_next_steps_and_links_guests_to_tracking(): void
+    {
+        $buyer = User::factory()->create();
+        $order = $this->order($buyer, 'paid');
+
+        $this->actingAs($buyer)->get(route('checkout.confirmation', $order->order_number))->assertOk()
+            ->assertSee('Thanks, your order is placed')->assertSee('What happens next')
+            ->assertSee('Order summary')->assertSee('−$5.00')->assertSee('Shipping to')
+            ->assertSee(route('orders.show', $order));
+
+        $guestOrder = $this->order($buyer, 'paid');
+        $guestOrder->update(['buyer_id' => null, 'guest_email' => 'guest@example.com']);
+        auth()->logout();
+        $this->withSession(['checkout.last_order' => $guestOrder->order_number])
+            ->get(route('checkout.confirmation', $guestOrder->order_number))->assertOk()
+            ->assertSee('guest@example.com')->assertSee(route('track.form'))->assertDontSee(route('orders.show', $guestOrder));
+    }
 }
