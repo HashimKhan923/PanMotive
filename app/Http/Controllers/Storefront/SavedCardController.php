@@ -33,6 +33,11 @@ class SavedCardController extends Controller
 
     public function saved(Request $request)
     {
+        // Only Stripe sends people here, with the setup id. Opened bare (old tab, crawler): no Stripe call.
+        if (! $request->filled('setup_intent')) {
+            return redirect()->route('subscriptions.index');
+        }
+
         try {
             $setup = $this->cards->retrieveSetupIntent((string) $request->query('setup_intent'));
         } catch (\Throwable $e) {

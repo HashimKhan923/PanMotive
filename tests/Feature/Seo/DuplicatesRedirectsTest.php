@@ -129,6 +129,15 @@ class DuplicatesRedirectsTest extends TestCase
         Redirect::point('/loop-b', '/loop-a');
     }
 
+    public function test_the_www_address_forwards_to_the_one_shop_address(): void
+    {
+        config(['app.url' => 'https://shop.test']);
+
+        $this->get('https://www.shop.test/shop?category=lighting')
+            ->assertStatus(301)->assertRedirect('https://shop.test/shop?category=lighting');
+        $this->get('https://shop.test/terms')->assertOk();
+    }
+
     public function test_not_found_visits_are_counted_and_forwarded_from_admin(): void
     {
         $this->get($this->site.'/collections/accord-side-skirts')->assertNotFound();

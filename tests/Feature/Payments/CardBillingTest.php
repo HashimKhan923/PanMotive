@@ -318,6 +318,13 @@ class CardBillingTest extends TestCase
         $this->actingAs($user)->get(route('card.saved', ['setup_intent' => 'seti_2']))->assertSessionHasErrors('card');
     }
 
+    public function test_card_saved_page_opened_without_a_setup_id_does_not_call_stripe(): void
+    {
+        $this->mock(SavedCardService::class, fn ($m) => $m->shouldNotReceive('retrieveSetupIntent'));
+
+        $this->actingAs(User::factory()->create())->get(route('card.saved'))->assertRedirect(route('subscriptions.index'));
+    }
+
     public function test_remove_card_and_subscriptions_page_shows_it(): void
     {
         $user = $this->buyerWithCard();

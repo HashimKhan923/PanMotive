@@ -24,6 +24,14 @@ class ApplyRedirects
             return $next($request);
         }
 
+        // One address for the whole shop: www.<domain> served every page with its own canonical,
+        // so Google saw two copies of the site. Page visits move to the bare domain for good.
+        if (strtolower($request->getHost()) === 'www.'.$shopHost) {
+            $query = $request->getQueryString();
+
+            return redirect()->to(rtrim((string) config('app.url'), '/').$request->getPathInfo().($query ? '?'.$query : ''), 301);
+        }
+
         $path = Redirect::normalisePath($request->getPathInfo());
         if ($path && ! Redirect::isProtected($path) && ($hit = Redirect::table()[$path] ?? null)) {
             DB::table('redirects')->where('from_path', $path)->update(['hits' => DB::raw('hits + 1'), 'last_hit_at' => now()]);
