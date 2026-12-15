@@ -260,7 +260,7 @@ class BuyerExperienceTest extends TestCase
 
         $this->actingAs($buyer)
             ->post(route('orders.return', $item), ['reason' => 'Changed my mind'])
-            ->assertStatus(422);
+            ->assertSessionHasErrors('reason');
 
         $this->assertDatabaseCount('return_requests', 0);
     }

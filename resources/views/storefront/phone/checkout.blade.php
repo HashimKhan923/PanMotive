@@ -4,8 +4,8 @@
     $val = fn ($k, $default = '') => (string) old($k, $default);
     $state = [
         'address' => [
-            'name' => $val('name', $u?->name), 'line1' => $val('line1'), 'line2' => $val('line2'), 'city' => $val('city'),
-            'state' => $val('state'), 'postal_code' => $val('postal_code'), 'phone' => $val('phone', $u?->phone), 'email' => $val('email', $u?->email),
+            'name' => $val('name', $start['name'] ?? ''), 'line1' => $val('line1', $start['line1'] ?? ''), 'line2' => $val('line2', $start['line2'] ?? ''), 'city' => $val('city', $start['city'] ?? ''),
+            'state' => $val('state', $start['state'] ?? ''), 'postal_code' => $val('postal_code', $start['postal_code'] ?? ''), 'phone' => $val('phone', $start['phone'] ?? ''), 'email' => $val('email', $u?->email),
         ],
         'errors' => (object) collect($errors->getMessages())->map(fn ($m) => $m[0])->all(),
         'cart' => $d,

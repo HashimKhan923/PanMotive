@@ -51,7 +51,7 @@
                             @php($required = $field !== 'line2')
                             <div class="{{ in_array($field, ['name', 'line1', 'line2']) ? 'sm:col-span-2' : '' }}">
                                 <label for="co-{{ $field }}" class="label">{{ $label }} @if ($required)<span class="text-rose-500" aria-hidden="true">*</span>@endif</label>
-                                <input id="co-{{ $field }}" name="{{ $field }}" value="{{ old($field, $field === 'phone' ? auth()->user()?->phone : null) }}"
+                                <input id="co-{{ $field }}" name="{{ $field }}" value="{{ old($field, $start[$field] ?? null) }}"
                                        autocomplete="{{ ['name'=>'name','line1'=>'address-line1','line2'=>'address-line2','city'=>'address-level2','state'=>'address-level1','postal_code'=>'postal-code','phone'=>'tel'][$field] }}"
                                        @if ($field === 'phone') type="tel" inputmode="tel" placeholder="(555) 123-4567" maxlength="17" data-us-phone @endif
                                        @if ($field === 'postal_code') inputmode="numeric" maxlength="10" @endif

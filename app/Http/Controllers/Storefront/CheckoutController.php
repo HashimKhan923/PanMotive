@@ -43,6 +43,7 @@ class CheckoutController extends Controller
             'couponCode' => session('checkout.coupon_code'),
             'taxCollecting' => app(SalesTaxService::class)->enabled(),
             'fit' => app(\App\Services\FitGuarantee::class)->check($lines),
+            'start' => CheckoutService::startingAddress(auth()->user()),
         ]);
     }
 

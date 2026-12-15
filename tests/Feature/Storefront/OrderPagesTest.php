@@ -61,6 +61,17 @@ class OrderPagesTest extends TestCase
         $this->assertMatchesRegularExpression('/>\s*1\s*<\/p>\s*<p[^>]*>Orders in progress/', $html);
     }
 
+    public function test_account_page_after_login_has_the_phone_account_screen_too(): void
+    {
+        $buyer = User::factory()->create(['email_verified_at' => now(), 'name' => 'Sam Rivera']);
+
+        $this->actingAs($buyer)->get(route('dashboard'))->assertOk()
+            ->assertSee('Hi Sam')                       // desktop
+            ->assertSee('Profile &amp; password', false) // phone menu
+            ->assertSee('Sign out')
+            ->assertSee('pa-has-tabbar', false);         // phone tab bar, not the squeezed desktop header
+    }
+
     public function test_orders_list_only_offers_a_return_while_the_window_is_open(): void
     {
         $buyer = User::factory()->create();

@@ -37,6 +37,28 @@ class CheckoutService
         private CheckoutPaymentService $payments,
     ) {}
 
+    /**
+     * What the delivery form starts with for a signed-in buyer: the address of their last order
+     * (so repeat buyers don't retype it), falling back to their account name and phone.
+     *
+     * @return array<string, string>
+     */
+    public static function startingAddress(?User $user): array
+    {
+        if (! $user) {
+            return [];
+        }
+
+        $last = Order::where('buyer_id', $user->id)->whereNotNull('shipping_address')
+            ->latest('id')->value('shipping_address');
+        $last = is_array($last) ? $last : (json_decode((string) $last, true) ?: []);
+
+        $address = collect($last)->only(['name', 'line1', 'line2', 'city', 'state', 'postal_code', 'phone'])
+            ->map(fn ($v) => (string) $v)->filter(fn ($v) => $v !== '')->all();
+
+        return $address + array_filter(['name' => (string) $user->name, 'phone' => (string) $user->phone]);
+    }
+
     /** Validation rules for the delivery address (and email for guests). */
     public static function addressRules(bool $guest): array
     {

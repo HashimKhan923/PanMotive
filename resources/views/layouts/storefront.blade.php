@@ -30,7 +30,7 @@
 @php
     // Phones copy the app: the five tab screens get the floating tab bar; every other page gets the
     // app's back-arrow top bar instead of the website header (resources/css/phone.css, under md).
-    $phoneTab = request()->routeIs('home', 'phone.search', 'deals.index', 'cart.index', 'phone.account');
+    $phoneTab = request()->routeIs('home', 'phone.search', 'deals.index', 'cart.index', 'phone.account', 'dashboard');
 @endphp
 <body class="min-h-screen bg-bg text-fg{{ $phoneTab ? ' pa-has-tabbar' : '' }}{{ request()->routeIs('products.show') ? ' pa-has-buybar' : '' }}">
 @include('partials.impersonation-banner')

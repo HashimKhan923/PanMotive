@@ -1,9 +1,8 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h1 class="text-xl font-bold">Hi {{ Str::of(auth()->user()->name)->before(' ') }} 👋</h1>
-        <p class="mt-1 text-sm text-muted">Your Panmotive account at a glance.</p>
-    </x-slot>
+@extends('layouts.storefront')
 
+@section('title', 'Your account | ' . config('app.name'))
+
+@section('content')
     @php
         $user = auth()->user();
         $orders = \App\Models\Order::where('buyer_id', $user->id)->latest()->take(5)->get();
@@ -18,6 +17,23 @@
             ->take(5)->get();
         $affiliateCount = \App\Models\Affiliate::where('user_id', $user->id)->where('status', 'approved')->count();
     @endphp
+
+    {{-- Phones: the app's Account tab (same screen as /account). Desktop below is unchanged. --}}
+    <div class="md:hidden">
+        @include('storefront.phone.partials.account-body', [
+            'unread' => $user->unreadBuyerMessageCount(),
+            'vehicle' => app(\App\Services\GarageService::class)->current(),
+            'compare' => app(\App\Support\Compare::class)->count(),
+        ])
+    </div>
+
+    <div class="hidden md:block">
+    <header class="border-b border-line bg-surface">
+        <div class="container-x py-6">
+            <h1 class="text-xl font-bold">Hi {{ Str::of(auth()->user()->name)->before(' ') }} 👋</h1>
+            <p class="mt-1 text-sm text-muted">Your Panmotive account at a glance.</p>
+        </div>
+    </header>
 
     <div class="container-x py-10">
         {{-- quick stats --}}
@@ -126,4 +142,5 @@
             </div>
         </div>
     </div>
-</x-app-layout>
+    </div>
+@endsection

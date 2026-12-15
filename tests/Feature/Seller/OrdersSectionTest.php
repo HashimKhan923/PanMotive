@@ -174,7 +174,7 @@ class OrdersSectionTest extends TestCase
         $old = $this->item($seller, $buyer, OrderStatus::Delivered, ['delivered_at' => now()->subDays(31)]);
         $fresh = $this->item($seller, $buyer, OrderStatus::Delivered, ['delivered_at' => now()->subDays(5)]);
 
-        $this->actingAs($buyer)->post(route('orders.return', $old), ['reason' => 'Changed mind'])->assertStatus(422);
+        $this->actingAs($buyer)->post(route('orders.return', $old), ['reason' => 'Changed mind'])->assertSessionHasErrors('reason');
         $this->actingAs($buyer)->post(route('orders.return', $fresh), ['reason' => 'Wrong part'])->assertRedirect();
         $this->assertSame(1, ReturnRequest::count());
     }

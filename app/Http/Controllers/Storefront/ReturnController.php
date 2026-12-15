@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\OrderItem;
 use App\Models\ReturnRequest;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class ReturnController extends Controller
 {
@@ -19,7 +20,7 @@ class ReturnController extends Controller
         try {
             $actions->escalateReturn($returnRequest, auth()->user(), $data['note'] ?? null);
         } catch (OrderActionRefused $e) {
-            abort($e->status, $e->getMessage());
+            throw ValidationException::withMessages([$e->field => $e->getMessage()]);
         }
 
         return back()->with('success', 'Escalated — Panmotive support will review within 1 business day.');
@@ -37,7 +38,7 @@ class ReturnController extends Controller
         try {
             $rma = $actions->requestReturn($orderItem, auth()->user(), $data['reason'], $data['detail'] ?? null);
         } catch (OrderActionRefused $e) {
-            abort($e->status, $e->getMessage());
+            throw ValidationException::withMessages([$e->field => $e->getMessage()]);
         }
 
         return back()->with('success', "Return started — your RMA number is {$rma->rma_number}.");

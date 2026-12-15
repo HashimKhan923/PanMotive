@@ -47,6 +47,26 @@ class CheckoutPhoneTest extends TestCase
         $this->assertSame(13, substr_count($html, '<span class="text-rose-500" aria-hidden="true">*</span>'));
     }
 
+    public function test_the_form_starts_with_the_buyers_last_delivery_address(): void
+    {
+        $buyer = $this->buyer();
+        Order::create(['order_number' => 'PM-PREV1', 'buyer_id' => $buyer->id, 'status' => 'delivered', 'subtotal' => 10, 'total' => 10,
+            'shipping_address' => $this->address(['line1' => '742 Evergreen Ter', 'phone' => '5125550100']), 'billing_address' => $this->address()]);
+
+        $html = $this->actingAs($buyer)->get(route('checkout.index'))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/id="co-line1"[^>]*value="742 Evergreen Ter"/s', $html);
+        $this->assertMatchesRegularExpression('/id="co-city"[^>]*value="Austin"/s', $html);
+        $this->assertMatchesRegularExpression('/id="co-name"[^>]*value="Jane Doe"/s', $html);
+        $this->assertStringContainsString('742 Evergreen Ter', substr($html, 0, strpos($html, 'id="co-line1"'))); // phone form too
+
+        // First-time buyers get their account name, nothing made up.
+        $new = $this->buyer();
+        $html = $this->actingAs($new)->get(route('checkout.index'))->getContent();
+        $this->assertMatchesRegularExpression('/id="co-name"[^>]*value="'.preg_quote(e($new->name), '/').'"/s', $html);
+        $this->assertMatchesRegularExpression('/id="co-line1"[^>]*value=""/s', $html);
+    }
+
     public function test_phone_is_required_and_must_look_like_a_phone_number(): void
     {
         $buyer = $this->buyer();
