@@ -123,6 +123,9 @@ class AdminPortalTest extends TestCase
         $this->actingAs($admin)->get(route('admin.sellers.show', $seller->sellerProfile))->assertOk()
             ->assertSee('Buyer claims')->assertSee('1 still open')->assertSee('Item arrived damaged or defective')
             ->assertSee('Ships from')->assertSee('9 Dock Rd')->assertSee('(512) 555-0199')->assertSee('Store status');
+
+        $this->actingAs($admin)->get(route('admin.products.show', $line->product_id))->assertOk()
+            ->assertSee('Fits these vehicles')->assertSee('No vehicles listed')->assertSee('Recent orders')->assertSee($line->order->order_number);
     }
 
     public function test_each_role_only_gets_its_own_sections(): void

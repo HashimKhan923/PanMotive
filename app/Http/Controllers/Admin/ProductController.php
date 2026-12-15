@@ -68,6 +68,15 @@ class ProductController extends Controller
             'brands' => Brand::orderBy('name')->get(['id', 'name']),
             'sold' => (int) \App\Models\OrderItem::where('product_id', $product->id)->whereNotIn('status', ['placed', 'cancelled', 'refunded'])->sum('quantity'),
             'history' => \Spatie\Activitylog\Models\Activity::where('subject_type', $product->getMorphClass())->where('subject_id', $product->id)->with('causer')->latest()->take(8)->get(),
+            'recentLines' => \App\Models\OrderItem::where('product_id', $product->id)->with('order:id,order_number,buyer_id,guest_email', 'order.buyer:id,name')->latest()->take(8)->get(),
+            // "2015–2020 Ford F-150" rows instead of one row per model year.
+            'fits' => $product->fitments->groupBy(fn ($v) => trim(($v->make?->name ?? '').' '.($v->model?->name ?? '')))
+                ->map(function ($vs, $name) {
+                    $years = $vs->pluck('year')->unique()->sort()->values();
+                    $span = $years->count() > 1 ? $years->first().'–'.$years->last() : (string) $years->first();
+
+                    return ['name' => $name, 'years' => $span, 'count' => $years->count()];
+                })->sortBy('name')->values(),
         ]);
     }
 

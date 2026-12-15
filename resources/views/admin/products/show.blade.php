@@ -53,6 +53,41 @@
         <x-admin.card title="Description">
             <x-ui.rich-text :content="$product->description" class="text-sm" />
         </x-admin.card>
+
+        <x-admin.card title="Fits these vehicles" :subtitle="$fits->isEmpty() ? null : number_format($product->fitments->count()).' vehicle years'">
+            @if ($fits->isEmpty())
+                <p class="text-sm text-muted">No vehicles listed. Shoppers searching by vehicle won't see this part.</p>
+            @else
+                <ul class="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+                    @foreach ($fits->take(40) as $f)
+                        <li class="flex justify-between gap-3 border-b border-line/40 pb-1.5"><span class="truncate font-medium">{{ $f['name'] }}</span><span class="shrink-0 tabular-nums text-muted">{{ $f['years'] }}</span></li>
+                    @endforeach
+                </ul>
+                @if ($fits->count() > 40)<p class="mt-2 text-xs text-muted">And {{ $fits->count() - 40 }} more models.</p>@endif
+            @endif
+        </x-admin.card>
+
+        <x-admin.card title="Recent orders" flush>
+            @if ($recentLines->isEmpty())
+                <x-admin.empty icon="list" title="Not sold yet" />
+            @else
+                <table class="adm-table">
+                    <thead><tr><th>Order</th><th>Buyer</th><th>Status</th><th>Date</th><th class="num">Qty</th><th class="num">Total</th></tr></thead>
+                    <tbody>
+                        @foreach ($recentLines as $line)
+                            <tr>
+                                <td>@if ($line->order)@can('orders.view')<a href="{{ route('admin.orders.show', $line->order) }}" class="font-medium hover:text-accent">{{ $line->order->order_number }}</a>@else{{ $line->order->order_number }}@endcan @endif</td>
+                                <td class="text-muted">{{ $line->order?->buyer?->name ?? ($line->order?->guest_email ? 'Guest' : '—') }}</td>
+                                <td><x-admin.status :value="$line->status" :label="$line->status->label()" /></td>
+                                <td class="whitespace-nowrap text-muted">{{ $line->created_at->format('M j, Y') }}</td>
+                                <td class="num">{{ $line->quantity }}</td>
+                                <td class="num">${{ number_format((float) $line->line_total, 2) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </x-admin.card>
     </div>
 
     <div class="space-y-4">
