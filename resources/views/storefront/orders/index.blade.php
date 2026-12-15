@@ -91,8 +91,10 @@
                             <a href="{{ $tracked->trackingUrl() }}" target="_blank" rel="noopener" class="btn-accent btn-sm justify-center"><x-ui.icon name="truck" class="h-4 w-4" /> Track package</a>
                         @endif
                         <a href="{{ route('orders.show', $order) }}" class="btn-outline btn-sm justify-center">View order</a>
-                        @if ($order->items->contains(fn ($i) => in_array($i->status->value, ['delivered', 'payout_released'], true)))
-                            <a href="{{ route('orders.show', $order) }}" class="btn-outline btn-sm justify-center">Return or review</a>
+                        @php $arrived = $order->items->filter(fn ($i) => in_array($i->status->value, ['delivered', 'payout_released'], true)); @endphp
+                        @if ($arrived->isNotEmpty())
+                            {{-- Only offer a return while one is still possible. --}}
+                            <a href="{{ route('orders.show', $order) }}" class="btn-outline btn-sm justify-center">{{ $arrived->contains(fn ($i) => $i->isWithinReturnWindow()) ? 'Return or review' : 'Write a review' }}</a>
                         @endif
                     </div>
                 </div>

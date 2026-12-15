@@ -50,6 +50,28 @@ class OrderPagesTest extends TestCase
             ->assertSee('Buy again')->assertSee(route('orders.receipt', $order));
     }
 
+    public function test_account_counts_only_orders_still_on_their_way(): void
+    {
+        $buyer = User::factory()->create(['email_verified_at' => now()]);
+        $this->order($buyer, 'shipped');
+        $this->order($buyer, 'delivered');
+        $this->order($buyer, 'payout_released');
+
+        $html = $this->actingAs($buyer)->get(route('dashboard'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/>\s*1\s*<\/p>\s*<p[^>]*>Orders in progress/', $html);
+    }
+
+    public function test_orders_list_only_offers_a_return_while_the_window_is_open(): void
+    {
+        $buyer = User::factory()->create();
+        $this->order($buyer, 'delivered', 'Fresh Rotor', ['delivered_at' => now()->subDays(2)]);
+        $this->actingAs($buyer)->get(route('orders.index'))->assertSee('Return or review')->assertDontSee('Write a review');
+
+        $buyer2 = User::factory()->create();
+        $this->order($buyer2, 'delivered', 'Old Rotor', ['delivered_at' => now()->subDays(200)]);
+        $this->actingAs($buyer2)->get(route('orders.index'))->assertSee('Write a review')->assertDontSee('Return or review');
+    }
+
     public function test_the_receipt_is_for_the_buyer_only(): void
     {
         $buyer = User::factory()->create();

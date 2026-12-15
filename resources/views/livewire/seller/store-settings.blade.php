@@ -10,6 +10,9 @@
                     <label class="label" for="ss-name">Business name</label>
                     <input id="ss-name" wire:model="business_name" class="input">
                     @error('business_name') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+                    @if ($storeSlug = auth()->user()->sellerProfile?->slug)
+                        <p class="mt-1 text-xs text-muted">Store address: @php $storeUrl = rtrim((string) config('app.url'), '/').route('sellers.show', $storeSlug, false); @endphp<a href="{{ $storeUrl }}" target="_blank" class="font-medium text-fg hover:text-accent">{{ preg_replace('#^https?://#', '', $storeUrl) }}</a>. It follows your name; old links keep working.</p>
+                    @endif
                 </div>
                 <div>
                     <label class="label" for="ss-type">Business type</label>

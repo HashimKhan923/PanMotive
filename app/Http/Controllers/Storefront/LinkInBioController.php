@@ -16,7 +16,14 @@ class LinkInBioController extends Controller
 {
     public function show(string $slug)
     {
-        $sp = SellerProfile::where('slug', $slug)->firstOrFail();
+        $sp = SellerProfile::where('slug', $slug)->first();
+        if (! $sp) {
+            // A renamed store: the old /@name forwards to the new one.
+            $moved = SellerProfile::forOldSlug($slug);
+            abort_unless($moved, 404);
+
+            return redirect()->route('bio.show', $moved->slug, 301);
+        }
         abort_if(in_array($sp->status, ['suspended', 'rejected'], true) || $sp->user?->is_active === false, 404);
         $bio = SocialToolkit::bio($sp);
         abort_unless($bio['enabled'], 404);

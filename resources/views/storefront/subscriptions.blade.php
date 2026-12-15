@@ -42,7 +42,12 @@
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="flex gap-3">
                         <div class="min-w-0">
-                            <a href="{{ route('products.show', $sub->product->slug) }}" class="font-semibold hover:text-accent">{{ $sub->product->title }}</a>
+                            @if ($sub->product)
+                                <a href="{{ route('products.show', $sub->product->slug) }}" class="font-semibold hover:text-accent">{{ $sub->product->title }}</a>
+                            @else
+                                <p class="font-semibold">This part is no longer sold</p>
+                                <span class="block text-xs text-muted">The seller removed the listing, so this subscription ended. You weren't charged.</span>
+                            @endif
                             @if ($sub->variant)<span class="block text-xs text-muted">{{ $sub->variant->label }}</span>@endif
                             <p class="mt-1 text-xs text-muted">
                                 Qty {{ $sub->quantity }} · {{ $sub->intervalLabel() }} ·

@@ -119,6 +119,24 @@ class BuyerGrowthTest extends TestCase
         $this->assertTrue($sub->next_run_at->isFuture());
     }
 
+    public function test_deleting_a_listing_ends_its_subscriptions_and_the_page_still_opens(): void
+    {
+        $seller = $this->seller();
+        $product = $this->product($seller);
+        $buyer = User::factory()->create();
+        $this->actingAs($buyer)->post(route('subscriptions.store'), [
+            'product_id' => $product->id, 'quantity' => 1, 'interval_days' => 30,
+        ]);
+        $sub = Subscription::where('buyer_id', $buyer->id)->firstOrFail();
+
+        $product->delete();
+
+        $this->assertSame('cancelled', $sub->fresh()->status);
+        $this->assertNull($sub->fresh()->next_run_at);
+        $this->actingAs($buyer)->get(route('subscriptions.index'))
+            ->assertOk()->assertSee('This part is no longer sold');
+    }
+
     public function test_run_due_places_discounted_order_and_reschedules(): void
     {
         $seller = $this->seller();

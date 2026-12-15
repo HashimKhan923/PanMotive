@@ -96,8 +96,64 @@ class SellerProfile extends Model
         static::saving(function (SellerProfile $profile) {
             if (blank($profile->slug) && filled($profile->business_name)) {
                 $profile->slug = static::uniqueSlug($profile->business_name, $profile->id);
+
+                return;
+            }
+            // The web address follows the store name ("Hirev Sports" -> /sellers/hirev-sports).
+            if ($profile->exists && $profile->isDirty('business_name') && filled($profile->business_name)
+                && ! static::slugFitsName((string) $profile->slug, $profile->business_name)) {
+                $profile->slug = static::uniqueSlug($profile->business_name, $profile->id);
             }
         });
+
+        // Keep the old address so old links forward here (and no other store can take it).
+        static::saved(function (SellerProfile $profile) {
+            $old = $profile->getOriginal('slug');
+            if ($profile->wasChanged('slug') && filled($old) && $old !== $profile->slug) {
+                SellerSlugRedirect::updateOrCreate(['old_slug' => $old], ['seller_profile_id' => $profile->id]);
+                // Renamed back to an earlier name: that address is live again, not a redirect.
+                SellerSlugRedirect::where('old_slug', $profile->slug)->where('seller_profile_id', $profile->id)->delete();
+            }
+        });
+    }
+
+    /** True when the address already matches the name, allowing the "-2" a clash adds. */
+    public static function slugFitsName(string $slug, string $name): bool
+    {
+        $base = Str::slug($name) ?: 'store';
+
+        return $slug === $base || (bool) preg_match('/^'.preg_quote($base, '/').'-\d+$/', $slug);
+    }
+
+    /**
+     * Find a store by its address; an old address forwards (301) to the current one on page
+     * visits, and simply resolves for forms and the app so nothing breaks mid-action.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $field ??= $this->getRouteKeyName();
+        if ($found = $this->where($field, $value)->first()) {
+            return $found;
+        }
+        if ($field !== 'slug' || ! ($profile = static::forOldSlug((string) $value))) {
+            return null;
+        }
+
+        $request = request();
+        if ($request->isMethod('GET') && ! $request->expectsJson() && ! $request->is('api/*')) {
+            $path = preg_replace('#(^|/)'.preg_quote((string) $value, '#').'(?=/|$)#', '$1'.$profile->slug, $request->path(), 1);
+            $query = $request->getQueryString();
+            throw new \Illuminate\Http\Exceptions\HttpResponseException(
+                redirect()->to($request->getSchemeAndHttpHost().'/'.ltrim($path, '/').($query ? '?'.$query : ''), 301)
+            );
+        }
+
+        return $profile;
+    }
+
+    public static function forOldSlug(string $slug): ?self
+    {
+        return SellerSlugRedirect::where('old_slug', $slug)->first()?->sellerProfile;
     }
 
     public static function uniqueSlug(string $name, ?int $ignoreId = null): string
@@ -106,7 +162,9 @@ class SellerProfile extends Model
         $slug = $base;
         $i = 2;
 
-        while (static::where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()) {
+        while (static::where('slug', $slug)->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))->exists()
+            // Another store's old address still forwards to it, so it isn't free.
+            || SellerSlugRedirect::where('old_slug', $slug)->when($ignoreId, fn ($q) => $q->where('seller_profile_id', '!=', $ignoreId))->exists()) {
             $slug = "{$base}-{$i}";
             $i++;
         }

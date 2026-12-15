@@ -496,8 +496,9 @@
                 <p class="hidden min-w-0 flex-1 truncate text-sm font-semibold sm:block">{{ $product->title }}</p>
                 <span class="ml-auto text-lg font-bold sm:ml-0">${{ number_format($pv->isNotEmpty() ? $pv->min(fn ($v) => $v->effectivePrice()) : $product->effectivePrice(), 2) }}</span>
                 <button type="button" tabindex="-1" class="btn-accent btn-sm"
+                        {{-- With options, only bring the option box into view so the buyer picks one; never add a pre-selected option for them. --}}
                         @click="document.querySelector('[data-buy-anchor]').scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                setTimeout(() => document.querySelector('[data-buy-anchor] button.btn-accent')?.click(), 450)">
+                                @if ($pv->isNotEmpty()) setTimeout(() => document.querySelector('[data-buy-anchor] select')?.focus({ preventScroll: true }), 450) @else setTimeout(() => document.querySelector('[data-buy-anchor] button.btn-accent')?.click(), 450) @endif">
                     <x-ui.icon name="cart" class="w-4 h-4" /> {{ $pv->isNotEmpty() ? 'Choose option' : 'Add to cart' }}
                 </button>
             </div>

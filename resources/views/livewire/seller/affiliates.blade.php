@@ -26,7 +26,7 @@
             <textarea id="af-terms" wire:model="terms" rows="3" class="input"></textarea>
         </div>
         @if ($program->seller->sellerProfile?->slug)
-            <p class="text-xs text-muted">Join page: <code>{{ route('affiliate.join.form', $program->seller->sellerProfile) }}</code></p>
+            <p class="text-xs text-muted">Join page: <code>{{ rtrim((string) config('app.url'), '/').route('affiliate.join.form', $program->seller->sellerProfile, false) }}</code></p>
         @endif
         <button type="submit" class="btn-accent btn-sm">Save program</button>
     </form>

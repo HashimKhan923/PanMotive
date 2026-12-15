@@ -7,8 +7,9 @@
     @php
         $user = auth()->user();
         $orders = \App\Models\Order::where('buyer_id', $user->id)->latest()->take(5)->get();
+        // Same rule as the "In progress" tab on Your orders: something still on its way.
         $openCount = \App\Models\Order::where('buyer_id', $user->id)
-            ->whereNotIn('status', ['payout_released', 'refunded', 'cancelled'])->count();
+            ->whereHas('items', fn ($i) => $i->whereIn('status', \App\Http\Controllers\Storefront\OrderController::FILTERS['open'][1]))->count();
         $wishlistCount = app(\App\Services\Cart\WishlistService::class)->count();
         $loyaltyAccounts = \App\Models\StoreLoyaltyAccount::where('user_id', $user->id)
             ->where('points', '>', 0)
@@ -21,7 +22,7 @@
     <div class="container-x py-10">
         {{-- quick stats --}}
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group>
-            <a href="{{ route('orders.index') }}" class="card p-5 transition hover:shadow-card-hover">
+            <a href="{{ route('orders.index', ['filter' => 'open']) }}" class="card p-5 transition hover:shadow-card-hover">
                 <x-ui.icon name="box" class="w-6 h-6 text-fg" />
                 <p class="mt-3 text-2xl font-bold">{{ $openCount }}</p>
                 <p class="text-sm text-muted">Orders in progress</p>

@@ -25,8 +25,8 @@ class Redirect extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => Cache::forget(self::CACHE_KEY));
-        static::deleted(fn () => Cache::forget(self::CACHE_KEY));
+        static::saved(function () { Cache::forget(self::CACHE_KEY); });
+        static::deleted(function () { Cache::forget(self::CACHE_KEY); });
     }
 
     /** from_path => [to, status] for every redirect. */
