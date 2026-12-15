@@ -94,6 +94,8 @@ class Product extends Model implements HasMedia
         // Shop filter counts are cached under the catalogue version: any listing change refreshes them.
         static::saved(fn () => self::bumpCatalogVersion());
         static::deleted(fn () => self::bumpCatalogVersion());
+        static::deleted(fn (Product $product) => $product->reviews_count > 0 ? self::refreshStoreRating((int) $product->seller_id) : null);
+        static::restored(fn (Product $product) => $product->reviews_count > 0 ? self::refreshStoreRating((int) $product->seller_id) : null);
         static::restored(fn () => self::bumpCatalogVersion());
 
         // Back-in-stock emails for shoppers who asked to be told.
@@ -582,9 +584,18 @@ class Product extends Model implements HasMedia
         ])->saveQuietly();
 
         // The store's rating follows, so removing a review also corrects what shoppers see on the store.
-        $store = Review::where('status', 'published')->whereHas('product', fn ($q) => $q->where('seller_id', $this->seller_id))
+        self::refreshStoreRating((int) $this->seller_id);
+    }
+
+    /**
+     * A store's rating = its published reviews on listings that still exist. Re-run when a listing
+     * is deleted or restored, or its reviews would keep counting with nothing to show for them.
+     */
+    public static function refreshStoreRating(int $sellerId): void
+    {
+        $store = Review::where('status', 'published')->whereHas('product', fn ($q) => $q->where('seller_id', $sellerId))
             ->selectRaw('COUNT(*) c, COALESCE(AVG(rating), 0) a')->first();
-        $this->seller?->sellerProfile?->forceFill(['rating' => round((float) $store->a, 2), 'rating_count' => (int) $store->c])->saveQuietly();
+        SellerProfile::where('user_id', $sellerId)->update(['rating' => round((float) $store->a, 2), 'rating_count' => (int) $store->c]);
     }
 
     public function fitsVehicle(int $vehicleId): bool

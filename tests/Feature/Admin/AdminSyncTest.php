@@ -304,6 +304,30 @@ class AdminSyncTest extends TestCase
         Livewire::actingAs($seller)->test(\App\Livewire\Seller\ProductForm::class)->assertSee('Visible Cat')->assertDontSee('Hidden Cat');
     }
 
+    public function test_deleting_a_listing_takes_its_reviews_out_of_the_store_rating(): void
+    {
+        $seller = $this->seller();
+        $keep = $this->product($seller);
+        $gone = $this->product($seller);
+        Review::create(['product_id' => $keep->id, 'user_id' => User::factory()->create()->id, 'rating' => 5, 'body' => 'a', 'status' => 'published']);
+        Review::create(['product_id' => $gone->id, 'user_id' => User::factory()->create()->id, 'rating' => 1, 'body' => 'b', 'status' => 'published']);
+        $keep->recalculateRatings();
+        $gone->recalculateRatings();
+        $this->assertSame(2, (int) $seller->sellerProfile->fresh()->rating_count);
+
+        $gone->fresh()->delete();
+        $this->assertSame(1, (int) $seller->sellerProfile->fresh()->rating_count);
+        $this->assertEquals(5.0, (float) $seller->sellerProfile->fresh()->rating);
+
+        $gone->fresh()->restore();
+        $this->assertSame(2, (int) $seller->sellerProfile->fresh()->rating_count);
+
+        // Listings removed in bulk (no model events): the command recounts.
+        \App\Models\Product::whereKey($gone->id)->update(['deleted_at' => now()]);
+        $this->artisan('sellers:refresh-ratings')->assertSuccessful();
+        $this->assertSame(1, (int) $seller->sellerProfile->fresh()->rating_count);
+    }
+
     public function test_removing_a_review_also_corrects_the_store_rating(): void
     {
         $seller = $this->seller();

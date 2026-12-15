@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+<div class="w-full">
     <h1 class="text-2xl font-bold">Affiliate program</h1>
     <p class="mt-1 text-sm text-muted">Let creators and customers earn commission for driving sales to your store. Commission is set aside from that order's payout, and becomes payable once your items are delivered and the {{ config('marketplace.marketing.affiliate_hold_days') }}-day return window passes — refunded orders earn nothing.</p>
 

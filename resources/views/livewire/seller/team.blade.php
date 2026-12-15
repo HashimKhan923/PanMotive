@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+<div class="w-full">
     <h1 class="text-2xl font-bold">Team &amp; permissions</h1>
     <p class="mt-1 text-sm text-muted">Invite staff to help run the store. Each person signs in with their own account; you control what they can do.</p>
 

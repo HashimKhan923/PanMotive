@@ -1,4 +1,4 @@
-<div class="max-w-2xl">
+<div class="mx-auto max-w-2xl">
     <h1 class="text-2xl font-bold">Identity verification</h1>
     <p class="mt-1 text-sm text-muted">US marketplace rules require us to verify every seller's business and identity. This is separate from Stripe payout onboarding.</p>
 

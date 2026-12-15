@@ -1,4 +1,4 @@
-<div class="max-w-3xl">
+<div class="mx-auto max-w-3xl">
     <h1 class="text-2xl font-bold">API &amp; webhooks</h1>
     <p class="mt-1 text-sm text-muted">Connect your own inventory or order system. Base URL <code class="rounded bg-surface-2 px-1">{{ $baseUrl }}</code>.</p>
 

@@ -244,6 +244,8 @@
         </header>
 
         <main class="flex-1 p-4 lg:p-8">
+            {{-- One frame for every seller page: list pages fill it, form pages sit centered inside it. --}}
+            <div class="mx-auto w-full max-w-7xl">
             @php($kyc = config('marketplace.kyc.required') ? \App\Models\SellerVerification::where('seller_id', auth()->id())->first() : null)
             @if (config('marketplace.kyc.required') && (! $kyc || $kyc->status !== 'approved') && request()->routeIs('seller.dashboard') && $canDo('settings.manage'))
                 <a href="{{ route('seller.verification.index') }}" class="mb-6 flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 hover:bg-amber-500/15 dark:text-amber-400">
@@ -266,6 +268,7 @@
 
             {{ $slot ?? '' }}
             @yield('content')
+            </div>
         </main>
     </div>
 </div>

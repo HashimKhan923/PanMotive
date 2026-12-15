@@ -8,7 +8,7 @@
     $tierIndex = array_search($m['tier'], $tierOrder, true);
     $tierTone = ['standard' => 'text-muted', 'rising' => 'text-sky-500', 'top_rated' => 'text-accent', 'powerseller' => 'text-amber-500'][$m['tier']] ?? 'text-muted';
 @endphp
-<div class="max-w-5xl">
+<div class="w-full">
     <h1 class="text-2xl font-bold">Performance &amp; tier</h1>
     <p class="mt-1 text-sm text-muted">
         Measured over the <strong>last {{ $m['window_days'] === 90 ? '90 days' : '12 months' }}</strong>{{ $m['window_days'] === 365 ? ' (stores with '.\App\Services\Seller\SellerScorecardService::BUSY_STORE_ORDERS.'+ orders in 90 days are measured on 90 days)' : '' }} — older problems drop off on their own.

@@ -1,4 +1,4 @@
-<div class="max-w-3xl">
+<div class="mx-auto max-w-3xl">
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold">Storefront builder</h1>

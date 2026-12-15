@@ -1,4 +1,4 @@
-<div class="max-w-6xl">
+<div class="w-full">
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold">Supply Network</h1>

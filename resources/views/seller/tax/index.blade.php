@@ -9,7 +9,7 @@
     $willIssue = $gross > $threshold && $txns > $minTxns;
     $expenses = $pnl['platform_fees'] + $pnl['ad_spend'] + $pnl['offsite_ad_fees'] + ($pnl['affiliate_fees'] ?? 0) + ($pnl['label_fees'] ?? 0) + ($pnl['reseller_margins'] ?? 0) + $pnl['instant_payout_fees'];
 @endphp
-<div class="max-w-3xl">
+<div class="mx-auto max-w-3xl">
     <div class="flex flex-wrap items-end justify-between gap-3">
         <div>
             <h1 class="text-2xl font-bold">Tax &amp; statements</h1>

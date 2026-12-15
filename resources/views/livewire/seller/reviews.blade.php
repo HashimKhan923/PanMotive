@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+<div class="w-full">
     <h1 class="text-2xl font-bold">Reviews</h1>
     <p class="mt-1 text-sm text-muted">Reply publicly to build trust — shoppers read seller replies, especially on critical reviews. Replies show on the product page and the reviewer is notified.</p>
 

@@ -3,7 +3,7 @@
 @section('title', 'Insights')
 
 @section('content')
-<div class="max-w-5xl space-y-6">
+<div class="w-full space-y-6">
     <div>
         <h1 class="text-2xl font-bold">Listing insights</h1>
         <p class="mt-1 text-sm text-muted">Where the money's leaking — and quick fixes.</p>

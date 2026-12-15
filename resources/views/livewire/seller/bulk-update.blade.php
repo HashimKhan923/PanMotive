@@ -5,7 +5,7 @@
     };
     $labels = ['price' => 'Price', 'sale_price' => 'Sale price', 'quantity' => 'Stock', 'status' => 'Status'];
 @endphp
-<div class="max-w-4xl">
+<div class="w-full">
     <div class="flex items-center gap-3">
         <a href="{{ route('seller.products.index') }}" class="btn-ghost !p-2" aria-label="Back to products"><x-ui.icon name="arrow-left" class="w-6 h-6" /></a>
         <div>

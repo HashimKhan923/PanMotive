@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+<div class="w-full">
     <h1 class="text-2xl font-bold">Product Q&amp;A</h1>
     <p class="mt-1 text-sm text-muted">Questions shoppers ask on your listings. Answers show publicly with a "Seller" badge — fast answers convert browsers into buyers.</p>
 

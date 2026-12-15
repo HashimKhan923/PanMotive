@@ -169,7 +169,7 @@
                         <td class="px-4 py-3 text-muted">{{ $product->order_items_count }}</td>
                         <td class="px-4 py-3">
                             @php($map = ['active' => 'bg-emerald-500/10 text-emerald-600', 'pending_review' => 'bg-amber-500/10 text-amber-600', 'draft' => 'bg-surface-2 text-muted', 'rejected' => 'bg-rose-500/10 text-rose-500', 'archived' => 'bg-surface-2 text-muted'])
-                            <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $map[$product->status] ?? 'bg-surface-2 text-muted' }}">{{ str_replace('_', ' ', $product->status) }}</span>
+                            <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $map[$product->status] ?? 'bg-surface-2 text-muted' }}">{{ ['active' => 'Active', 'pending_review' => 'In review', 'draft' => 'Draft', 'rejected' => 'Rejected', 'archived' => 'Archived'][$product->status] ?? ucfirst(str_replace('_', ' ', $product->status)) }}</span>
                             @if ($product->moderation_note)<p class="mt-1 max-w-[180px] text-xs text-rose-600 dark:text-rose-400">Taken down: {{ $product->moderation_note }}</p>@endif
                         </td>
                         <td class="px-4 py-3 text-right">
@@ -182,7 +182,7 @@
                                 @endif
                             @else
                             <div class="relative inline-block" x-data="{ open: false }" @click.outside="open = false">
-                                <button @click="open = !open" class="btn-ghost !p-1.5" aria-label="Actions"><x-ui.icon name="list" class="w-4 h-4" /></button>
+                                <button @click="open = !open" class="btn-ghost !p-1.5" aria-label="More actions" title="More actions"><x-ui.icon name="more" class="w-5 h-5" /></button>
                                 <div x-show="open" x-cloak x-transition.origin.top.right class="absolute right-0 z-20 mt-1 w-44 overflow-hidden rounded-xl border border-line bg-surface py-1 text-left shadow-card-hover">
                                     <a href="{{ route('seller.products.edit', $product) }}" class="block px-3 py-2 hover:bg-surface-2">Edit</a>
                                     @if ($product->status === 'active')

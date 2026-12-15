@@ -1,4 +1,4 @@
-<div class="max-w-3xl">
+<div class="mx-auto max-w-3xl">
     <h1 class="text-2xl font-bold">Store settings</h1>
     <p class="mt-1 text-sm text-muted">How your storefront presents to buyers and how you fulfil orders.</p>
 

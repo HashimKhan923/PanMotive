@@ -3,7 +3,7 @@
 @section('title', 'Notifications')
 
 @section('content')
-<div class="max-w-2xl">
+<div class="mx-auto max-w-2xl">
     <div class="flex items-center justify-between">
         <h1 class="text-2xl font-bold">Notifications</h1>
         @if (auth()->user()->unreadNotifications->count())
@@ -17,7 +17,7 @@
     <div class="mt-6 space-y-2">
         @forelse ($notifications as $note)
             @php($d = $note->data)
-            <a href="{{ $d['url'] ?? '#' }}" wire:key="n-{{ $note->id }}"
+            <a href="{{ ! empty($d['url']) ? route('seller.notifications.open', $note->id) : '#' }}" wire:key="n-{{ $note->id }}"
                class="block rounded-xl border p-4 transition hover:border-accent
                       {{ $note->read_at ? 'border-line bg-surface' : 'border-accent/30 bg-accent/5' }}">
                 <div class="flex items-start gap-3">

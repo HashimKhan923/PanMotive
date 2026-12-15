@@ -186,6 +186,7 @@ Route::middleware(['auth'])->group(function () {
         // Notifications
         Route::get('/notifications', [NotificationController::class, 'index'])->name('seller.notifications.index');
         Route::post('/notifications/read', [NotificationController::class, 'markAllRead'])->name('seller.notifications.read');
+        Route::get('/notifications/{id}/open', [NotificationController::class, 'open'])->name('seller.notifications.open');
 
         // Payouts
         Route::get('/payouts', [PayoutController::class, 'index'])->middleware('seller.can:payouts.view')->name('seller.payouts.index');

@@ -1,4 +1,4 @@
-<div class="max-w-4xl">
+<div class="w-full">
     <h1 class="text-2xl font-bold">Account health</h1>
     <p class="mt-1 text-sm text-muted">Policy standing, violations and buyer claims. Keeping this green protects your search placement and payouts.</p>
 

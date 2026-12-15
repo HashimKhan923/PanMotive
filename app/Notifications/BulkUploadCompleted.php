@@ -37,8 +37,8 @@ class BulkUploadCompleted extends Notification
     {
         return [
             'type' => 'bulk_upload_completed',
-            'title' => "Bulk import finished — {$this->created} draft(s) created",
-            'body' => trim(($this->skipped ? "{$this->skipped} rows skipped. " : '').(count($this->errors) ? count($this->errors).' had errors.' : '')) ?: 'All rows imported cleanly.',
+            'title' => 'Bulk import finished — '.number_format($this->created).' '.\Illuminate\Support\Str::plural('draft', $this->created).' created',
+            'body' => trim(($this->skipped ? number_format($this->skipped).' '.\Illuminate\Support\Str::plural('row', $this->skipped).' skipped. ' : '').(count($this->errors) ? count($this->errors).' had errors.' : '')) ?: 'All rows imported cleanly.',
             'url' => route('seller.products.index', ['status' => 'draft']),
             'created' => $this->created,
             'skipped' => $this->skipped,

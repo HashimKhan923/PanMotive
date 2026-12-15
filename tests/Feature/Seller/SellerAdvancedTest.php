@@ -166,6 +166,21 @@ class SellerAdvancedTest extends TestCase
         $this->actingAs($seller)->get(route('seller.reviews.index'))->assertOk();
     }
 
+    public function test_opening_a_notification_marks_it_read_and_goes_to_our_page_only(): void
+    {
+        $seller = $this->seller();
+        $mine = $seller->notifications()->create(['id' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'x', 'data' => ['title' => 'New order', 'url' => route('seller.orders.index')]]);
+        $evil = $seller->notifications()->create(['id' => (string) \Illuminate\Support\Str::uuid(), 'type' => 'x', 'data' => ['title' => 'Bad', 'url' => 'https://evil.example/phish']]);
+
+        $this->actingAs($seller)->get(route('seller.notifications.index'))->assertSee(route('seller.notifications.open', $mine->id), false);
+        $this->actingAs($seller)->get(route('seller.notifications.open', $mine->id))->assertRedirect(route('seller.orders.index'));
+        $this->assertNotNull($mine->fresh()->read_at);
+        $this->actingAs($seller)->get(route('seller.notifications.open', $evil->id))->assertRedirect(route('seller.notifications.index'));
+
+        // Someone else's notification can't be opened.
+        $this->actingAs($this->seller())->get(route('seller.notifications.open', $mine->id))->assertNotFound();
+    }
+
     public function test_seller_responds_to_review(): void
     {
         $seller = $this->seller();

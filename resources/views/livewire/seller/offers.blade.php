@@ -1,6 +1,6 @@
-<div class="max-w-4xl">
+<div class="w-full">
     <h1 class="text-2xl font-bold">Offers</h1>
-    <p class="mt-1 text-sm text-muted">{{ $openCount }} awaiting your response. Accepting mints a single-use code for that buyer, valid 48 hours.</p>
+    <p class="mt-1 text-sm text-muted">{{ $openCount }} awaiting your response. When you accept, the buyer gets a private code for that price that works once, for 48 hours.</p>
 
     <div class="mt-6 flex gap-1 border-b border-line text-sm">
         @foreach (['open' => 'Open', 'accepted' => 'Accepted', 'closed' => 'Closed'] as $key => $label)

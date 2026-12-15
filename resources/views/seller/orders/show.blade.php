@@ -29,7 +29,7 @@
         ['Paid out', $stageAt('payout_released')],
     ];
 @endphp
-<div class="mx-auto max-w-6xl">
+<div class="w-full">
     <div class="flex flex-wrap items-start gap-3">
         <a href="{{ route('seller.orders.index') }}" class="btn-ghost !p-2" aria-label="Back"><x-ui.icon name="arrow-left" class="w-6 h-6" /></a>
         <div class="min-w-0">

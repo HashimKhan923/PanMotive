@@ -1,4 +1,4 @@
-<div class="max-w-5xl">
+<div class="w-full">
     @if ($active)
         {{-- ticket thread --}}
         <div class="flex flex-wrap items-center gap-3">

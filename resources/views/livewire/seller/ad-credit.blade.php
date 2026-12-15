@@ -1,4 +1,4 @@
-<div class="max-w-5xl">
+<div class="w-full">
     <h1 class="text-2xl font-bold">Ad credit</h1>
     <p class="mt-1 text-sm text-muted">Your prepaid advertising wallet. Ad clicks and boosts are paid from this balance — you're never charged more than you've loaded.</p>
 

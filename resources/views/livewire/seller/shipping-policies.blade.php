@@ -1,4 +1,4 @@
-<div class="max-w-3xl">
+<div class="mx-auto max-w-3xl">
     <h1 class="text-2xl font-bold">Shipping policies</h1>
     <p class="mt-1 text-sm text-muted">Reusable handling times, rates and shipping restrictions. Assign a policy to a listing on its edit page; unassigned listings use your default.</p>
 

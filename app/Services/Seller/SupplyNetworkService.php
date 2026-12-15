@@ -82,7 +82,7 @@ class SupplyNetworkService
         $name = $reseller->sellerProfile->business_name;
         $supplier->notify(new AccountNotice(
             $auto ? "{$name} is now reselling your products" : "{$name} wants to resell your products",
-            $auto ? "{$name} joined your Supply Network at a {$conn->margin_pct}% margin. You ship their orders; they earn the margin."
+            $auto ? "{$name} joined your Supply Network at a ".(0 + (float) $conn->margin_pct)."% margin. You ship their orders; they earn the margin."
                 : "{$name} asked to list your products in their store. Approve or decline in Supply Network.",
             route('seller.supply.index', ['tab' => 'resellers']),
         ));
@@ -100,7 +100,7 @@ class SupplyNetworkService
         $supplierName = $conn->supplier->sellerProfile?->business_name ?? 'The supplier';
         $conn->reseller->notify(new AccountNotice(
             "{$supplierName} approved you as a reseller",
-            "You can now add {$supplierName}'s products to your store and earn {$conn->margin_pct}% on every sale. They ship the orders.",
+            "You can now add {$supplierName}'s products to your store and earn ".(0 + (float) $conn->margin_pct)."% on every sale. They ship the orders.",
             route('seller.supply.index', ['tab' => 'find', 'supplier' => $conn->supplier_id]),
         ));
     }

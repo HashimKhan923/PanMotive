@@ -1,4 +1,4 @@
-<div class="max-w-5xl">
+<div class="w-full">
     <div class="flex flex-wrap items-center gap-3">
         <a href="{{ route('seller.customers.index') }}" class="btn-ghost !p-2" aria-label="Back to customers"><x-ui.icon name="arrow-left" class="w-6 h-6" /></a>
         <span class="grid h-12 w-12 place-items-center rounded-full bg-surface-2 text-lg font-bold text-fg">{{ strtoupper(mb_substr($buyer->name, 0, 1)) }}</span>
