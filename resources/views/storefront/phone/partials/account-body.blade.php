@@ -21,6 +21,7 @@
             ['icon' => 'user', 'label' => 'Profile & password', 'href' => route('profile')],
         ],
         'Help' => [
+            ['icon' => 'info', 'label' => 'About Panmotive', 'href' => route('about'), 'guest' => true],
             ['icon' => 'shield', 'label' => 'Fit Guarantee', 'href' => route('fit-guarantee'), 'guest' => true],
             ['icon' => 'list', 'label' => 'Buying guides', 'href' => route('guides.index'), 'guest' => true],
             ['icon' => 'help', 'label' => 'Help & support chat', 'href' => route('help'), 'guest' => true],

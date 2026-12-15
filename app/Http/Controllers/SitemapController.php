@@ -69,7 +69,7 @@ class SitemapController extends Controller
     /** @return Collection<int, array{loc: string, lastmod?: string, images?: list<string>}> */
     private function pageUrls(): Collection
     {
-        $fixed = collect(['home', 'products.index', 'deals.index', 'find-parts', 'plus.show', 'fit-guarantee', 'privacy', 'terms'])
+        $fixed = collect(['home', 'products.index', 'deals.index', 'find-parts', 'plus.show', 'fit-guarantee', 'about', 'privacy', 'terms'])
             ->map(fn ($r) => ['loc' => route($r)]);
 
         $guides = \App\Models\Guide::published()->latest('published_at')->get(['slug', 'updated_at']);
