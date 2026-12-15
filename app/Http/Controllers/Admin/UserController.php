@@ -28,6 +28,8 @@ class UserController extends Controller
 
         $query = $buyers()->with('roles')
             ->withCount('orders')
+            // Same rule as "Paid order value" on the person page (lifetime_spend only moves at payout).
+            ->withSum(['orders as paid_total' => fn ($o) => $o->whereNotIn('status', ['placed', 'cancelled'])], 'total')
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', $this->like($request->q))
                 ->orWhere('email', 'like', $this->like($request->q))
@@ -35,7 +37,7 @@ class UserController extends Controller
             ->when($tab === 'plus', fn ($q) => $q->where('plus_until', '>', now()))
             ->when($tab === 'banned', fn ($q) => $q->where('is_active', false));
 
-        $query->when($request->query('sort') === 'spend', fn ($q) => $q->orderByDesc('lifetime_spend'), fn ($q) => $q->latest());
+        $query->when($request->query('sort') === 'spend', fn ($q) => $q->orderByDesc('paid_total'), fn ($q) => $q->latest());
 
         return view('admin.users.index', [
             'users' => $query->paginate(25)->withQueryString(),

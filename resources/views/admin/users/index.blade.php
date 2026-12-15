@@ -20,7 +20,7 @@
         <x-admin.empty icon="users" title="No accounts match" text="Try a different search or tab." />
     @else
         <table class="adm-table">
-            <thead><tr><th>Person</th><th>Status</th><th class="num">Orders</th><th class="num">Lifetime spend</th><th class="num">Wallet</th><th>Joined</th></tr></thead>
+            <thead><tr><th>Person</th><th>Status</th><th class="num">Orders</th><th class="num">Paid order value</th><th class="num">Wallet</th><th>Joined</th></tr></thead>
             <tbody>
                 @foreach ($users as $u)
                     <tr>
@@ -38,7 +38,7 @@
                             @endif
                         </td>
                         <td class="num">{{ number_format($u->orders_count) }}</td>
-                        <td class="num">${{ number_format((float) $u->lifetime_spend, 2) }}</td>
+                        <td class="num">${{ number_format((float) $u->paid_total, 2) }}</td>
                         <td class="num">${{ number_format((float) $u->wallet_balance, 2) }}</td>
                         <td class="whitespace-nowrap text-muted">{{ $u->created_at->format('M j, Y') }}</td>
                     </tr>

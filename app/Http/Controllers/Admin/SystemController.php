@@ -219,7 +219,7 @@ class SystemController extends Controller
             ['Real email sending', ! in_array(config('mail.default'), ['log', 'array'], true), 'Emails are only written to a log file right now.'],
             ['Connect Postmark for site emails', $this->postmarkConnected(), 'In Postmark: add panmotive.com under Sender Signatures and put its 2 DNS records (DKIM, Return-Path) on the domain, then request account approval. Then the server token goes in the server settings.'],
             ['Sales tax collected', app(\App\Services\Tax\SalesTaxService::class)->ready(), 'US marketplaces must normally collect it. Needs Stripe Tax active, your state registrations, and SALES_TAX_COLLECTING=true.'],
-            ['Terms and Privacy pages published', \App\Models\Page::where('is_published', true)->count() >= 2, 'Add them in Content → Pages.'],
+            ['Terms and Privacy pages published', \Illuminate\Support\Facades\Route::has('terms') && \Illuminate\Support\Facades\Route::has('privacy') && view()->exists('storefront.legal.terms') && view()->exists('storefront.legal.privacy'), 'They are built into the site at /terms and /privacy.'],
             ['Real postal address in marketing emails', $this->hasRealPostalAddress(), 'US law requires one. Emails show a placeholder right now. Add yours in Settings → Marketing rules.'],
         ];
     }

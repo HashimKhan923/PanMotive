@@ -106,6 +106,23 @@ class AdminPortalTest extends TestCase
         }
     }
 
+    public function test_buyer_list_shows_what_each_buyer_has_paid(): void
+    {
+        $seller = $this->seller();
+        $buyer = User::factory()->create(['name' => 'Paying Pat']);
+        $this->line($seller, $buyer);                                        // paid $100
+        $this->line($seller, $buyer)->order->update(['status' => 'placed']); // never paid: not counted
+
+        $this->actingAs($this->admin())->get(route('admin.users.index', ['q' => 'Paying']))
+            ->assertSee('Paid order value')->assertSee('$100.00');
+    }
+
+    public function test_launch_checklist_knows_terms_and_privacy_are_built_in(): void
+    {
+        $html = $this->actingAs($this->admin())->get(route('admin.system.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/Terms and Privacy pages published.{0,600}?Done/s', $html);
+    }
+
     public function test_person_and_seller_pages_show_contact_claims_and_ship_from(): void
     {
         $seller = $this->seller();
