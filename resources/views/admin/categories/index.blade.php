@@ -3,6 +3,11 @@
 @section('title', 'Categories')
 
 @section('content')
+@php
+    // Built once: every Delete box offers the same "move listings to" list (minus itself).
+    $moveOptions = $all->mapWithKeys(fn ($t) => [$t->id => '<option value="'.$t->id.'">'.e($t->name).'</option>']);
+    $moveAll = $moveOptions->implode('');
+@endphp
 <x-admin.header title="Categories" subtitle="The tree shoppers browse. Empty categories stay hidden from the site by themselves.">
     <x-admin.action :url="route('admin.categories.store')" label="Add category" tone="primary" icon="plus" confirm="Add">
         <div><label class="label">Name</label><input name="name" class="input text-sm" maxlength="120" required></div>
@@ -53,9 +58,7 @@
                                     <div><label class="label">Move its listings to</label>
                                         <select name="move_to" class="input text-sm">
                                             <option value="">It has no listings</option>
-                                            @foreach ($all as $target)
-                                                @if ($target->id !== $c->id)<option value="{{ $target->id }}">{{ $target->name }}</option>@endif
-                                            @endforeach
+                                            {!! str_replace($moveOptions[$c->id], '', $moveAll) !!}
                                         </select></div>
                                 </x-admin.action>
                             </td>
