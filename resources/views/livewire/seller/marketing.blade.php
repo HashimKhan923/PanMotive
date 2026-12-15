@@ -80,7 +80,7 @@
                 <tbody class="divide-y divide-line">
                     @forelse ($boosts as $b)
                         <tr class="bg-surface" wire:key="boost-{{ $b->id }}">
-                            <td class="px-4 py-3">{{ $b->product->title }}</td>
+                            <td class="px-4 py-3">{{ $b->product?->title ?? 'Deleted listing' }}@if ($b->product?->trashed())<span class="ml-1 text-xs text-muted">(deleted)</span>@endif</td>
                             <td class="px-4 py-3 capitalize">{{ $b->placement }}</td>
                             <td class="px-4 py-3">${{ number_format($b->fee, 2) }}</td>
                             <td class="px-4 py-3 text-muted">{{ number_format($b->impressions) }}</td>

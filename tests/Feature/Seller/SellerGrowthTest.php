@@ -154,6 +154,28 @@ class SellerGrowthTest extends TestCase
         $this->assertTrue(Product::boosted('search')->where('id', $product->id)->exists());
     }
 
+    public function test_marketing_page_still_opens_after_a_boosted_listing_is_deleted(): void
+    {
+        $seller = $this->seller();
+        $product = $this->product($seller);
+
+        Livewire::actingAs($seller)->test(Marketing::class)
+            ->call('grantTestCredit')
+            ->set('boostProductId', $product->id)
+            ->set('boostPlacement', 'search')
+            ->set('boostDays', 2)
+            ->call('startBoost');
+
+        $this->assertDatabaseHas('boosts', ['product_id' => $product->id]);
+        $product->delete();
+        $this->assertDatabaseHas('boosts', ['product_id' => $product->id]);
+
+        Livewire::actingAs($seller)->test(Marketing::class)
+            ->assertOk()
+            ->assertSee($product->title)
+            ->assertSee('(deleted)');
+    }
+
     public function test_boost_blocked_without_credit(): void
     {
         $seller = $this->seller();

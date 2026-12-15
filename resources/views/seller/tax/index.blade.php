@@ -50,7 +50,7 @@
 
     {{-- Year totals --}}
     <div class="mt-6 grid gap-4 sm:grid-cols-3" data-reveal-group>
-        <div class="card p-5"><p class="text-xs font-semibold uppercase tracking-wide text-muted">Gross sales</p><p class="mt-2 text-2xl font-bold">${{ number_format($pnl['gross_sales'], 2) }}</p><p class="text-xs text-muted">{{ $pnl['orders'] }} sales</p></div>
+        <div class="card p-5"><p class="text-xs font-semibold uppercase tracking-wide text-muted">Gross sales</p><p class="mt-2 text-2xl font-bold">${{ number_format($pnl['gross_sales'], 2) }}</p><p class="text-xs text-muted">{{ $txns }} {{ $txns === 1 ? 'order' : 'orders' }}</p></div>
         <div class="card p-5"><p class="text-xs font-semibold uppercase tracking-wide text-muted">Refunds</p><p class="mt-2 text-2xl font-bold">{{ $pnl['refunds'] > 0 ? '−' : '' }}${{ number_format($pnl['refunds'], 2) }}</p></div>
         <div class="card p-5"><p class="text-xs font-semibold uppercase tracking-wide text-muted">Selling expenses</p><p class="mt-2 text-2xl font-bold">{{ $expenses > 0 ? '−' : '' }}${{ number_format($expenses, 2) }}</p><p class="text-xs text-muted">usually deductible</p></div>
     </div>

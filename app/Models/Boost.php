@@ -23,7 +23,8 @@ class Boost extends Model
 
     public function product(): BelongsTo
     {
-        return $this->belongsTo(Product::class);
+        // Keeps finding a listing the seller later deleted, so boost history still shows.
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     public function seller(): BelongsTo
