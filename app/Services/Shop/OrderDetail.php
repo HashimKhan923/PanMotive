@@ -23,7 +23,7 @@ class OrderDetail
         return [
             'number' => $o->order_number,
             'status' => $o->status->value,
-            'status_label' => $o->status->buyerLabel(),
+            'status_label' => self::headline($o),
             'total' => round((float) $o->total, 2),
             'placed_at' => ($o->placed_at ?? $o->created_at)?->toIso8601String(),
             'items_count' => (int) $o->items->sum('quantity'),
@@ -40,7 +40,8 @@ class OrderDetail
         return [
             'number' => $order->order_number,
             'status' => $order->status->value,
-            'status_label' => $order->status->buyerLabel(),
+            'status_label' => self::headline($order),
+            'status_note' => self::note($order),
             'placed_at' => ($order->placed_at ?? $order->created_at)?->toIso8601String(),
             'pay_by' => $order->status === OrderStatus::Placed
                 ? $order->created_at->copy()->addHours((int) config('marketplace.unpaid_order_hours', 48))->toIso8601String() : null,
@@ -69,6 +70,7 @@ class OrderDetail
                     'product_id' => $item->product_id,
                     'image' => $item->product?->getFirstMediaUrl('images', 'thumb') ?: null,
                     'quantity' => (int) $item->quantity,
+                    'unit_price' => round((float) $item->unit_price, 2),
                     'line_total' => round((float) $item->line_total, 2),
                     'status' => $status,
                     'status_label' => $item->status->buyerLabel(),
@@ -79,7 +81,7 @@ class OrderDetail
                     ] : null,
                     'timeline' => $item->statusHistory->where('status', '!=', 'payout_released')->sortBy('created_at')->map(fn ($h) => [
                         'status' => $h->status,
-                        'label' => OrderStatus::tryFrom((string) $h->status)?->label() ?? ucfirst(str_replace('_', ' ', (string) $h->status)),
+                        'label' => OrderStatus::tryFrom((string) $h->status)?->buyerLabel() ?? ucfirst(str_replace('_', ' ', (string) $h->status)),
                         'note' => $h->note,
                         'at' => $h->created_at?->toIso8601String(),
                     ])->values(),
@@ -108,6 +110,49 @@ class OrderDetail
             'claim_reasons' => collect(BuyerClaim::REASONS)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
             'fit_guarantee_reason' => FitGuarantee::REASON,
         ];
+    }
+
+    /**
+     * The order's status in a few words, from its items (an order is "Paid" while its items are
+     * already being packed or shipped, so the order row alone would undersell it).
+     */
+    public static function headline(Order $order): string
+    {
+        $s = $order->items->map(fn ($i) => $i->status->value);
+        $any = fn (array $set) => $s->contains(fn ($v) => in_array($v, $set, true));
+        $all = fn (array $set) => $s->isNotEmpty() && $s->every(fn ($v) => in_array($v, $set, true));
+
+        return match (true) {
+            $order->status === OrderStatus::Cancelled || $all(['cancelled']) => 'Cancelled',
+            $order->status === OrderStatus::Placed => 'Awaiting payment',
+            $all(['refunded', 'cancelled']) => 'Refunded',
+            $any(['return_requested', 'return_approved']) => 'Return in progress',
+            $any(['disputed']) => 'Under review',
+            $all(['delivered', 'payout_released', 'refunded', 'cancelled']) => 'Delivered',
+            $any(['out_for_delivery']) => 'Out for delivery',
+            $all(['shipped', 'out_for_delivery', 'delivered', 'payout_released', 'refunded', 'cancelled']) => 'Shipped',
+            $any(['shipped', 'delivered', 'payout_released']) => 'Partly shipped',
+            $any(['seller_accepted']) => 'Preparing to ship',
+            default => 'Order confirmed',
+        };
+    }
+
+    /** One plain sentence under the headline: what happens next. */
+    public static function note(Order $order): string
+    {
+        return match (self::headline($order)) {
+            'Cancelled' => 'This order was cancelled. Any payment has been refunded to your original payment method.',
+            'Awaiting payment' => 'Finish paying to send this order to the sellers.',
+            'Refunded' => 'Your refund has been sent to your original payment method.',
+            'Return in progress' => 'We\'ll keep you posted on your return below.',
+            'Under review' => 'A Panmotive specialist is reviewing this order.',
+            'Delivered' => 'Everything has arrived. Your payment has been released to the sellers.',
+            'Out for delivery' => 'Your package is on the truck and should arrive today.',
+            'Shipped' => 'Everything is on the way. Confirm delivery once it arrives.',
+            'Partly shipped' => 'Some items are on the way; the rest are still being prepared.',
+            'Preparing to ship' => 'The sellers are packing your items. Your payment stays held until delivery.',
+            default => 'Your payment went through. The sellers will confirm and ship your items soon.',
+        };
     }
 
     /** 0–4: placed → paid → shipped → delivered (for the progress bar). */

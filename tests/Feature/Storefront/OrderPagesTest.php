@@ -1,0 +1,85 @@
+<?php
+
+namespace Tests\Feature\Storefront;
+
+use App\Models\Category;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\User;
+use App\Services\Shop\OrderDetail;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/** The buyer's desktop orders list, order page and printable receipt. */
+class OrderPagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function order(User $buyer, string $status, string $title = 'Order Rotor', array $item = []): Order
+    {
+        $category = Category::firstOrCreate(['slug' => 'brakes'], ['name' => 'Brakes', 'is_active' => true]);
+        $p = Product::create([
+            'seller_id' => User::factory()->create()->id, 'category_id' => $category->id, 'title' => $title,
+            'slug' => 'p-'.uniqid(), 'price' => 50, 'quantity' => 10, 'status' => 'active',
+        ]);
+        $order = Order::create([
+            'order_number' => 'PM-'.strtoupper(uniqid()), 'buyer_id' => $buyer->id, 'status' => $status === 'placed' ? 'placed' : 'paid',
+            'subtotal' => 100, 'shipping_total' => 0, 'discount_total' => 5, 'total' => 95, 'placed_at' => now(),
+            'shipping_address' => ['name' => 'Rae Buyer', 'line1' => '1 Main St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701', 'country' => 'US', 'phone' => '+15125550100'],
+            'billing_address' => ['name' => 'Rae Buyer', 'line1' => '1 Main St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701', 'country' => 'US'],
+        ]);
+        $order->items()->create($item + [
+            'product_id' => $p->id, 'seller_id' => $p->seller_id, 'product_title' => $title, 'unit_price' => 50, 'quantity' => 2,
+            'line_total' => 100, 'commission_rate' => 10, 'platform_fee_amount' => 10, 'seller_payout_amount' => 90, 'status' => $status,
+        ]);
+
+        return $order;
+    }
+
+    public function test_the_order_page_shows_the_full_picture(): void
+    {
+        $buyer = User::factory()->create();
+        $order = $this->order($buyer, 'shipped', 'Shipped Rotor', ['carrier' => 'UPS', 'tracking_number' => '1Z999', 'shipped_at' => now()]);
+
+        $this->actingAs($buyer)->get(route('orders.show', $order))->assertOk()
+            ->assertSee('Shipped')->assertSee('Everything is on the way.')
+            ->assertSee('Sold and shipped by')->assertSee('Qty 2 × $50.00')
+            ->assertSee('1Z999')->assertSee('Confirm delivery')
+            ->assertSee('Order summary')->assertSee('Free')->assertSee('−$5.00')->assertSee('$95.00')
+            ->assertSee('(512) 555-0100')->assertSee('United States')
+            ->assertSee('Buy again')->assertSee(route('orders.receipt', $order));
+    }
+
+    public function test_the_receipt_is_for_the_buyer_only(): void
+    {
+        $buyer = User::factory()->create();
+        $order = $this->order($buyer, 'delivered');
+
+        $this->actingAs($buyer)->get(route('orders.receipt', $order))->assertOk()
+            ->assertSee('Receipt')->assertSee($order->order_number)->assertSee('Order Rotor')->assertSee('$95.00');
+        $this->actingAs(User::factory()->create())->get(route('orders.receipt', $order))->assertForbidden();
+    }
+
+    public function test_the_orders_list_filters_and_searches(): void
+    {
+        $buyer = User::factory()->create();
+        $open = $this->order($buyer, 'seller_accepted', 'Packing Caliper');
+        $done = $this->order($buyer, 'delivered', 'Arrived Rotor');
+
+        $this->actingAs($buyer)->get(route('orders.index'))->assertOk()
+            ->assertSee('Packing Caliper')->assertSee('Arrived Rotor')->assertSee('Preparing to ship');
+        $this->get(route('orders.index', ['filter' => 'open']))->assertOk()->assertSee($open->order_number)->assertDontSee($done->order_number);
+        $this->get(route('orders.index', ['filter' => 'delivered']))->assertOk()->assertSee($done->order_number)->assertDontSee($open->order_number);
+        $this->get(route('orders.index', ['q' => 'caliper']))->assertOk()->assertSee($open->order_number)->assertDontSee($done->order_number);
+        $this->get(route('orders.index', ['q' => 'nothing-like-this']))->assertOk()->assertSee('No orders match');
+    }
+
+    public function test_the_headline_reads_the_items_not_just_the_order_row(): void
+    {
+        $buyer = User::factory()->create();
+        $this->assertSame('Preparing to ship', OrderDetail::headline($this->order($buyer, 'seller_accepted')->load('items')));
+        $this->assertSame('Order confirmed', OrderDetail::headline($this->order($buyer, 'paid')->load('items')));
+        $this->assertSame('Awaiting payment', OrderDetail::headline($this->order($buyer, 'placed')->load('items')));
+        $this->assertSame('Delivered', OrderDetail::headline($this->order($buyer, 'payout_released')->load('items')));
+    }
+}

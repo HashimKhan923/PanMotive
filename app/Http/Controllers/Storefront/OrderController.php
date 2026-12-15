@@ -9,14 +9,38 @@ use App\Models\OrderItem;
 
 class OrderController extends Controller
 {
-    public function index()
-    {
-        $orders = Order::where('buyer_id', auth()->id())
-            ->with('items.product.media')
-            ->latest()
-            ->paginate(15);
+    /** Filters on the orders list: key => [label, item statuses that put an order in it]. */
+    public const FILTERS = [
+        'open' => ['In progress', ['placed', 'paid', 'seller_accepted', 'shipped', 'out_for_delivery']],
+        'delivered' => ['Delivered', ['delivered', 'payout_released']],
+        'returns' => ['Returns', ['return_requested', 'return_approved', 'refunded', 'disputed']],
+        'cancelled' => ['Cancelled', ['cancelled']],
+    ];
 
-        return view('storefront.orders.index', compact('orders'));
+    public function index(\Illuminate\Http\Request $request)
+    {
+        $filter = array_key_exists((string) $request->query('filter'), self::FILTERS) ? (string) $request->query('filter') : 'all';
+        $q = trim(mb_substr((string) $request->query('q', ''), 0, 100));
+
+        $orders = Order::where('buyer_id', auth()->id())
+            ->when($filter !== 'all', fn ($w) => $w->whereHas('items', fn ($i) => $i->whereIn('status', self::FILTERS[$filter][1])))
+            ->when($q !== '', fn ($w) => $w->where(fn ($s) => $s->where('order_number', 'like', '%'.$q.'%')
+                ->orWhereHas('items', fn ($i) => $i->where('product_title', 'like', '%'.$q.'%'))))
+            ->with('items.product.media', 'items.seller.sellerProfile')
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('storefront.orders.index', compact('orders', 'filter', 'q'));
+    }
+
+    /** A printable receipt for the whole order. */
+    public function receipt(Order $order)
+    {
+        abort_unless($order->buyer_id === auth()->id(), 403);
+        $order->load('items.seller.sellerProfile');
+
+        return view('storefront.orders.receipt', ['order' => $order]);
     }
 
     public function show(Order $order)

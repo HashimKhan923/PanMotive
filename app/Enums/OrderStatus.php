@@ -40,7 +40,13 @@ enum OrderStatus: string
     {
         return match ($this) {
             self::Placed => 'Awaiting payment',
+            self::Paid => 'Order confirmed',
+            self::SellerAccepted => 'Preparing to ship',
+            self::OutForDelivery => 'Out for delivery',
             self::PayoutReleased => 'Delivered',
+            self::ReturnRequested => 'Return requested',
+            self::ReturnApproved => 'Return approved',
+            self::Disputed => 'Under review',
             default => $this->label(),
         };
     }

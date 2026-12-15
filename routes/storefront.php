@@ -148,6 +148,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::get('/orders/{order}/pay', [OrderController::class, 'pay'])->name('orders.pay');
+    Route::get('/orders/{order}/receipt', [OrderController::class, 'receipt'])->name('orders.receipt');
     Route::post('/orders/{orderItem}/contact-seller', [OrderController::class, 'contactSeller'])->middleware('throttle:20,1')->name('orders.contact-seller');
     Route::post('/orders/{orderItem}/confirm-delivery', [OrderController::class, 'confirmDelivery'])->name('orders.confirm-delivery');
     Route::post('/orders/{orderItem}/return', [ReturnController::class, 'request'])->name('orders.return');

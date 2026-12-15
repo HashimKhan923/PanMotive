@@ -13,6 +13,7 @@ import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
 import { haptic, Press } from '@/ui/Press';
+import { formatUsPhone } from '@/ui/phone';
 import { money } from '@/ui/Price';
 import { GUTTER } from '@/ui/Section';
 import { Sheet } from '@/ui/Sheet';
@@ -31,6 +32,7 @@ type Item = {
   product_id: number;
   image: string | null;
   quantity: number;
+  unit_price?: number;
   line_total: number;
   status: string;
   status_label: string;
@@ -48,6 +50,7 @@ type Order = {
   number: string;
   status: string;
   status_label: string;
+  status_note?: string;
   placed_at: string;
   pay_by: string | null;
   totals: { subtotal: number; shipping: number; tax: number; discount: number; credits: number; total: number };
@@ -128,6 +131,11 @@ export default function OrderScreen() {
               </View>
               <Text variant="price">{money(o.totals.total)}</Text>
             </View>
+            {o.status_note ? (
+              <Text variant="small" tone="muted" style={{ marginTop: 4 }}>
+                {o.status_note}
+              </Text>
+            ) : null}
             <Progress step={o.progress} />
           </Animated.View>
 
@@ -149,9 +157,23 @@ export default function OrderScreen() {
                   <Text variant="smallStrong" numberOfLines={2}>
                     {it.title}
                   </Text>
+                  {it.variant ? <Text variant="small">{it.variant}</Text> : null}
                   <Text variant="small" tone="muted">
-                    {[it.variant, `Qty ${it.quantity}`, money(it.line_total)].filter(Boolean).join(' · ')}
+                    {it.unit_price !== undefined ? `Qty ${it.quantity} × ${money(it.unit_price)}` : `Qty ${it.quantity}`} · {money(it.line_total)}
                   </Text>
+                  {it.seller ? (
+                    <Text variant="small" tone="muted" numberOfLines={1}>
+                      Sold by{' '}
+                      <Text variant="smallStrong" onPress={() => it.seller && router.push({ pathname: '/store/[slug]', params: { slug: it.seller.slug } })}>
+                        {it.seller.name}
+                      </Text>
+                    </Text>
+                  ) : null}
+                  {it.fit ? (
+                    <Text variant="small" tone={it.fit.guaranteed ? 'success' : 'muted'} numberOfLines={1}>
+                      {it.fit.guaranteed ? `Fit Guarantee: fits your ${it.fit.vehicle}` : `For your ${it.fit.vehicle}`}
+                    </Text>
+                  ) : null}
                   <View style={[styles.pill, { backgroundColor: c.surface2 }]}>
                     <Text variant="smallStrong" style={{ fontSize: 11 }}>
                       {it.status_label}
@@ -250,16 +272,53 @@ export default function OrderScreen() {
                   <Text variant="small" tone="muted">
                     {k}
                   </Text>
-                  <Text variant="smallStrong">{v < 0 ? `−${money(-v)}` : money(v)}</Text>
+                  <Text variant="smallStrong" tone={v < 0 ? 'success' : undefined}>{k === 'Shipping' && v === 0 ? 'Free' : v < 0 ? `−${money(-v)}` : money(v)}</Text>
                 </View>
               ))}
             <View style={[styles.row, { marginTop: 6 }]}>
               <Text variant="bodyStrong">Total</Text>
               <Text variant="price">{money(o.totals.total)}</Text>
             </View>
-            <Text variant="small" tone="muted" style={{ marginTop: 12 }}>
-              Shipping to {[o.ship_to.name, o.ship_to.line1, o.ship_to.city, o.ship_to.state, o.ship_to.postal_code].filter(Boolean).join(', ')}
+          </Animated.View>
+
+          {o.ship_to ? (
+            <Animated.View entering={FadeInDown.delay(240).duration(320).easing(easeOut)} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
+              <Text variant="h3" style={{ marginBottom: 6 }}>
+                Shipping to
+              </Text>
+              <Text variant="smallStrong">{o.ship_to.name}</Text>
+              <Text variant="small">{[o.ship_to.line1, o.ship_to.line2].filter(Boolean).join(', ')}</Text>
+              <Text variant="small">
+                {o.ship_to.city}
+                {o.ship_to.state ? `, ${o.ship_to.state}` : ''} {o.ship_to.postal_code}
+              </Text>
+              <Text variant="small">United States</Text>
+              {o.ship_to.phone ? (
+                <Text variant="small" tone="muted">
+                  {formatUsPhone(o.ship_to.phone)}
+                </Text>
+              ) : null}
+            </Animated.View>
+          ) : null}
+
+          <Animated.View entering={FadeInDown.delay(280).duration(320).easing(easeOut)} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line, gap: 4 }]}>
+            <Text variant="h3" style={{ marginBottom: 4 }}>
+              Need help?
             </Text>
+            <Press onPress={() => router.push('/help')} style={styles.helpRow}>
+              <Icon name="message" size={18} color={c.muted} />
+              <Text variant="small" style={{ flex: 1 }}>
+                Chat with support
+              </Text>
+              <Icon name="chevron-right" size={16} color={c.muted} />
+            </Press>
+            <Press onPress={() => router.push('/fit-guarantee')} style={styles.helpRow}>
+              <Icon name="shield" size={18} color={c.muted} />
+              <Text variant="small" style={{ flex: 1 }}>
+                How the Fit Guarantee works
+              </Text>
+              <Icon name="chevron-right" size={16} color={c.muted} />
+            </Press>
           </Animated.View>
         </ScrollView>
       )}
@@ -410,6 +469,7 @@ const styles = StyleSheet.create({
   box: { borderWidth: 1, borderRadius: radius.md, padding: 12, marginTop: 12, gap: 4 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
+  helpRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },
   ptrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
   pfill: { height: 6, borderRadius: 3, backgroundColor: palette.red },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 4 },

@@ -9,8 +9,27 @@
     // Staff notes are for Panmotive's team only; the store sees its own notes and the order's history.
     $history = $item->statusHistory->reject(fn ($h) => $h->status === 'staff_note')->sortBy('created_at')
         ->groupBy(fn ($h) => $h->created_at->format('Y-m-d'));
+    $st = $item->status->value;
+    $shipBy = in_array($st, ['paid', 'seller_accepted'], true) ? $item->shipBy() : null;
+    // Where this line is: paid → accepted → shipped → delivered → paid out.
+    $stage = match (true) {
+        in_array($st, ['payout_released'], true) => 5,
+        in_array($st, ['delivered', 'return_requested', 'return_approved', 'refunded', 'disputed'], true) => 4,
+        in_array($st, ['shipped', 'out_for_delivery'], true) => 3,
+        $st === 'seller_accepted' => 2,
+        $st === 'paid' => 1,
+        default => 0,
+    };
+    $stageAt = fn (string $status) => $item->statusHistory->where('status', $status)->min('created_at');
+    $steps = [
+        ['Paid', $stageAt('paid') ?? ($stage >= 1 ? $placedAt : null)],
+        ['Accepted', $stageAt('seller_accepted')],
+        ['Shipped', $item->shipped_at ?? $stageAt('shipped')],
+        ['Delivered', $item->delivered_at ?? $stageAt('delivered')],
+        ['Paid out', $stageAt('payout_released')],
+    ];
 @endphp
-<div class="max-w-3xl">
+<div class="mx-auto max-w-6xl">
     <div class="flex flex-wrap items-start gap-3">
         <a href="{{ route('seller.orders.index') }}" class="btn-ghost !p-2" aria-label="Back"><x-ui.icon name="arrow-left" class="w-6 h-6" /></a>
         <div class="min-w-0">
@@ -18,7 +37,12 @@
                 <h1 class="whitespace-nowrap text-2xl font-bold">{{ $item->order->order_number }}</h1>
                 <span class="pill whitespace-nowrap">{{ $item->status->label() }}</span>
             </div>
-            <p class="mt-0.5 text-sm text-muted">Placed {{ $placedAt->format('D, M j, Y').' at '.$placedAt->format('g:i A') }}</p>
+            <p class="mt-0.5 text-sm text-muted">
+                Placed {{ $placedAt->format('D, M j, Y').' at '.$placedAt->format('g:i A') }}
+                @if ($shipBy)
+                    · <span class="font-semibold {{ $item->isLate() ? 'text-rose-600' : 'text-amber-600' }}">{{ $item->isLate() ? 'Late: should have shipped by '.$shipBy->format('D, M j') : 'Ship by '.$shipBy->format('D, M j') }}</span>
+                @endif
+            </p>
         </div>
         <div class="ml-auto flex shrink-0 gap-2">
             <a href="{{ route('seller.orders.invoice', $item->order) }}" target="_blank" class="btn-outline btn-sm">
@@ -34,7 +58,23 @@
         <div class="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">{{ $errors->first('cancel') ?: $errors->first('advance') }}</div>
     @endif
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_280px]">
+    @if (! in_array($st, ['placed', 'cancelled'], true))
+        <ol class="card mt-6 grid grid-cols-5 px-4 py-5">
+            @foreach ($steps as $i => [$label, $when])
+                @php($done = $stage > $i)
+                <li class="relative">
+                    @if ($i > 0)<span class="absolute right-1/2 top-[11px] h-0.5 w-full {{ $done ? 'bg-accent' : 'bg-line' }}" aria-hidden="true"></span>@endif
+                    <span class="relative z-10 mx-auto grid h-6 w-6 place-items-center rounded-full {{ $done ? 'bg-accent text-white' : 'border-2 border-line bg-surface' }}">
+                        @if ($done)<x-ui.icon name="check" class="h-3.5 w-3.5" />@endif
+                    </span>
+                    <p class="mt-1.5 text-center text-xs {{ $done ? 'font-semibold' : 'text-muted' }}">{{ $label }}</p>
+                    <p class="text-center text-[11px] text-muted">{{ $done && $when ? $when->format('M j') : "\u{00A0}" }}</p>
+                </li>
+            @endforeach
+        </ol>
+    @endif
+
+    <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div class="space-y-6">
             {{-- line item --}}
             <div class="card p-6">
@@ -79,9 +119,6 @@
                     <div>
                         <p class="font-semibold">New order — paid</p>
                         <p class="text-sm text-muted">Accept it to start fulfilment, or cancel if you can't fill it.</p>
-                        @if ($shipBy = $item->shipBy())
-                            <p class="mt-1 text-xs font-semibold {{ $item->isLate() ? 'text-rose-600' : 'text-muted' }}">{{ $item->isLate() ? 'Late — should have shipped by '.$shipBy->format('D, M j') : 'Ship by '.$shipBy->format('D, M j') }}</p>
-                        @endif
                     </div>
                     <button class="btn-accent btn-sm">Accept order</button>
                 </form>
@@ -92,19 +129,17 @@
                         <div>
                             <p class="font-bold">Buy a discounted label</p>
                             <p class="text-xs text-muted">Prints tracking, marks shipped{{ $siblingAccepted > 1 ? ', covers all '.$siblingAccepted.' of your items in this order' : '' }}. Postage comes out of this order's payout.</p>
-                            @if ($shipBy = $item->shipBy())
-                                <p class="mt-1 text-xs font-semibold {{ $item->isLate() ? 'text-rose-600' : 'text-amber-600' }}">{{ $item->isLate() ? 'Late — should have shipped by '.$shipBy->format('D, M j') : 'Ship by '.$shipBy->format('D, M j') }}</p>
-                            @endif
                         </div>
                         <a href="{{ route('seller.fulfilment.label', $item->order) }}" class="btn-accent btn-sm">Get rates</a>
                     </div>
-                @elseif ($shipBy = $item->shipBy())
-                    <p class="text-xs font-semibold {{ $item->isLate() ? 'text-rose-600' : 'text-amber-600' }}">{{ $item->isLate() ? 'Late — should have shipped by '.$shipBy->format('D, M j') : 'Ship by '.$shipBy->format('D, M j') }}</p>
                 @endif
 
                 <form method="POST" action="{{ route('seller.orders.ship', $item) }}" class="card space-y-4 p-6">
                     @csrf
-                    <h2 class="font-bold">{{ \App\Services\Fulfilment\LabelService::available() ? 'Or enter tracking manually' : 'Add tracking' }}</h2>
+                    <div>
+                        <h2 class="font-bold">{{ \App\Services\Fulfilment\LabelService::available() ? 'Or enter tracking manually' : 'Add tracking' }}</h2>
+                        <p class="mt-0.5 text-xs text-muted">The buyer gets an email with the tracking link as soon as you confirm.</p>
+                    </div>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div>
                             <label class="label" for="carrier">Carrier</label>
@@ -267,8 +302,8 @@
                 {{ $addr['line1'] ?? '' }}<br>
                 @if (!empty($addr['line2'])){{ $addr['line2'] }}<br>@endif
                 {{ $addr['city'] ?? '' }}{{ !empty($addr['state']) ? ', '.$addr['state'] : '' }} {{ $addr['postal_code'] ?? '' }}<br>
-                {{ $addr['country'] ?? '' }}
-                @if (! empty($addr['phone']))<br><a href="tel:{{ preg_replace('/[^0-9+]/', '', $addr['phone']) }}" class="hover:text-accent">{{ $addr['phone'] }}</a>@endif
+                {{ in_array(strtoupper($addr['country'] ?? 'US'), ['US', 'USA'], true) ? 'United States' : $addr['country'] }}
+                @if (! empty($addr['phone']))<br><a href="tel:{{ preg_replace('/[^0-9+]/', '', $addr['phone']) }}" class="text-muted hover:text-accent">{{ \App\Rules\UsPhone::display($addr['phone']) }}</a>@endif
             </address>
             @if ($maps = \App\Support\OrderInsight::mapsUrl($addr))
                 <a href="{{ $maps }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1 text-xs font-medium text-fg underline underline-offset-2">Open in Maps <x-ui.icon name="external" class="w-4 h-4" /></a>

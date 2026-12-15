@@ -22,6 +22,9 @@
             </div>
             <p class="pa-price">{{ $money($t['total']) }}</p>
         </div>
+        @if (! empty($o['status_note']))
+            <p class="pa-small pa-muted mt-1">{{ $o['status_note'] }}</p>
+        @endif
         <div class="mt-4">
             <div class="pa-otrack"><i style="width: {{ max(0, $o['progress'] - 1) / 3 * 100 }}%"></i></div>
             <div class="mt-1.5 flex justify-between text-[11px] leading-4">
@@ -53,7 +56,10 @@
                 @endif
                 <span class="min-w-0 flex-1">
                     <span class="pa-small-s line-clamp-2">{{ $it['title'] }}</span>
-                    <span class="pa-small pa-muted block">{{ collect([$it['variant'], 'Qty '.$it['quantity'], $money($it['line_total'])])->filter()->implode(' · ') }}</span>
+                    @if ($it['variant'])<span class="pa-small block">{{ $it['variant'] }}</span>@endif
+                    <span class="pa-small pa-muted block">Qty {{ $it['quantity'] }} × {{ $money($it['unit_price']) }} · {{ $money($it['line_total']) }}</span>
+                    @if ($it['seller'])<span class="pa-small pa-muted block truncate">Sold by <b class="font-semibold text-fg">{{ $it['seller']['name'] }}</b></span>@endif
+                    @if ($it['fit'])<span class="pa-small block truncate {{ $it['fit']['guaranteed'] ? 'text-success' : 'pa-muted' }}">{{ $it['fit']['guaranteed'] ? 'Fit Guarantee: fits your '.$it['fit']['vehicle'] : 'For your '.$it['fit']['vehicle'] }}</span>@endif
                     <span class="pa-pill mt-1.5">{{ $it['status_label'] }}</span>
                 </span>
             </a>
@@ -135,14 +141,28 @@
         <dl class="pa-small">
             @foreach ($rows as [$label, $v, $always])
                 @if ($always || abs($v) > 0)
-                    <div class="pa-sum"><dt class="pa-muted">{{ $label }}</dt><dd>{{ $v < 0 ? '−'.$money(-$v) : $money($v) }}</dd></div>
+                    <div class="pa-sum"><dt class="pa-muted">{{ $label }}</dt><dd class="{{ $v < 0 ? 'text-success' : '' }}">{{ $label === 'Shipping' && $v == 0 ? 'Free' : ($v < 0 ? '−'.$money(-$v) : $money($v)) }}</dd></div>
                 @endif
             @endforeach
             <div class="pa-sum mt-1.5"><dt class="pa-body-s">Total</dt><dd class="pa-price">{{ $money($t['total']) }}</dd></div>
         </dl>
-        @if ($o['ship_to'])
-            <p class="pa-small pa-muted mt-3">Shipping to {{ collect(['name', 'line1', 'city', 'state', 'postal_code'])->map(fn ($k) => $o['ship_to'][$k] ?? null)->filter()->implode(', ') }}</p>
-        @endif
+    </div>
+
+    @if ($a = $o['ship_to'])
+        <div class="pa-panel !p-3.5">
+            <h2 class="pa-h3 mb-1.5">Shipping to</h2>
+            <p class="pa-small-s">{{ $a['name'] ?? '' }}</p>
+            <p class="pa-small">{{ collect([$a['line1'] ?? null, $a['line2'] ?? null])->filter()->implode(', ') }}</p>
+            <p class="pa-small">{{ $a['city'] ?? '' }}{{ ! empty($a['state']) ? ', '.$a['state'] : '' }} {{ $a['postal_code'] ?? '' }}</p>
+            <p class="pa-small">United States</p>
+            @if (! empty($a['phone']))<p class="pa-small pa-muted">{{ \App\Rules\UsPhone::display($a['phone']) }}</p>@endif
+        </div>
+    @endif
+
+    <div class="pa-panel !p-3.5">
+        <h2 class="pa-h3 mb-1">Need help?</h2>
+        <a href="{{ route('help') }}" class="flex min-h-10 items-center gap-2.5"><x-ui.icon name="message" class="pa-muted h-[18px] w-[18px]" /><span class="pa-small flex-1">Chat with support</span><x-ui.icon name="chevron-right" class="pa-muted h-4 w-4" /></a>
+        <a href="{{ route('fit-guarantee') }}" class="flex min-h-10 items-center gap-2.5"><x-ui.icon name="shield" class="pa-muted h-[18px] w-[18px]" /><span class="pa-small flex-1">How the Fit Guarantee works</span><x-ui.icon name="chevron-right" class="pa-muted h-4 w-4" /></a>
     </div>
 
     @foreach ($o['items'] as $it)
