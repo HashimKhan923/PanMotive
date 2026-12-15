@@ -174,7 +174,7 @@ class CustomerProfile extends Component
 
         $items = OrderItem::where('seller_id', $sellerId)
             ->whereHas('order', fn ($o) => $o->where('buyer_id', $buyer->id))
-            ->with('order:id,order_number,created_at', 'product:id,slug')
+            ->with('order:id,order_number,created_at', 'product:id,slug,source_product_id')
             ->latest()->get();
 
         $topProducts = $items->reject(fn ($i) => in_array($i->status->value, CustomerInsightsService::excludedStatuses(), true))
@@ -196,10 +196,10 @@ class CustomerProfile extends Component
             'returns' => ReturnRequest::where('user_id', $buyer->id)
                 ->whereHas('orderItem', fn ($q) => $q->where('seller_id', $sellerId))->latest()->get(),
             'reviews' => Review::where('user_id', $buyer->id)
-                ->whereHas('product', fn ($q) => $q->where('seller_id', $sellerId))->with('product:id,title,slug')->latest()->get(),
+                ->whereHas('product', fn ($q) => $q->where('seller_id', $sellerId))->with('product:id,title,slug,source_product_id')->latest()->get(),
             'questions' => Question::where('user_id', $buyer->id)
-                ->whereHas('product', fn ($q) => $q->where('seller_id', $sellerId))->with('product:id,title')->latest()->take(10)->get(),
-            'subscriptions' => Subscription::where('seller_id', $sellerId)->where('buyer_id', $buyer->id)->with('product:id,title')->get(),
+                ->whereHas('product', fn ($q) => $q->where('seller_id', $sellerId))->with('product:id,title,source_product_id')->latest()->take(10)->get(),
+            'subscriptions' => Subscription::where('seller_id', $sellerId)->where('buyer_id', $buyer->id)->with('product:id,title,price,sale_price,sale_starts_at,deal_ends_at,source_product_id', 'variant')->get(),
             'loyalty' => $loyalty,
             'follows' => $buyer->followedSellers()->where('users.id', $sellerId)->exists(),
             'coupons' => Coupon::where('seller_id', $sellerId)->where('user_id', $buyer->id)->latest()->take(5)->get(),

@@ -41,7 +41,7 @@ class AccountController extends Controller
     public function conversations(Request $request): JsonResponse
     {
         $list = Conversation::where('buyer_id', $request->user()->id)
-            ->with(['seller.sellerProfile', 'product:id,title,slug', 'latestMessage'])
+            ->with(['seller.sellerProfile', 'product:id,title,slug,source_product_id', 'latestMessage'])
             ->whereNotNull('last_message_at')
             ->orderByDesc('last_message_at')->get();
 
@@ -58,7 +58,7 @@ class AccountController extends Controller
     public function conversation(Request $request, int $id): JsonResponse
     {
         $c = Conversation::where('buyer_id', $request->user()->id)
-            ->with(['seller.sellerProfile', 'product:id,title,slug', 'order:id,order_number', 'messages.sender:id,name'])->findOrFail($id);
+            ->with(['seller.sellerProfile', 'product:id,title,slug,source_product_id', 'order:id,order_number', 'messages.sender:id,name'])->findOrFail($id);
         $c->markReadFor('buyer');
 
         return response()->json(['conversation' => [

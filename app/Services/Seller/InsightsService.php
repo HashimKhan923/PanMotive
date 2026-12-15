@@ -104,7 +104,7 @@ class InsightsService
             ->where('status', 'published')
             // A shopper's answer doesn't count — buyers trust the seller's.
             ->whereDoesntHave('answers', fn ($a) => $a->where('is_seller', true))
-            ->with('product:id,title,slug')
+            ->with('product:id,title,slug,source_product_id')
             ->latest()
             ->limit(10)
             ->get();

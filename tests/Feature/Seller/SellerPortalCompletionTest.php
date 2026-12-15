@@ -353,7 +353,11 @@ class SellerPortalCompletionTest extends TestCase
 
         $sub->update(['next_run_at' => now()->addDays(3)]);
         Livewire::actingAs($seller)->test(Subscriptions::class)
-            ->assertSee('Sub Sam')->assertSee('Upcoming repeat orders');
+            ->assertSee('Sub Sam')->assertSee('Upcoming repeat orders')
+            // per-delivery price in the table: discounted price x quantity (was $0.00 — price wasn't loaded)
+            ->assertSee('$'.number_format($sub->fresh()->unitPrice() * 2, 2))
+            ->assertDontSee('$0.00');
+        $this->assertGreaterThan(0, $sub->fresh()->unitPrice());
 
         $off = $this->product($seller, ['subscription_enabled' => false]);
         $this->actingAs(User::factory()->create())->post(route('subscriptions.store'), ['product_id' => $off->id, 'quantity' => 1, 'interval_days' => 30])->assertStatus(422);

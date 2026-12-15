@@ -47,7 +47,7 @@ class DashboardController extends Controller
                 ->whereDoesntHave('answers', fn ($a) => $a->where('is_seller', true))->count(),
             'late_shipments' => OrderItem::where('seller_id', $sellerId)
                 ->whereIn('status', [OrderStatus::Paid->value, OrderStatus::SellerAccepted->value])
-                ->with('order:id,placed_at', 'product:id,handling_days,shipping_policy_id,seller_id', 'product.shippingPolicy')
+                ->with('order:id,placed_at', 'product:id,handling_days,shipping_policy_id,seller_id,source_product_id', 'product.shippingPolicy')
                 ->get()->filter(fn (OrderItem $i) => $i->isLate())->count(),
             'support_replies' => \App\Models\SupportTicket::where('seller_id', $sellerId)->where('seller_unread', true)->count(),
             'open_offers' => \App\Models\Offer::where('seller_id', $sellerId)->whereIn('status', ['pending', 'countered'])->count(),
@@ -84,7 +84,7 @@ class DashboardController extends Controller
             ->take(5)->get();
 
         $recentOrders = OrderItem::where('seller_id', $sellerId)
-            ->with('order:id,order_number,buyer_id', 'product:id,slug')
+            ->with('order:id,order_number,buyer_id', 'product:id,slug,source_product_id')
             ->latest()->take(6)->get();
 
         $lowStockProducts = Product::where('seller_id', $sellerId)->where('status', 'active')

@@ -47,7 +47,7 @@ class OrderController extends Controller
 
         $items = $this->filtered($request, $status === 'late' ? '' : $status)
             ->when($status === 'late', fn ($q) => $q->whereIn('id', $lateIds ?: [0]))
-            ->with('order:id,order_number,buyer_id,guest_name,created_at,placed_at,shipping_address', 'order.buyer:id,name', 'product:id,slug,handling_days,shipping_policy_id,seller_id', 'product.shippingPolicy', 'product.media', 'variant.media')
+            ->with('order:id,order_number,buyer_id,guest_name,created_at,placed_at,shipping_address', 'order.buyer:id,name', 'product:id,slug,handling_days,shipping_policy_id,seller_id,source_product_id', 'product.shippingPolicy', 'product.media', 'variant.media')
             ->latest()
             ->paginate(20)
             ->withQueryString();
@@ -165,7 +165,7 @@ class OrderController extends Controller
     {
         return OrderItem::where('seller_id', $sellerId)
             ->whereIn('status', [OrderStatus::Paid->value, OrderStatus::SellerAccepted->value])
-            ->with('order:id,placed_at', 'product:id,handling_days,shipping_policy_id,seller_id', 'product.shippingPolicy')
+            ->with('order:id,placed_at', 'product:id,handling_days,shipping_policy_id,seller_id,source_product_id', 'product.shippingPolicy')
             ->get()
             ->filter(fn (OrderItem $i) => $i->isLate())
             ->pluck('id')->all();

@@ -133,11 +133,11 @@ class Marketing extends Component
         return view('livewire.seller.marketing', [
             'profile' => auth()->user()->sellerProfile,
             'products' => Product::where('seller_id', $sellerId)->where('status', 'active')->orderBy('title')->get(['id', 'title']),
-            'boosts' => Boost::where('seller_id', $sellerId)->with('product:id,title,slug,deleted_at')->latest()->get(),
+            'boosts' => Boost::where('seller_id', $sellerId)->with('product:id,title,slug,deleted_at,source_product_id')->latest()->get(),
             // Social studio makes its own per-post links; they're reported there, not here.
             'links' => PromoLink::where('seller_id', $sellerId)
                 ->whereNotIn('id', \App\Models\SocialPostTarget::whereNotNull('promo_link_id')->select('promo_link_id'))
-                ->with('product:id,title')->latest()->get(),
+                ->with('product:id,title,source_product_id')->latest()->get(),
             'followerCount' => User::whereHas('followedSellers', fn ($q) => $q->where('seller_id', $sellerId))->count(),
             'rates' => BoostService::RATES,
             'referralLink' => $referralService->linkFor(auth()->user()),

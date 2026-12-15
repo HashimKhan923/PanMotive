@@ -223,7 +223,7 @@ class Promotions extends Component
 
         return view('livewire.seller.promotions', [
             'promotions' => $codes->whereNull('user_id')->values(),
-            'privateCodes' => $codes->whereNotNull('user_id')->values()->load('user:id,name', 'product:id,title'),
+            'privateCodes' => $codes->whereNotNull('user_id')->values()->load('user:id,name', 'product:id,title,source_product_id'),
             'perf' => $perf,
             'events' => $events,
             'eventPerf' => $events->mapWithKeys(fn ($e) => [$e->id => $sales->performance($e)]),

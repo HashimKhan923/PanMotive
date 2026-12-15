@@ -16,7 +16,7 @@ class FulfilmentController extends Controller
     {
         $items = OrderItem::where('seller_id', auth()->id())
             ->where('status', OrderStatus::SellerAccepted->value)
-            ->with('order:id,order_number,shipping_address,placed_at,created_at', 'product:id,title,sku,part_number')
+            ->with('order:id,order_number,shipping_address,placed_at,created_at', 'product:id,title,sku,part_number,source_product_id')
             ->orderBy('order_id')
             ->get()
             ->groupBy('order_id');
@@ -82,6 +82,6 @@ class FulfilmentController extends Controller
 
     private function sellerItems(Order $order)
     {
-        return $order->items()->where('seller_id', auth()->id())->with('product:id,title,sku,part_number,weight_lbs')->get();
+        return $order->items()->where('seller_id', auth()->id())->with('product:id,title,sku,part_number,weight_lbs,source_product_id')->get();
     }
 }

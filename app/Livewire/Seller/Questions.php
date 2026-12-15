@@ -196,7 +196,7 @@ class Questions extends Component
             ->when(trim($this->search) !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('body', 'like', '%'.trim($this->search).'%')
                 ->orWhereHas('product', fn ($p) => $p->where('title', 'like', '%'.trim($this->search).'%'))))
-            ->with('product:id,title,slug', 'user:id,name', 'answers.user:id,name')
+            ->with('product:id,title,slug,source_product_id', 'user:id,name', 'answers.user:id,name')
             // Oldest first while there's a queue to clear; newest first when browsing history.
             ->when($this->filter === 'unanswered', fn ($q) => $q->oldest(), fn ($q) => $q->latest())
             ->paginate(15);

@@ -172,7 +172,7 @@ class StoreBuilder extends Component
             return collect();
         }
         $rows = Product::withTrashed()->where('seller_id', auth()->id())->whereIn('id', $this->featured)
-            ->with('media')->get(['id', 'title', 'sku', 'price', 'status', 'deleted_at'])->keyBy('id');
+            ->with('media')->get(['id', 'title', 'sku', 'price', 'status', 'deleted_at', 'source_product_id'])->keyBy('id');
 
         return collect($this->featured)->map(fn ($id) => $rows->get((int) $id))->filter()->values();
     }
@@ -188,6 +188,6 @@ class StoreBuilder extends Component
         return Product::where('seller_id', auth()->id())->where('status', 'active')
             ->whereNotIn('id', $this->featured ?: [0])
             ->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('sku', 'like', $like))
-            ->with('media')->orderBy('title')->limit(8)->get(['id', 'title', 'sku', 'price']);
+            ->with('media')->orderBy('title')->limit(8)->get(['id', 'title', 'sku', 'price', 'source_product_id']);
     }
 }

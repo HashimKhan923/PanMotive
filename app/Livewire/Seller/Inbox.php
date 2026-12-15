@@ -62,7 +62,7 @@ class Inbox extends Component
         }
 
         return Conversation::where('seller_id', auth()->id())
-            ->with(['buyer:id,name,created_at', 'product:id,title,slug,quantity', 'order:id,order_number', 'messages.sender:id,name'])
+            ->with(['buyer:id,name,created_at', 'product:id,title,slug,quantity,source_product_id', 'order:id,order_number', 'messages.sender:id,name'])
             ->find($this->activeId);
     }
 
@@ -253,7 +253,7 @@ class Inbox extends Component
 
         $term = trim($this->search);
         $conversations = (clone $base)
-            ->with(['buyer:id,name', 'product:id,title', 'latestMessage'])
+            ->with(['buyer:id,name', 'product:id,title,source_product_id', 'latestMessage'])
             // A buyer can open a thread from an order without writing yet — don't list empty ones.
             ->where(fn ($q) => $q->whereNotNull('last_message_at')->orWhere('id', $this->activeId))
             ->when($this->filter === 'needs_reply', fn ($q) => $q->where('closed', false)->whereNotNull('awaiting_reply_since'))

@@ -181,8 +181,9 @@ class ListingSeo
             Product::listed()->original()->reorder()
                 ->when($sellerId, fn ($q) => $q->where('products.seller_id', $sellerId))
                 ->with('category.parent')
+                // select() first: called after withCount() it would drop the counts (then every listing's photos load one by one).
+                ->select(['products.id', 'products.seller_id', 'products.title', 'products.description', 'products.category_id', 'products.universal_fit', 'products.source_product_id'])
                 ->withCount(['fitments', 'media as photos_count' => fn ($q) => $q->where('collection_name', 'images')])
-                ->select(['products.id', 'products.seller_id', 'products.title', 'products.description', 'products.category_id', 'products.universal_fit'])
                 ->chunkById(1000, function ($rows) use (&$out) {
                     foreach ($rows as $p) {
                         if ($issues = self::issues($p)) {

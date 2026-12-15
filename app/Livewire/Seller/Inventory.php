@@ -229,7 +229,7 @@ class Inventory extends Component
 
     public function exportMovements()
     {
-        $rows = $this->movementQuery()->with('product:id,title,sku', 'variant:id,label', 'location:id,name')->limit(20000)->get();
+        $rows = $this->movementQuery()->with('product:id,title,sku,source_product_id', 'variant:id,label', 'location:id,name')->limit(20000)->get();
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
@@ -308,7 +308,7 @@ class Inventory extends Component
                 'uncosted' => $mine()->whereNull('cost_price')->where('quantity', '>', 0)->count(),
             ],
             'movements' => $this->tab === 'history'
-                ? $this->movementQuery()->with('product:id,title', 'variant:id,label', 'location:id,name')->paginate(30, pageName: 'movesPage')
+                ? $this->movementQuery()->with('product:id,title,source_product_id', 'variant:id,label', 'location:id,name')->paginate(30, pageName: 'movesPage')
                 : collect(),
             'adjustListing' => $this->adjustProductId ? $this->ownedProduct($this->adjustProductId) : null,
             'adjustVariant' => $this->adjustVariantId && $this->adjustProductId ? ProductVariant::where('product_id', $this->ownedProduct($this->adjustProductId)->id)->find($this->adjustVariantId) : null,

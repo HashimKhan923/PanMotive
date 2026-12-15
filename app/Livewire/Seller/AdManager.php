@@ -154,7 +154,7 @@ class AdManager extends Component
     public function render()
     {
         return view('livewire.seller.ad-manager', [
-            'campaigns' => AdCampaign::where('seller_id', auth()->id())->with('creatives.product:id,title')->latest()->get(),
+            'campaigns' => AdCampaign::where('seller_id', auth()->id())->with('creatives.product:id,title,source_product_id')->latest()->get(),
             'products' => Product::where('seller_id', auth()->id())->where('status', 'active')->orderBy('title')->get(['id', 'title']),
             'allCategories' => Category::orderBy('name')->get(['id', 'name']),
             'makes' => VehicleMake::orderBy('name')->get(['id', 'name']),

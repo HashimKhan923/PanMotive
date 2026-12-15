@@ -20,7 +20,7 @@ class AdsController extends Controller
                 ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', $this->like($request->q)))
                 ->orderByRaw("CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END")->latest()
                 ->paginate(20)->withQueryString(),
-            'boosts' => Boost::live()->with('product:id,title', 'seller.sellerProfile')->latest()->take(30)->get(),
+            'boosts' => Boost::live()->with('product:id,title,source_product_id', 'seller.sellerProfile')->latest()->take(30)->get(),
             'stats' => [
                 'live' => AdCampaign::where('status', 'active')->count(),
                 'spend' => (float) AdCampaign::sum('total_spend'),

@@ -60,7 +60,7 @@ class Subscriptions extends Component
 
         $subscriptions = (clone $base)
             ->when($this->status !== 'all', fn ($q) => $q->where('status', $this->status))
-            ->with('buyer:id,name', 'product:id,title,slug', 'variant:id,label')
+            ->with('buyer:id,name', 'product:id,title,slug,price,sale_price,sale_starts_at,deal_ends_at,source_product_id', 'variant:id,product_id,label,price')
             ->orderByRaw('next_run_at IS NULL, next_run_at ASC')
             ->paginate(20);
 

@@ -16,7 +16,7 @@ class ReviewController extends Controller
     {
         $tab = $request->query('status', 'reported');
 
-        $reviews = Review::with('product:id,title,slug', 'user:id,name')
+        $reviews = Review::with('product:id,title,slug,source_product_id', 'user:id,name')
             ->when($tab === 'reported', fn ($q) => $q->whereNotNull('reported_at')->where('status', 'published'))
             ->when(in_array($tab, ['published', 'pending', 'rejected'], true), fn ($q) => $q->where('status', $tab))
             ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w
@@ -64,7 +64,7 @@ class ReviewController extends Controller
         $tab = $request->query('status', 'published');
 
         return view('admin.reviews.questions', [
-            'questions' => Question::with('product:id,title,slug', 'answers')
+            'questions' => Question::with('product:id,title,slug,source_product_id', 'answers')
                 ->when($tab !== 'all', fn ($q) => $q->where('status', $tab))
                 ->when($request->filled('q'), fn ($q) => $q->where('body', 'like', $this->like($request->q)))
                 ->latest()->paginate(20)->withQueryString(),

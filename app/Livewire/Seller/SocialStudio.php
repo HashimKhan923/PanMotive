@@ -266,7 +266,7 @@ class SocialStudio extends Component
         $accounts = SocialAccount::where('seller_id', $sellerId)->get()->keyBy('platform');
 
         $posts = SocialPost::where('seller_id', $sellerId)
-            ->with('targets.promoLink', 'product:id,title,slug')
+            ->with('targets.promoLink', 'product:id,title,slug,source_product_id')
             ->latest('scheduled_at')->latest()
             ->limit(120)->get();
         $targets = $posts->flatMap->targets;
@@ -313,7 +313,7 @@ class SocialStudio extends Component
                 'fits' => $p->fitments->first() ? trim($p->fitments->first()->year.' '.$p->fitments->first()->make?->name.' '.$p->fitments->first()->model?->name) : null,
             ])->values(),
             'reviews' => Review::whereHas('product', fn ($q) => $q->where('seller_id', $sellerId))->where('status', 'published')->where('rating', '>=', 4)
-                ->with('user:id,name', 'product:id,title')->latest()->limit(20)->get()
+                ->with('user:id,name', 'product:id,title,source_product_id')->latest()->limit(20)->get()
                 ->map(fn ($r) => ['id' => $r->id, 'rating' => (int) $r->rating, 'text' => Str::limit((string) $r->body, 220), 'name' => Str::before((string) $r->user?->name, ' ') ?: 'A customer', 'product' => $r->product?->title])->values(),
             'storeName' => $sp?->business_name ?? 'My store',
             'logo' => $sp?->logo_path ? route('seller.social.logo') : null,

@@ -41,7 +41,7 @@ class SellerScorecardService
         $yearItems = OrderItem::where('seller_id', $seller->id)
             ->where('created_at', '>=', now()->subDays(365))
             ->where('status', '!=', OrderStatus::Placed->value) // never paid — not a real order
-            ->with('order:id,placed_at,created_at', 'product:id,handling_days,seller_id,shipping_policy_id')
+            ->with('order:id,placed_at,created_at', 'product:id,handling_days,seller_id,shipping_policy_id,source_product_id')
             ->get(['id', 'order_id', 'product_id', 'status', 'created_at', 'shipped_at', 'cancel_reason']);
 
         $recentOrders = $yearItems->where('created_at', '>=', now()->subDays(90))->pluck('order_id')->unique()->count();

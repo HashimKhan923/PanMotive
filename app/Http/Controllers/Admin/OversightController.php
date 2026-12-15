@@ -26,7 +26,7 @@ class OversightController extends Controller
         $counts = Subscription::selectRaw('status, COUNT(*) AS c')->groupBy('status')->pluck('c', 'status');
 
         return view('admin.oversight.subscriptions', [
-            'subscriptions' => Subscription::with('buyer:id,name,email', 'seller.sellerProfile', 'product:id,title,price,sale_price,sale_starts_at,deal_ends_at')
+            'subscriptions' => Subscription::with('buyer:id,name,email', 'seller.sellerProfile', 'product:id,title,price,sale_price,sale_starts_at,deal_ends_at,source_product_id')
                 ->when($status !== 'all', fn ($q) => $q->where('status', $status))
                 ->when($request->filled('q'), fn ($q) => $q->whereHas('buyer', fn ($b) => $b->where('email', 'like', $this->like($request->q))->orWhere('name', 'like', $this->like($request->q))))
                 ->orderBy('next_run_at')->paginate(25)->withQueryString(),

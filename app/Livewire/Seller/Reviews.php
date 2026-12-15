@@ -130,7 +130,7 @@ class Reviews extends Component
             ->when($this->filter === 'unanswered', fn ($q) => $q->whereNull('seller_response'))
             ->when($this->filter === 'critical', fn ($q) => $q->where('rating', '<=', 3))
             ->when($this->filter === 'reported', fn ($q) => $q->whereNotNull('reported_at'))
-            ->with(['product:id,title,slug', 'user:id,name'])
+            ->with(['product:id,title,slug,source_product_id', 'user:id,name'])
             // Critical + unanswered first: those are the ones that cost sales.
             ->when($this->filter === 'unanswered', fn ($q) => $q->orderBy('rating'))
             ->latest()
