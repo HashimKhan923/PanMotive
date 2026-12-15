@@ -117,7 +117,7 @@
                 </ol>
                 <p class="mt-2 text-xs text-muted">Changes go live when you press Save.</p>
             @else
-                <p class="mt-3 text-sm text-muted">Nothing picked yet — your store shows your newest listings instead.</p>
+                <p class="mt-3 text-sm text-muted">Nothing picked yet, so your store page has no Featured row.</p>
             @endif
         </section>
 
