@@ -55,7 +55,7 @@
     </div>
 
     {{-- payout reconciliation --}}
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="pm-tiles mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="card p-5"><p class="text-xs font-semibold uppercase tracking-wide text-muted">Released</p><p class="mt-2 text-xl font-bold">${{ number_format($pnl['payout_status']['released'], 2) }}</p></div>
         <div class="card p-5"><p class="text-xs font-semibold uppercase tracking-wide text-muted">In escrow</p><p class="mt-2 text-xl font-bold">${{ number_format($pnl['payout_status']['in_escrow'], 2) }}</p></div>
         <div class="card p-5"><p class="text-xs font-semibold uppercase tracking-wide text-muted">Awaiting fulfilment</p><p class="mt-2 text-xl font-bold">${{ number_format($pnl['payout_status']['pending'], 2) }}</p></div>

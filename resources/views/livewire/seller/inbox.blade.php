@@ -1,5 +1,6 @@
 <div wire:poll.15s="refreshThread">
-    <div class="flex flex-wrap items-end justify-between gap-3">
+    {{-- Phones: the list, or one conversation full-width with a Back button (like a messaging app). --}}
+    <div class="flex flex-wrap items-end justify-between gap-3 {{ $active ? 'max-lg:hidden' : '' }}">
         <div>
             <h1 class="text-2xl font-bold">Messages</h1>
             <p class="mt-1 text-sm text-muted">Answer buyer questions about fitment, condition, shipping and orders. Aim to reply within {{ $targetHours }} hours.</p>
@@ -8,7 +9,7 @@
     </div>
 
     {{-- response health --}}
-    <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-4 {{ $active ? 'max-lg:hidden' : '' }}">
         <button wire:click="$set('filter', 'needs_reply')" class="card p-4 text-left transition hover:border-accent">
             <p class="text-xs text-muted">Needs a reply</p>
             <p class="mt-1 text-2xl font-bold {{ $stats['needs_reply'] ? 'text-accent' : '' }}">{{ $stats['needs_reply'] }}</p>
@@ -29,9 +30,9 @@
         </div>
     </div>
 
-    <div class="mt-4 grid gap-4 lg:grid-cols-[300px_1fr] xl:grid-cols-[300px_1fr_280px]">
+    <div class="mt-4 grid gap-4 lg:grid-cols-[300px_1fr] xl:grid-cols-[300px_1fr_280px] {{ $active ? 'max-lg:mt-0' : '' }}">
         {{-- list --}}
-        <div class="card overflow-hidden">
+        <div class="card overflow-hidden {{ $active ? 'max-lg:hidden' : '' }}">
             <div class="border-b border-line p-2">
                 <div class="relative">
                     <x-ui.icon name="search" class="pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-muted" />
@@ -83,7 +84,7 @@
         </div>
 
         {{-- thread --}}
-        <div class="card flex flex-col overflow-hidden" style="height: 72vh; min-height: 480px;">
+        <div class="card flex flex-col overflow-hidden {{ $active ? '' : 'max-lg:hidden' }}" style="height: 72vh; min-height: 480px;">
             @if (! $active)
                 <div class="grid flex-1 place-items-center p-10 text-center text-sm text-muted">
                     <div>
@@ -92,8 +93,9 @@
                     </div>
                 </div>
             @else
-                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-                    <div class="min-w-0">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3 max-lg:px-3">
+                    <button type="button" wire:click="closeThread" class="btn-ghost !p-2 lg:hidden" aria-label="Back to conversations"><x-ui.icon name="arrow-left" class="h-5 w-5" /></button>
+                    <div class="min-w-0 flex-1">
                         <p class="truncate font-semibold">{{ $active->buyer->name }}</p>
                         <p class="truncate text-xs text-muted">
                             @if ($active->product)

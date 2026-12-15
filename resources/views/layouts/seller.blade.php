@@ -18,7 +18,7 @@
     <style>[data-reveal],[data-reveal-group] > *{opacity:1 !important;transform:none !important}</style>
     @stack('head')
 </head>
-<body class="min-h-screen bg-bg text-fg">
+<body class="pm-seller min-h-screen bg-bg text-fg">
 @include('partials.impersonation-banner')
 @php
     $sellerProfile = auth()->user()?->sellerProfile;
@@ -112,8 +112,8 @@
 
 <div x-data="{ sidebar: false }" class="flex min-h-screen">
     {{-- Sidebar --}}
-    <aside class="pm-charcoal fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-line bg-surface text-fg transition-transform lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0"
-           :class="sidebar ? 'translate-x-0' : '-translate-x-full'">
+    <aside class="pm-charcoal fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col border-r border-line bg-surface text-fg transition-transform max-lg:-translate-x-full lg:sticky lg:top-0 lg:h-screen lg:self-start lg:translate-x-0"
+           :class="sidebar && '!translate-x-0'">
         <div class="pm-charcoal flex h-16 items-center gap-2 border-b border-line bg-brand px-5 text-fg">
             <x-ui.logo class="h-[21px] w-auto" />
             <span class="ml-1 rounded bg-surface-2 px-1.5 py-0.5 text-xs font-semibold uppercase text-muted">Seller</span>

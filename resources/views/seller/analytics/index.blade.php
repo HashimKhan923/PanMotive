@@ -30,7 +30,7 @@
         </div>
     </div>
 
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="pm-tiles mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div class="card p-5">
             <p class="text-xs font-semibold uppercase tracking-wide text-muted">Sales</p>
             <p class="mt-2 text-2xl font-bold">${{ number_format($current['revenue'], 2) }}</p>

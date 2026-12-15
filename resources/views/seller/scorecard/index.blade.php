@@ -41,7 +41,7 @@
     </div>
 
     {{-- Metric rings --}}
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group>
+    <div class="pm-tiles mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group>
         <div class="card grid place-items-center p-6">
             <x-ui.ring :value="$m['on_time_ship_rate']" :display="$m['on_time_ship_rate']" tone="{{ $m['on_time_ship_rate'] >= 95 ? 'emerald' : ($m['on_time_ship_rate'] >= 90 ? 'amber' : 'rose') }}" label="On-time shipping" />
         </div>

@@ -22,7 +22,7 @@
     </div>
 
     {{-- funnel headline --}}
-    <div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="pm-tiles mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div class="card p-5"><p class="text-xs font-semibold uppercase tracking-wide text-muted">Sales</p><p class="mt-2 text-2xl font-bold">${{ number_format($funnel['revenue'], 2) }}</p><p class="mt-1 text-xs text-muted">{{ number_format($funnel['orders']) }} {{ Str::plural('order', $funnel['orders']) }}</p></div>
         <div class="card p-5"><p class="text-xs font-semibold uppercase tracking-wide text-muted">From marketing</p><p class="mt-2 text-2xl font-bold">{{ $funnel['attributed_share'] }}%</p><p class="mt-1 text-xs text-muted">of orders came via a tracked channel</p></div>
         <div class="card p-5"><p class="text-xs font-semibold uppercase tracking-wide text-muted">Marketing clicks</p><p class="mt-2 text-2xl font-bold">{{ number_format($funnel['visits']) }}</p><p class="mt-1 text-xs text-muted">{{ $funnel['conv'] }}% click → order</p></div>

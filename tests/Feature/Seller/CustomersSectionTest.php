@@ -118,6 +118,24 @@ class CustomersSectionTest extends TestCase
         Livewire::actingAs($seller)->test(Inbox::class)->set('filter', 'needs_reply')->assertDontSee($buyer->name);
     }
 
+    public function test_on_phones_the_inbox_shows_the_list_or_one_conversation_with_a_back_button(): void
+    {
+        $seller = $this->seller();
+        $buyer = User::factory()->create();
+        $c = $this->thread($seller, $buyer);
+        app(MessagingService::class)->send($c, $buyer, 'Does this fit?');
+
+        Livewire::actingAs($seller)->test(Inbox::class)
+            ->assertDontSee('Back to conversations')
+            ->call('open', $c->id)
+            ->assertSee('Back to conversations')->assertSee('Does this fit?')
+            ->call('closeThread')
+            ->assertSet('activeId', null)->assertDontSee('Back to conversations');
+
+        // Every seller page carries the phone-layout hook.
+        $this->actingAs($seller)->get(route('seller.dashboard'))->assertOk()->assertSee('class="pm-seller', false)->assertSee('pm-tiles', false);
+    }
+
     public function test_only_the_first_unread_message_is_emailed(): void
     {
         Notification::fake();

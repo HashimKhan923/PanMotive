@@ -12,7 +12,7 @@
     </div>
 
     {{-- headline numbers --}}
-    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group>
+    <div class="pm-tiles mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" data-reveal-group>
         @foreach ([
             ['Delivered', number_format($delivered), 'of '.number_format($sent).' sent'.($bounced ? ' · '.$bounced.' bounced' : '')],
             ['Opened (estimated)', $openRate.'%', number_format($opened).' people · some phones open emails by themselves'],

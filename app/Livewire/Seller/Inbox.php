@@ -112,6 +112,12 @@ class Inbox extends Component
         $this->dispatch('toast', message: $conversation->closed ? 'Conversation archived — it reopens if the buyer writes again.' : 'Conversation reopened.');
     }
 
+    /** Phones: back from a conversation to the list. */
+    public function closeThread(): void
+    {
+        $this->activeId = null;
+    }
+
     public function markUnread(): void
     {
         $this->owned()->markUnreadForSeller();

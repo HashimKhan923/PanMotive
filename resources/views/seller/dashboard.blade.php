@@ -52,7 +52,7 @@
     </a>
 
     {{-- Stat cards --}}
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div class="pm-tiles grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div class="card p-5">
             <div class="flex items-center justify-between text-muted">
                 <span class="text-xs font-semibold uppercase tracking-wide">This month</span>

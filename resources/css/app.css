@@ -1,6 +1,7 @@
 /* Self-hosted Inter (variable, all weights in one file; browsers fetch only the alphabets a page uses). */
 @import '@fontsource-variable/inter/wght.css';
 @import './phone.css';
+@import './seller-phone.css';
 /* Same file under the plain "Inter" name too (the social post designer draws text with it). */
 @font-face {
     font-family: 'Inter';

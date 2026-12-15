@@ -1,6 +1,7 @@
 import './bootstrap';
 import { initMotion, refreshMotion, pageTransition, flyToCart, initTilt, initProductMorph, animateAdded } from './motion';
 import { initBanners } from './banners';
+import { initSellerPhone } from './seller-phone';
 import { initHeroSlider } from './hero-slider';
 
 /* --- Rich text editor (Trix) — loaded only on pages that actually use it --- */
@@ -859,6 +860,7 @@ function boot() {
     window.Alpine?.store('compare')?.hydrate();
 }
 document.addEventListener('DOMContentLoaded', boot);
+document.addEventListener('DOMContentLoaded', initSellerPhone);
 window.addEventListener('load', refreshMotion);
 document.addEventListener('livewire:navigated', () => {
     initMotion();

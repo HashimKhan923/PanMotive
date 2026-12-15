@@ -1,0 +1,63 @@
+/*
+ * Seller portal on phones (body.pm-seller, under 768px). Desktop is untouched.
+ * Tables turn into one card per row: resources/js/seller-phone.js copies each column heading onto
+ * its cells (data-label) and marks wide/action/checkbox cells; these rules lay the card out.
+ * A table can opt out with data-keep (calendars, heatmaps, tiny 2-column tables).
+ */
+@media (max-width: 767px) {
+    .pm-seller main input[type='file'] { max-width: 100%; }
+    /* Single-column grids size to their content otherwise, and a long product name pushes the card off screen. */
+    .pm-seller main .grid > * { min-width: 0; }
+
+    .pm-seller table.pm-stack { display: block; width: 100%; min-width: 0 !important; }
+    .pm-seller table.pm-stack thead { display: none; }
+    .pm-seller table.pm-stack tbody,
+    .pm-seller table.pm-stack tfoot { display: block; }
+    .pm-seller table.pm-stack tr {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px 14px;
+        padding: 14px 16px;
+    }
+    .pm-seller table.pm-stack tr.pm-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .pm-seller table.pm-stack tr + tr { border-top: 1px solid rgb(var(--c-line)); }
+    .pm-seller table.pm-stack td,
+    .pm-seller table.pm-stack tbody th {
+        display: block;
+        min-width: 0;
+        padding: 0 !important;
+        text-align: left !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere;
+    }
+    .pm-seller table.pm-stack td[data-label]:not([data-label=''])::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 2px;
+        font-size: 11px;
+        line-height: 16px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: rgb(var(--c-muted));
+    }
+    .pm-seller table.pm-stack td.pm-wide,
+    .pm-seller table.pm-stack td[colspan] { grid-column: 1 / -1; }
+    .pm-seller table.pm-stack td.pm-blank { display: none; }
+    .pm-seller table.pm-stack td.pm-actions { grid-column: 1 / -1; }
+    .pm-seller table.pm-stack td.pm-actions > * { justify-content: flex-start; }
+    /* Row checkbox in the card's corner; the first cell makes room for it. */
+    .pm-seller table.pm-stack td.pm-check { position: absolute; top: 14px; right: 16px; }
+    .pm-seller table.pm-stack tr.pm-has-check > td.pm-wide:first-of-type,
+    .pm-seller table.pm-stack tr.pm-has-check > td:not(.pm-check):first-of-type { padding-right: 32px !important; }
+    .pm-seller table.pm-stack td[colspan] { text-align: center !important; }
+}
+
+/* Rows of number tiles (sales, payouts…): two per row on phones instead of one. */
+@media (max-width: 639px) {
+    .pm-seller .pm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .pm-seller .pm-tiles > .card { padding: 14px; }
+    .pm-seller .pm-tiles .text-2xl { font-size: 20px; line-height: 28px; }
+    .pm-seller .pm-tiles .text-xl { font-size: 18px; line-height: 26px; }
+}
