@@ -106,6 +106,25 @@ class AdminPortalTest extends TestCase
         }
     }
 
+    public function test_person_and_seller_pages_show_contact_claims_and_ship_from(): void
+    {
+        $seller = $this->seller();
+        $buyer = User::factory()->create(['phone' => '2145550123']);
+        $line = $this->line($seller, $buyer);
+        $line->order->forceFill(['shipping_address' => ['name' => 'Pat Lee', 'line1' => '12 Elm St', 'city' => 'Dallas', 'state' => 'TX', 'postal_code' => '75201']])->save();
+        $seller->sellerProfile->forceFill(['ship_from' => ['line1' => '9 Dock Rd', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701', 'phone' => '5125550199']])->save();
+        \App\Models\BuyerClaim::create(['order_item_id' => $line->id, 'buyer_id' => $buyer->id, 'seller_id' => $seller->id, 'reason' => 'damaged', 'amount' => 100, 'status' => 'open']);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get(route('admin.users.show', $buyer))->assertOk()
+            ->assertSee('(214) 555-0123')->assertSee('Last ship-to address')->assertSee('12 Elm St')
+            ->assertSee('Signs in with')->assertSee('Not installed')->assertSee('All orders');
+
+        $this->actingAs($admin)->get(route('admin.sellers.show', $seller->sellerProfile))->assertOk()
+            ->assertSee('Buyer claims')->assertSee('1 still open')->assertSee('Item arrived damaged or defective')
+            ->assertSee('Ships from')->assertSee('9 Dock Rd')->assertSee('(512) 555-0199')->assertSee('Store status');
+    }
+
     public function test_each_role_only_gets_its_own_sections(): void
     {
         $support = $this->admin('support_agent');

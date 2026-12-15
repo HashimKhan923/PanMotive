@@ -55,7 +55,9 @@ class UserController extends Controller
         return view('admin.users.show', [
             'user' => $user,
             'isStaff' => $user->hasAnyRole(self::STAFF_ROLES),
-            'orders' => $user->orders()->latest()->take(10)->get(),
+            'orders' => $user->orders()->withCount('items')->latest()->take(10)->get(),
+            'lastShipTo' => $user->orders()->latest()->value('shipping_address'),
+            'appUse' => \Illuminate\Support\Facades\DB::table('app_push_tokens')->where('user_id', $user->id)->selectRaw('count(*) as devices, max(last_seen_at) as seen')->first(),
             'orderTotal' => (float) $user->orders()->whereNotIn('status', ['placed', 'cancelled'])->sum('total'),
             'orderCount' => $user->orders()->count(),
             'credits' => $user->creditTransactions()->latest()->take(10)->get(),

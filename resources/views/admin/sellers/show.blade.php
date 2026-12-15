@@ -41,19 +41,50 @@
 <div class="mt-4 grid gap-4 xl:grid-cols-3">
     <div class="space-y-4 xl:col-span-2">
         <x-admin.card title="Recent order lines" flush>
+            @can('orders.view')
+                <x-slot:actions><a href="{{ route('admin.orders.index', ['seller' => $profile->user_id]) }}" class="text-xs font-semibold text-accent hover:underline">All orders</a></x-slot:actions>
+            @endcan
             @if ($recentLines->isEmpty())
                 <x-admin.empty icon="list" title="No orders yet" />
             @else
                 <table class="adm-table">
-                    <thead><tr><th>Order</th><th>Item</th><th>Status</th><th class="num">Total</th><th class="num">Fee</th></tr></thead>
+                    <thead><tr><th>Order</th><th>Item</th><th>Status</th><th>Date</th><th class="num">Total</th><th class="num">Fee</th></tr></thead>
                     <tbody>
                         @foreach ($recentLines as $line)
                             <tr>
                                 <td><a href="{{ route('admin.orders.show', $line->order) }}" class="font-medium hover:text-accent">{{ $line->order?->order_number }}</a></td>
                                 <td class="max-w-[260px] truncate text-muted">{{ $line->product_title }}</td>
                                 <td><x-admin.status :value="$line->status" :label="$line->status->label()" /></td>
+                                <td class="whitespace-nowrap text-muted">{{ $line->created_at->format('M j, Y') }}</td>
                                 <td class="num">${{ number_format((float) $line->line_total, 2) }}</td>
                                 <td class="num">${{ number_format((float) $line->platform_fee_amount, 2) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </x-admin.card>
+
+        <x-admin.card title="Buyer claims" :subtitle="$openClaims ? $openClaims.' still open' : 'Latest 5'" flush>
+            @if ($openClaims)
+                <x-slot:actions><a href="{{ route('admin.disputes.index') }}" class="text-xs font-semibold text-accent hover:underline">Decide in Disputes</a></x-slot:actions>
+            @endif
+            @if ($claims->isEmpty())
+                <x-admin.empty icon="shield" title="No claims" text="No buyer has opened a claim against this store." />
+            @else
+                <table class="adm-table">
+                    <thead><tr><th>Claim</th><th>Reason</th><th>Buyer</th><th>Status</th><th>Opened</th><th class="num">Amount</th></tr></thead>
+                    <tbody>
+                        @foreach ($claims as $claim)
+                            <tr>
+                                <td class="font-medium">{{ $claim->claim_number }}
+                                    @if ($claim->orderItem?->order)<a href="{{ route('admin.orders.show', $claim->orderItem->order) }}" class="block text-xs font-normal text-muted hover:text-accent">{{ $claim->orderItem->order->order_number }}</a>@endif
+                                </td>
+                                <td class="text-muted">{{ \App\Models\BuyerClaim::REASONS[$claim->reason] ?? ucfirst(str_replace('_', ' ', $claim->reason)) }}</td>
+                                <td>{{ $claim->buyer?->name ?? 'Buyer' }}</td>
+                                <td><x-admin.status :value="$claim->status" /></td>
+                                <td class="whitespace-nowrap text-muted">{{ $claim->created_at->format('M j, Y') }}</td>
+                                <td class="num">${{ number_format((float) $claim->amount, 2) }}</td>
                             </tr>
                         @endforeach
                     </tbody>
@@ -129,7 +160,29 @@
                 <div class="flex justify-between gap-3"><dt class="text-muted">Rating</dt><dd>{{ number_format((float) $profile->rating, 1) }} ({{ number_format((int) $profile->rating_count) }})</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Tier</dt><dd>{{ $profile->tierLabel() }}{{ $profile->tier_locked ? ' (locked)' : '' }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Joined</dt><dd>{{ $profile->created_at->format('M j, Y') }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-muted">Store status</dt><dd>
+                    @if ($profile->salesPaused()) <span class="text-amber-600 dark:text-amber-300">Away, sales paused</span>
+                    @elseif ($profile->isOnVacation()) <span class="text-amber-600 dark:text-amber-300">Away, still selling</span>
+                    @else Open @endif
+                    @if ($profile->isOnVacation() && $profile->vacation_until)<span class="block text-xs text-muted">until {{ $profile->vacation_until->format('M j, Y') }}</span>@endif
+                </dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-muted">Return window</dt><dd>{{ $profile->return_window_days ? $profile->return_window_days.' days' : 'Standard' }}</dd></div>
             </dl>
+        </x-admin.card>
+
+        @php($from = is_array($profile->ship_from) ? $profile->ship_from : [])
+        <x-admin.card title="Ships from">
+            @if ($profile->hasShipFrom())
+                <address class="text-sm not-italic leading-relaxed">
+                    <span class="font-medium">{{ $from['company'] ?? $from['name'] ?? $profile->business_name }}</span><br>
+                    {{ $from['line1'] }}<br>
+                    @if (! empty($from['line2'])){{ $from['line2'] }}<br>@endif
+                    {{ $from['city'] }}, {{ $from['state'] }} {{ $from['postal_code'] }}<br>United States
+                    @if (! empty($from['phone']))<br><span class="text-muted">{{ \App\Rules\UsPhone::display($from['phone']) }}</span>@endif
+                </address>
+            @else
+                <p class="text-sm text-muted">Not set yet. They can't buy shipping labels until they add it.</p>
+            @endif
         </x-admin.card>
 
         @can('sellers.manage')

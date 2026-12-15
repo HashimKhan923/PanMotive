@@ -4,7 +4,7 @@
 
 @section('content')
 @php($me = auth()->user())
-<x-admin.header :title="$user->name" :subtitle="$user->email.($user->phone ? ' · '.$user->phone : '')" :back="route('admin.users.index')">
+<x-admin.header :title="$user->name" :subtitle="$user->email.($user->phone ? ' · '.\App\Rules\UsPhone::display($user->phone) : '')" :back="route('admin.users.index')">
     @if ($me->can('users.impersonate') && ! $isStaff && $user->is_active !== false)
         <x-admin.action :url="route('admin.users.impersonate', $user)" label="View as this person" icon="user" reason
                         reason-label="Why do you need to view this account?"
@@ -36,12 +36,17 @@
 
 <div class="mt-4 grid gap-4 xl:grid-cols-3">
     <div class="space-y-4 xl:col-span-2">
-        <x-admin.card title="Orders" flush>
+        <x-admin.card title="Orders" :subtitle="$orderCount > 10 ? 'Latest 10 of '.number_format($orderCount) : null" flush>
+            @if ($orderCount > 0)
+                @can('orders.view')
+                    <x-slot:actions><a href="{{ route('admin.orders.index', ['q' => $user->email]) }}" class="text-xs font-semibold text-accent hover:underline">All orders</a></x-slot:actions>
+                @endcan
+            @endif
             @if ($orders->isEmpty())
                 <x-admin.empty icon="list" title="No orders yet" />
             @else
                 <table class="adm-table">
-                    <thead><tr><th>Order</th><th>Status</th><th>Date</th><th class="num">Total</th></tr></thead>
+                    <thead><tr><th>Order</th><th>Status</th><th>Date</th><th class="num">Items</th><th class="num">Total</th></tr></thead>
                     <tbody>
                         @foreach ($orders as $o)
                             <tr>
@@ -53,7 +58,8 @@
                                     @endcan
                                 </td>
                                 <td><x-admin.status :value="$o->status" /></td>
-                                <td class="text-muted">{{ $o->created_at->format('M j, Y') }}</td>
+                                <td class="whitespace-nowrap text-muted">{{ $o->created_at->format('M j, Y · g:i A') }}</td>
+                                <td class="num">{{ $o->items_count }}</td>
                                 <td class="num">${{ number_format((float) $o->total, 2) }}</td>
                             </tr>
                         @endforeach
@@ -148,9 +154,25 @@
             <dl class="space-y-2 text-sm">
                 <div class="flex justify-between gap-3"><dt class="text-muted">Joined</dt><dd>{{ $user->created_at->format('M j, Y') }}</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Email verified</dt><dd>{{ $user->email_verified_at ? 'Yes' : 'No' }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-muted">Signs in with</dt><dd>{{ collect([$user->google_id ? 'Google' : null, $user->apple_id ? 'Apple' : null, $user->password ? 'Password' : null])->filter()->implode(', ') ?: '—' }}</dd></div>
+                <div class="flex justify-between gap-3"><dt class="text-muted">Mobile app</dt><dd>@if (! $appUse?->devices) Not installed @elseif ($appUse->seen) Last used {{ \Illuminate\Support\Carbon::parse($appUse->seen)->diffForHumans() }} @else Installed @endif</dd></div>
                 <div class="flex justify-between gap-3"><dt class="text-muted">Roles</dt><dd class="capitalize">{{ $user->roles->pluck('name')->map(fn ($r) => str_replace('_', ' ', $r))->implode(', ') ?: 'Buyer' }}</dd></div>
             </dl>
         </x-admin.card>
+
+        @php($ship = is_array($lastShipTo) ? $lastShipTo : (is_string($lastShipTo) ? json_decode($lastShipTo, true) : null))
+        @if (! empty($ship['line1'] ?? $ship['address_line1'] ?? null))
+            <x-admin.card title="Last ship-to address">
+                <address class="text-sm not-italic leading-relaxed">
+                    <span class="font-medium">{{ $ship['name'] ?? $user->name }}</span><br>
+                    {{ $ship['line1'] ?? $ship['address_line1'] }}<br>
+                    @if (! empty($ship['line2'] ?? $ship['address_line2'] ?? null)){{ $ship['line2'] ?? $ship['address_line2'] }}<br>@endif
+                    {{ $ship['city'] ?? '' }}{{ ! empty($ship['state']) ? ', '.$ship['state'] : '' }} {{ $ship['postal_code'] ?? $ship['zip'] ?? '' }}<br>
+                    {{ in_array(strtoupper($ship['country'] ?? 'US'), ['US', 'USA'], true) ? 'United States' : $ship['country'] }}
+                    @if (! empty($ship['phone']))<br><span class="text-muted">{{ \App\Rules\UsPhone::display($ship['phone']) }}</span>@endif
+                </address>
+            </x-admin.card>
+        @endif
 
         @if ($history->isNotEmpty())
             <x-admin.card title="Admin history">
