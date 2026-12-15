@@ -183,7 +183,13 @@ class OrdersSectionTest extends TestCase
     {
         $seller = $this->seller();
         $this->rma($this->item($seller, User::factory()->create(), OrderStatus::ReturnRequested));
-        $this->actingAs($seller)->get(route('seller.returns.index'))->assertOk()->assertSee('Return rate')->assertSee('Wrong part');
+        $this->actingAs($seller)->get(route('seller.returns.index'))->assertOk()->assertSee('Return rate')->assertSee('Wrong part')
+            ->assertSee('Waiting on you')->assertSee('to fill in your return address with one click');
+
+        // with a ship-from address on file, one click fills it into the approval note
+        $seller->sellerProfile->update(['ship_from' => ['name' => 'Sam', 'company' => 'Rotor Barn', 'line1' => '12 Industrial Way', 'city' => 'Dallas', 'state' => 'TX', 'postal_code' => '75201']]);
+        $this->actingAs($seller)->get(route('seller.returns.index'))->assertOk()
+            ->assertSee('Fill in my return address')->assertSee('Rotor Barn, 12 Industrial Way, Dallas, TX 75201', false);
     }
 
     // ================= unpaid orders =================

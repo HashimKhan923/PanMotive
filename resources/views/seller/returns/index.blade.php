@@ -3,6 +3,16 @@
 @section('title', 'Returns')
 
 @section('content')
+@php
+    // The store's return address, offered as the approval instructions so the seller doesn't retype it.
+    $store = auth()->user()->sellerProfile;
+    $from = $store?->hasShipFrom() ? $store->ship_from : null;
+    $returnTo = $from ? collect([
+        $from['company'] ?: ($from['name'] ?? null), $from['line1'] ?? null, $from['line2'] ?? null,
+        trim(($from['city'] ?? '').', '.($from['state'] ?? '').' '.($from['postal_code'] ?? '')),
+    ])->filter()->implode(', ') : null;
+    $words = ['requested' => 'Waiting on you', 'approved' => 'Approved — item on its way back', 'received' => 'Received — refund due', 'refunded' => 'Refunded', 'rejected' => 'Declined'];
+@endphp
 <div>
     <h1 class="text-2xl font-bold">Returns</h1>
     <p class="mt-1 text-sm text-muted">Approve a return to send the buyer your instructions, mark it received when it arrives, then refund. Respond within 48 hours or it escalates to Panmotive.</p>
@@ -51,7 +61,8 @@
             @php($s = $rma->status)
             <div class="card p-5" id="rma-{{ $rma->id }}">
                 <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div>
+                    <x-order-thumb :item="$rma->orderItem" size="h-16 w-16" class="rounded-xl" />
+                    <div class="min-w-0 flex-1">
                         <p class="font-semibold">{{ $rma->rma_number }}</p>
                         <p class="text-sm text-muted">
                             {{ $rma->orderItem->product_title }}@if ($rma->orderItem->variant_label) — {{ $rma->orderItem->variant_label }}@endif
@@ -70,7 +81,7 @@
                         @if ($rma->resolution_note) <p class="mt-1 text-xs text-muted">Your note: {{ $rma->resolution_note }}</p> @endif
                     </div>
                     <div class="text-right">
-                        <span class="pill capitalize {{ match ($s) { 'refunded' => '!bg-emerald-500/10 !text-emerald-600', 'rejected' => '!bg-rose-500/10 !text-rose-600', 'requested' => '!bg-amber-500/15 !text-amber-700 dark:!text-amber-400', default => '' } }}">{{ $s }}</span>
+                        <span class="pill {{ match ($s) { 'refunded' => '!bg-emerald-500/10 !text-emerald-600', 'rejected' => '!bg-rose-500/10 !text-rose-600', 'requested' => '!bg-amber-500/15 !text-amber-700 dark:!text-amber-400', default => '' } }}">{{ $words[$s] ?? ucfirst($s) }}</span>
                         @php($h = $rma->hoursToRespond())
                         @if ($rma->escalated_at)
                             <p class="mt-1 text-xs font-semibold text-rose-500">Escalated {{ $rma->escalated_at->diffForHumans() }} · Panmotive reviewing</p>
@@ -107,6 +118,14 @@
                             </label>
                             <textarea id="note-{{ $rma->id }}" name="note" rows="2" maxlength="1000" class="input text-sm"
                                       placeholder="{{ $s === 'requested' ? 'e.g. Ship it back to 12 Industrial Way, Dallas TX 75201 in the original box. Or: why you can\'t accept it.' : '' }}"></textarea>
+                            @if ($s === 'requested')
+                                @if ($returnTo)
+                                    <button type="button" class="mt-1 text-xs font-medium underline underline-offset-2"
+                                            @click="document.getElementById('note-{{ $rma->id }}').value = @js('Please ship it back in the original box to: '.$returnTo.'. Send me the tracking number once it\'s on the way.')">Fill in my return address</button>
+                                @else
+                                    <p class="mt-1 text-xs text-muted">Tip: add your ship-from address in <a href="{{ route('seller.settings.edit') }}" class="underline underline-offset-2">Store settings</a> to fill in your return address with one click.</p>
+                                @endif
+                            @endif
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             @if ($s === 'requested')

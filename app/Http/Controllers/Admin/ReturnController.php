@@ -18,7 +18,7 @@ class ReturnController extends Controller
         $tab = $request->query('status', 'escalated');
         $counts = ReturnRequest::selectRaw('status, COUNT(*) AS c')->groupBy('status')->pluck('c', 'status');
 
-        $returns = ReturnRequest::with('orderItem.order:id,order_number', 'orderItem.seller.sellerProfile', 'user:id,name', 'events')
+        $returns = ReturnRequest::with('orderItem.order:id,order_number', 'orderItem.seller.sellerProfile', 'orderItem.product.media', 'orderItem.variant.media', 'user:id,name', 'events.actor:id,name')
             ->when($tab === 'escalated', fn ($q) => $q->whereNotNull('escalated_at')->whereNull('resolved_at'))
             ->when(! in_array($tab, ['escalated', 'all'], true), fn ($q) => $q->where('status', $tab))
             ->when($request->filled('q'), fn ($q) => $q->where('rma_number', 'like', $this->like($request->q)))
