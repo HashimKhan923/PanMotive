@@ -111,7 +111,7 @@ class PhoneLayoutTest extends TestCase
         $p = $this->product(['title' => 'Checkout Rotor']);
         $this->postJson('/cart/add', ['product_id' => $p->id, 'quantity' => 1])->assertOk();
 
-        $this->get(route('checkout.index'))->assertOk()->assertSee('pa-paybar', false)->assertSee('Checking out as a guest');
+        $this->get(route('checkout.index'))->assertOk()->assertSee('pa-paybar', false)->assertSee('Checking out as a guest')->assertSee('d.groups', false)->assertSee(route('cart.index'), false);
         $this->getJson(route('checkout.quote', ['state' => 'TX']))->assertOk()->assertJson(['count' => 1, 'subtotal' => 100]);
         $this->postJson(route('checkout.apply-coupon'), ['code' => 'NOPE'])->assertStatus(422)->assertJsonStructure(['message']);
 

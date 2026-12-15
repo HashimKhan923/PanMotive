@@ -22,7 +22,16 @@ class OrderController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $orders = Order::where('buyer_id', $request->user()->id)->with('items.product.media')->latest()
+        // Same filters + search as the website's order list.
+        $filters = \App\Http\Controllers\Storefront\OrderController::FILTERS;
+        $filter = array_key_exists((string) $request->input('filter'), $filters) ? (string) $request->input('filter') : 'all';
+        $q = trim(mb_substr((string) $request->input('q', ''), 0, 100));
+
+        $orders = Order::where('buyer_id', $request->user()->id)
+            ->when($filter !== 'all', fn ($w) => $w->whereHas('items', fn ($i) => $i->whereIn('status', $filters[$filter][1])))
+            ->when($q !== '', fn ($w) => $w->where(fn ($s) => $s->where('order_number', 'like', '%'.$q.'%')
+                ->orWhereHas('items', fn ($i) => $i->where('product_title', 'like', '%'.$q.'%'))))
+            ->with('items.product.media')->latest()
             ->paginate(15, ['*'], 'page', (int) $request->input('page', 1));
 
         return response()->json([

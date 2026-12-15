@@ -153,6 +153,12 @@ class ShopApiOrdersTest extends TestCase
         ]);
 
         $this->app_($auth)->getJson('/api/shop/v1/orders')->assertOk()->assertJsonPath('orders.0.number', $order->order_number)->assertJsonPath('orders.0.progress', 3);
+        $this->app_($auth)->getJson('/api/shop/v1/orders')->assertJsonPath('orders.0.summary', $p->title);
+        // Same filters + search as the website list.
+        $this->app_($auth)->getJson('/api/shop/v1/orders?filter=open')->assertJsonCount(1, 'orders');
+        $this->app_($auth)->getJson('/api/shop/v1/orders?filter=delivered')->assertJsonCount(0, 'orders');
+        $this->app_($auth)->getJson('/api/shop/v1/orders?q='.urlencode(substr($order->order_number, 0, 7)))->assertJsonCount(1, 'orders');
+        $this->app_($auth)->getJson('/api/shop/v1/orders?q=nothing-like-this')->assertJsonCount(0, 'orders');
         $this->app_($auth)->getJson("/api/shop/v1/orders/{$order->order_number}")->assertOk()
             ->assertJsonPath('order.items.0.tracking.carrier', 'USPS')->assertJsonPath('order.items.0.can.confirm_delivery', true);
 

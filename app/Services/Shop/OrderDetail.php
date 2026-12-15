@@ -27,6 +27,8 @@ class OrderDetail
             'total' => round((float) $o->total, 2),
             'placed_at' => ($o->placed_at ?? $o->created_at)?->toIso8601String(),
             'items_count' => (int) $o->items->sum('quantity'),
+            // "Brembo rotor" or "Brembo rotor + 2 more" — what's in the box at a glance.
+            'summary' => (string) $o->items->first()?->product_title.($o->items->count() > 1 ? ' + '.($o->items->count() - 1).' more' : ''),
             'images' => $o->items->take(4)->map(fn ($i) => $i->product?->getFirstMediaUrl('images', 'thumb') ?: null)->filter()->values(),
             'progress' => self::progress($o),
         ];

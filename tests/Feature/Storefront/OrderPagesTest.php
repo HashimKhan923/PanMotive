@@ -93,6 +93,12 @@ class OrderPagesTest extends TestCase
             ->assertSee('Order summary')->assertSee('−$5.00')->assertSee('Shipping to')
             ->assertSee(route('orders.show', $order));
 
+        // The phone version has the same sections as the app screen.
+        $this->actingAs($buyer)->get(route('checkout.confirmation', $order->order_number))
+            ->assertSee('<p class="pa-h3">Your items</p>', false)->assertSee('<p class="pa-h3">What happens next</p>', false)->assertSee('<p class="pa-h3 mb-1.5">Summary</p>', false);
+        $this->actingAs($buyer)->get(route('orders.index', ['filter' => 'cancelled']))->assertOk()->assertSee('No matching orders');
+        $this->actingAs($buyer)->get(route('orders.index', ['filter' => 'open']))->assertOk()->assertSee($order->order_number)->assertSee('In progress');
+
         $guestOrder = $this->order($buyer, 'paid');
         $guestOrder->update(['buyer_id' => null, 'guest_email' => 'guest@example.com']);
         auth()->logout();

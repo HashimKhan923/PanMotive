@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation } from '@tanstack/react-query';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
@@ -204,6 +205,43 @@ export default function CheckoutScreen() {
           ) : null}
         </Section>
 
+        {d && d.count > 0 ? (
+          <Section title={`Your items (${d.count})`} icon="package" delay={120} action={{ label: 'Edit', onPress: () => router.back() }}>
+            {d.groups.map((g, gi) => (
+              <View key={g.seller?.slug ?? gi} style={gi > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line, paddingTop: 10 } : undefined}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
+                  <Text variant="small" tone="muted" numberOfLines={1} style={{ flex: 1 }}>
+                    Sold by <Text variant="smallStrong">{g.seller?.name ?? 'Panmotive seller'}</Text>
+                  </Text>
+                  <Text variant="small" tone="muted">
+                    {g.shipping > 0 ? `${money(g.shipping)} shipping` : 'Free shipping'}
+                  </Text>
+                </View>
+                {g.lines.map((l) => (
+                  <View key={`${l.product_id}-${l.variant_id ?? 0}`} style={styles.line}>
+                    {l.image ? (
+                      <Image source={l.image} style={[styles.thumb, { backgroundColor: c.surface2 }]} contentFit="cover" />
+                    ) : (
+                      <View style={[styles.thumb, { backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }]}>
+                        <Icon name="package" size={18} color={c.muted} />
+                      </View>
+                    )}
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text variant="small" numberOfLines={2}>
+                        {l.title}
+                      </Text>
+                      <Text variant="small" tone="muted" style={{ fontSize: 12 }}>
+                        {[l.variant, `Qty ${l.quantity} × ${money(l.unit_price)}`].filter(Boolean).join(' · ')}
+                      </Text>
+                    </View>
+                    <Text variant="smallStrong">{money(l.line_total)}</Text>
+                  </View>
+                ))}
+              </View>
+            ))}
+          </Section>
+        ) : null}
+
         <Section title="Summary" icon="list" delay={160}>
           <Row label={`Items (${d?.count ?? 0})`} value={money(d?.subtotal ?? 0)} />
           <Row label="Shipping" value={d?.shipping ? money(d.shipping) : 'Free'} />
@@ -241,13 +279,22 @@ export default function CheckoutScreen() {
   );
 }
 
-function Section({ title, icon, delay, children }: { title: string; icon: string; delay: number; children: React.ReactNode }) {
+function Section({ title, icon, delay, action, children }: { title: string; icon: string; delay: number; action?: { label: string; onPress: () => void }; children: React.ReactNode }) {
   const { c } = useTheme();
   return (
     <Animated.View entering={FadeInDown.delay(delay).duration(320).easing(easeOut)} layout={LinearTransition.duration(240).easing(easeOut)} style={[styles.card, { borderColor: c.line, backgroundColor: c.surface }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
         <Icon name={icon} size={18} />
-        <Text variant="h3">{title}</Text>
+        <Text variant="h3" style={{ flex: 1 }}>
+          {title}
+        </Text>
+        {action ? (
+          <Press onPress={action.onPress} accessibilityLabel={`${action.label} ${title}`} style={{ paddingVertical: 4, paddingHorizontal: 6 }}>
+            <Text variant="smallStrong" style={{ textDecorationLine: 'underline' }}>
+              {action.label}
+            </Text>
+          </Press>
+        ) : null}
       </View>
       <View style={{ gap: 10 }}>{children}</View>
     </Animated.View>
@@ -301,6 +348,8 @@ const styles = StyleSheet.create({
   applied: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: radius.md, padding: 12 },
   creditRow: { flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1.5, borderRadius: radius.md, padding: 12 },
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+  thumb: { width: 44, height: 44, borderRadius: 10 },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: 8 },
   payBar: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: GUTTER, paddingTop: 12 },
 });

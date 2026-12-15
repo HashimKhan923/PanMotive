@@ -91,6 +91,30 @@
         @endif
     </section>
 
+    <section class="pa-panel" x-show="d.count > 0">
+        <h2 class="pa-panel-head"><x-ui.icon name="package" class="h-[18px] w-[18px]" /> <span class="flex-1">Your items (<span x-text="d.count">{{ $d['count'] }}</span>)</span>
+            <a href="{{ route('cart.index') }}" class="pa-small-s underline">Edit</a></h2>
+        <template x-for="(g, gi) in (d.groups || [])" :key="gi">
+            <div :class="gi > 0 && 'mt-2.5 border-t border-line pt-2.5'">
+                <p class="mb-1.5 flex justify-between gap-3 pa-small pa-muted">
+                    <span class="truncate">Sold by <b class="font-semibold text-fg" x-text="g.seller ? g.seller.name : 'Panmotive seller'"></b></span>
+                    <span class="shrink-0" x-text="g.shipping > 0 ? `${money(g.shipping)} shipping` : 'Free shipping'"></span>
+                </p>
+                <template x-for="l in g.lines" :key="`${l.product_id}-${l.variant_id || 0}`">
+                    <div class="flex items-center gap-2.5 py-1">
+                        <img :src="l.image" x-show="l.image" alt="" class="h-11 w-11 shrink-0 rounded-[10px] bg-surface-2 object-cover">
+                        <span x-show="!l.image" class="grid h-11 w-11 shrink-0 place-items-center rounded-[10px] bg-surface-2 pa-muted"><x-ui.icon name="package" class="h-[18px] w-[18px]" /></span>
+                        <span class="min-w-0 flex-1">
+                            <span class="pa-small line-clamp-2 block" x-text="l.title"></span>
+                            <span class="pa-muted block text-xs" x-text="[l.variant, `Qty ${l.quantity} × ${money(l.unit_price)}`].filter(Boolean).join(' · ')"></span>
+                        </span>
+                        <span class="pa-small-s" x-text="money(l.line_total)"></span>
+                    </div>
+                </template>
+            </div>
+        </template>
+    </section>
+
     <section class="pa-panel">
         <h2 class="pa-panel-head"><x-ui.icon name="list" class="h-[18px] w-[18px]" /> Summary</h2>
         <dl class="pa-small">

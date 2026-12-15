@@ -46,7 +46,7 @@ type Item = {
   return_deadline: string | null;
   return_reasons: string[];
 };
-type Order = {
+export type Order = {
   number: string;
   status: string;
   status_label: string;
