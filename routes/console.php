@@ -13,6 +13,7 @@ Schedule::call(fn () => \App\Support\Heartbeat::beat('scheduler'))->everyMinute(
 
 Schedule::command('orders:auto-confirm-deliveries')->daily();
 Schedule::command('shopify:sync')->dailyAt('04:00')->withoutOverlapping(60);
+Schedule::command('shopify:push-stock')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('sellers:remind-unfinished')->hourlyAt(35)->withoutOverlapping();
 // Expired app sign-in tokens (older than sanctum.expiration) are deleted.
 Schedule::command('sanctum:prune-expired --hours=24')->daily();

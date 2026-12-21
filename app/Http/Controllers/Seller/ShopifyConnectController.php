@@ -15,7 +15,7 @@ use Illuminate\Support\Str;
 
 /**
  * "Connect Shopify". The seller types their store address (or opens our app from Shopify, which
- * sends a signed link) → Shopify asks them to approve read access → back here with a one-time code
+ * sends a signed link) → Shopify asks them to approve access (read products, change stock) → back here with a one-time code
  * → we store the token, subscribe to product/stock webhooks and import every product.
  */
 class ShopifyConnectController extends Controller
@@ -72,6 +72,7 @@ class ShopifyConnectController extends Controller
         $c = ShopifyConnection::firstOrNew(['seller_id' => auth()->id()]);
         if ($c->exists && $c->shop_domain !== $shop) {
             $c->links()->delete(); // switched to a different store: its products start fresh
+            $c->stockPushes()->delete();
             $c->approved_at = null;
         }
         $c->fill([

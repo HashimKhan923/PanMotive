@@ -39,6 +39,18 @@ class ShopifyConnection extends Model
         return $this->hasMany(ShopifyProductLink::class);
     }
 
+    /** Stock changes owed to this store. */
+    public function stockPushes(): HasMany
+    {
+        return $this->hasMany(ShopifyStockPush::class);
+    }
+
+    /** The seller let us change stock in Shopify (stores connected before this existed allowed reading only). */
+    public function canWriteStock(): bool
+    {
+        return in_array('write_inventory', array_map('trim', explode(',', (string) $this->scopes)), true);
+    }
+
     public function isConnected(): bool
     {
         return $this->status === 'connected' && filled($this->access_token);

@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\ProductVariant;
 use App\Services\Seller\InventoryService;
+use App\Services\Shopify\ShopifyStockPusher;
 
 /**
  * Keeps on-hand stock in sync with orders: takes quantity out when an order is
@@ -16,12 +17,14 @@ use App\Services\Seller\InventoryService;
  */
 class OrderStockService
 {
-    public function __construct(private InventoryService $inventory) {}
+    public function __construct(private InventoryService $inventory, private ShopifyStockPusher $shopify) {}
 
     public function commit(Order $order): void
     {
         foreach ($order->items()->whereNull('stock_committed_at')->get() as $item) {
+            $this->shopify->lockProduct($item->product_id);
             $this->move($item, -$item->quantity, 'sale', "Order {$order->order_number}");
+            $this->shopify->reserved($item);
             $item->forceFill(['stock_committed_at' => now()])->save();
         }
     }
@@ -32,7 +35,9 @@ class OrderStockService
             return;
         }
 
+        $this->shopify->lockProduct($item->product_id);
         $this->move($item, $item->quantity, 'correction', $note);
+        $this->shopify->putBack($item);
         $item->forceFill(['stock_committed_at' => null])->save();
     }
 

@@ -52,6 +52,7 @@ class ShopifyProductSync
         private FitmentMatcher $fitment,
         private DescriptionSanitizer $sanitizer,
         private ShopifyListingMatcher $matcher,
+        private ShopifyStockPusher $pusher,
     ) {}
 
     public static function numericId(string|int|null $gid): ?int
@@ -61,6 +62,12 @@ class ShopifyProductSync
 
     /** Fetch the product's current state from Shopify and apply it (a missing product is a delete). */
     public function syncById(ShopifyConnection $c, int $shopifyProductId): string
+    {
+        // Not while a stock change for it is on its way to Shopify, or we'd copy back the old number.
+        return ShopifyStockPusher::lock($c->id, $shopifyProductId)->block(60, fn () => $this->readAndApply($c, $shopifyProductId));
+    }
+
+    private function readAndApply(ShopifyConnection $c, int $shopifyProductId): string
     {
         $client = ShopifyClient::for($c);
         $id = "gid://shopify/Product/{$shopifyProductId}";
@@ -112,6 +119,11 @@ class ShopifyProductSync
         }
 
         return DB::transaction(function () use ($c, $sp, $shopifyId, $hash, $link, $product) {
+            if ($product) {
+                // An order placed here right now waits for us (or we for it), so its units aren't lost.
+                Product::withTrashed()->whereKey($product->id)->lockForUpdate()->value('id');
+                $product->refresh();
+            }
             $adopted = false;
             if (! $link) {
                 // One at a time per store, so two updates at once can't both create the listing.
@@ -132,6 +144,14 @@ class ShopifyProductSync
             $variants = collect($sp['variants']['nodes'] ?? [])->sortBy('position')->values();
             $hasOptions = $variants->count() > 1
                 || ($variants->count() === 1 && ! $this->isDefaultVariant($variants[0]));
+            // Units sold here that Shopify hasn't taken off yet stay sold.
+            if ($product && ($unsent = $this->pusher->unsent($product->id))) {
+                $variants = $variants->map(function ($v) use ($unsent, $hasOptions) {
+                    $v['inventoryQuantity'] = (int) ($v['inventoryQuantity'] ?? 0) + ($unsent[$hasOptions ? (string) self::numericId($v['id']) : ''] ?? 0);
+
+                    return $v;
+                });
+            }
             $first = $variants->first() ?? [];
 
             // Product price = the cheapest option; a higher "compare at" price means it's on sale.

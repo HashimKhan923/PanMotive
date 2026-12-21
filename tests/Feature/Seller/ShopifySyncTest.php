@@ -34,6 +34,15 @@ class ShopifySyncTest extends TestCase
     /** @var list<array> options on the second page */
     private array $moreVariants = [];
 
+    /** what the seller allowed */
+    private string $scope = 'read_products,write_inventory';
+
+    /** @var list<array> stock changes the fake store received */
+    private array $adjusted = [];
+
+    /** @var array{code:string, message:string}|null */
+    private ?array $adjustError = null;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -60,12 +69,15 @@ class ShopifySyncTest extends TestCase
 
         Http::fake(function (HttpRequest $r) {
             if (str_ends_with($r->url(), '/admin/oauth/access_token')) {
-                return Http::response(['access_token' => 'shpat_live', 'scope' => 'read_products,read_inventory', 'expires_in' => 3600, 'refresh_token' => 'shprt_1', 'refresh_token_expires_in' => 7776000]);
+                return Http::response(['access_token' => 'shpat_live', 'scope' => $this->scope, 'expires_in' => 3600, 'refresh_token' => 'shprt_1', 'refresh_token_expires_in' => 7776000]);
             }
             $q = (string) ($r->data()['query'] ?? '');
             $vars = (array) ($r->data()['variables'] ?? []);
 
             return Http::response(['data' => match (true) {
+                str_contains($q, 'inventoryAdjustQuantities') => ['inventoryAdjustQuantities' => $this->adjust($vars)],
+                str_contains($q, 'productVariant(id') => ['productVariant' => ['inventoryItem' => $this->stockOf(ShopifyProductSync::numericId($vars['id']))]],
+                str_contains($q, 'product(id') && str_contains($q, 'inventoryLevels') => ['product' => ['variants' => ['nodes' => [['inventoryItem' => $this->stockOf(null, ShopifyProductSync::numericId($vars['id']))]]]]],
                 str_contains($q, 'webhookSubscriptionCreate') => ['webhookSubscriptionCreate' => ['webhookSubscription' => ['id' => 'gid://shopify/WebhookSubscription/1'], 'userErrors' => []]],
                 str_contains($q, 'shop { name }') => ['shop' => ['name' => 'Turbo Parts']],
                 str_contains($q, 'isGiftCard variants(first: 10)') => ['products' => ['nodes' => array_values($this->store), 'pageInfo' => ['hasNextPage' => false, 'endCursor' => null]]],
@@ -76,6 +88,47 @@ class ShopifySyncTest extends TestCase
                 default => [],
             }]);
         });
+    }
+
+    /** The fake store's stock for one option: all of it at location 1, and location 2 always empty. */
+    private function stockOf(?int $variantId, ?int $productId = null): ?array
+    {
+        foreach ($this->store as $pid => $p) {
+            foreach ($p['variants']['nodes'] as $v) {
+                $vid = ShopifyProductSync::numericId($v['id']);
+                if ($vid === $variantId || $pid === $productId) {
+                    $level = fn ($loc, $n) => ['isActive' => true, 'location' => ['id' => "gid://shopify/Location/{$loc}"], 'quantities' => [['quantity' => $n]]];
+
+                    return ['id' => "gid://shopify/InventoryItem/{$vid}", 'tracked' => $v['inventoryItem']['tracked'],
+                        'inventoryLevels' => ['nodes' => [$level(2, 0), $level(1, $v['inventoryQuantity'])]]];
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private function adjust(array $vars): array
+    {
+        if ($this->adjustError) {
+            return ['inventoryAdjustmentGroup' => null, 'userErrors' => [$this->adjustError]];
+        }
+        if (! isset($this->adjusted[$vars['key']])) { // the same key twice changes nothing
+            $this->adjusted[$vars['key']] = $vars['input'];
+            foreach ($vars['input']['changes'] as $ch) {
+                foreach ($this->store as &$p) {
+                    foreach ($p['variants']['nodes'] as &$v) {
+                        if (ShopifyProductSync::numericId($v['id']) === ShopifyProductSync::numericId($ch['inventoryItemId'])) {
+                            $v['inventoryQuantity'] += $ch['delta'];
+                        }
+                    }
+                    unset($v);
+                }
+                unset($p);
+            }
+        }
+
+        return ['inventoryAdjustmentGroup' => ['id' => 'gid://shopify/InventoryAdjustmentGroup/1'], 'userErrors' => []];
     }
 
     private function shopifyProduct(int $id, string $title, string $status, array $variants, array $photos): array
@@ -99,7 +152,7 @@ class ShopifySyncTest extends TestCase
         $page->assertRedirect();
         $this->assertStringStartsWith('https://'.self::SHOP.'/admin/oauth/authorize?', $page->headers->get('Location'));
         parse_str(parse_url($page->headers->get('Location'), PHP_URL_QUERY), $auth);
-        $this->assertSame('read_products,read_inventory', $auth['scope']);
+        $this->assertSame('read_products,read_inventory,write_inventory', $auth['scope']);
 
         $q = ['code' => 'one-time', 'shop' => self::SHOP, 'state' => $auth['state'], 'timestamp' => (string) time()];
         ksort($q);
@@ -340,5 +393,161 @@ class ShopifySyncTest extends TestCase
         $this->connect();
         \Livewire\Livewire::actingAs($this->seller)->test(\App\Livewire\Seller\ApiAccess::class)
             ->assertSee('Turbo Parts')->assertSee('Connected')->assertSee('Sync all products now');
+    }
+
+    /* ------------------------- Panmotive → Shopify ------------------------- */
+
+    /** An order as checkout leaves it: placed, stock taken, not paid yet. */
+    private function order(Product $p, int $qty = 1, ?string $option = null): \App\Models\Order
+    {
+        $buyer = User::factory()->create();
+        $order = \App\Models\Order::create(['order_number' => 'PM-T'.random_int(1000, 999999), 'buyer_id' => $buyer->id, 'status' => 'placed',
+            'subtotal' => 50, 'shipping_total' => 0, 'discount_total' => 0, 'credits_used' => 0, 'total' => 50, 'currency' => 'USD', 'shipping_address' => ['name' => 'A'], 'billing_address' => ['name' => 'A']]);
+        $variant = $option ? $p->variants()->where('label', $option)->firstOrFail() : null;
+        $order->items()->create(['seller_id' => $p->seller_id, 'product_id' => $p->id, 'product_variant_id' => $variant?->id, 'product_title' => $p->title,
+            'variant_label' => $option, 'quantity' => $qty, 'unit_price' => 50, 'line_total' => 50 * $qty, 'commission_rate' => 10,
+            'platform_fee_amount' => 5, 'seller_payout_amount' => 45, 'status' => 'placed']);
+        app(\App\Services\Orders\OrderStockService::class)->commit($order);
+
+        return $order->fresh('items');
+    }
+
+    private function pay(\App\Models\Order $order): void
+    {
+        $order->update(['status' => 'paid']);
+        $order->items()->update(['status' => 'paid']);
+        app(\App\Services\Orders\OrderPaidNotifier::class)->notify($order->fresh());
+    }
+
+    private function shopifyStock(int $productId, int $i = 0): int
+    {
+        return $this->store[$productId]['variants']['nodes'][$i]['inventoryQuantity'];
+    }
+
+    public function test_a_paid_sale_here_lowers_the_stock_in_shopify_once(): void
+    {
+        $this->connect();
+        $pads = $this->product('Ceramic Front Brake Pads');
+        $order = $this->order($pads, 2);
+        $this->assertSame(12, $this->shopifyStock(101), 'not paid yet: Shopify keeps selling it');
+
+        $this->pay($order);
+        $this->pay($order); // a payment can be reported twice
+
+        $this->assertSame(10, $this->shopifyStock(101));
+        $this->assertCount(1, $this->adjusted);
+        $sent = array_values($this->adjusted)[0];
+        $this->assertSame('available', $sent['name']);
+        $this->assertSame("gid://panmotive/Order/{$order->order_number}", $sent['referenceDocumentUri']);
+        $this->assertSame([['delta' => -2, 'inventoryItemId' => 'gid://shopify/InventoryItem/9001', 'locationId' => 'gid://shopify/Location/1', 'changeFromQuantity' => null]], $sent['changes']);
+
+        // Shopify tells us about the change we made: the count stays right on both sides.
+        $this->webhook('products/update', ['id' => 101])->assertOk();
+        $this->assertSame(10, (int) $pads->fresh()->quantity);
+        $this->assertCount(1, $this->adjusted, 'a sync never sends stock back');
+    }
+
+    public function test_the_right_option_is_lowered_and_a_cancellation_puts_it_back(): void
+    {
+        $this->connect();
+        $lights = $this->product('LED Tail Lights for 2015-2017 Ford F-150');
+        $order = $this->order($lights, 4, 'Color: Smoked');
+        $this->pay($order);
+        $this->assertSame([0, 6], [$this->shopifyStock(102, 0), $this->shopifyStock(102, 1)]);
+
+        $item = $order->items()->first();
+        app(\App\Services\Orders\OrderStockService::class)->release($item, 'cancelled');
+        app(\App\Services\Orders\OrderStockService::class)->release($item->fresh(), 'cancelled again');
+
+        $this->assertSame([4, 6], [$this->shopifyStock(102, 0), $this->shopifyStock(102, 1)]);
+        $this->assertSame(10, (int) $lights->fresh()->quantity);
+    }
+
+    public function test_an_unpaid_order_keeps_its_units_here_and_never_touches_shopify(): void
+    {
+        $this->connect();
+        $pads = $this->product('Ceramic Front Brake Pads');
+        $order = $this->order($pads, 1);
+
+        // Shopify sells 11 of the 12 meanwhile: the last one belongs to the order here.
+        $this->store[101]['variants']['nodes'][0]['inventoryQuantity'] = 1;
+        $this->webhook('products/update', ['id' => 101])->assertOk();
+        $this->assertSame(0, (int) $pads->fresh()->quantity);
+
+        app(\App\Services\Orders\OrderStockService::class)->releaseOrder($order, 'not paid in time');
+        $this->assertSame(1, (int) $pads->fresh()->quantity);
+        $this->artisan('shopify:push-stock')->assertSuccessful();
+        $this->assertSame([], $this->adjusted);
+        $this->assertSame(1, $this->shopifyStock(101));
+    }
+
+    public function test_when_shopify_is_down_the_change_waits_and_is_sent_later(): void
+    {
+        $this->connect();
+        $pads = $this->product('Ceramic Front Brake Pads');
+        $this->adjustError = ['code' => 'SERVICE_UNAVAILABLE', 'message' => 'Try again later.'];
+        $this->pay($this->order($pads, 1));
+        $this->assertSame(12, $this->shopifyStock(101));
+
+        // An update from Shopify in between must not bring the sold unit back.
+        $this->store[101]['title'] = 'Ceramic Front Brake Pads Set';
+        $this->webhook('products/update', ['id' => 101])->assertOk();
+        $this->assertSame(11, (int) $pads->fresh()->quantity);
+
+        $this->adjustError = null;
+        $this->artisan('shopify:push-stock')->assertSuccessful();
+        $this->assertSame(11, $this->shopifyStock(101));
+        $this->artisan('shopify:push-stock')->assertSuccessful();
+        $this->assertSame(11, $this->shopifyStock(101), 'sent once');
+    }
+
+    public function test_a_refused_change_tells_the_seller_what_to_do(): void
+    {
+        $this->connect();
+        $this->adjustError = ['code' => 'NON_MUTABLE_INVENTORY_ITEM', 'message' => 'Bundles cannot be adjusted.'];
+        $order = $this->order($this->product('Ceramic Front Brake Pads'), 1);
+        $this->pay($order);
+
+        $this->assertStringContainsString("Order {$order->order_number}", (string) ShopifyConnection::first()->last_error);
+        $this->assertStringContainsString('lower it by 1', (string) ShopifyConnection::first()->last_error);
+        // It never went out, so cancelling must not add stock in Shopify.
+        $this->adjustError = null;
+        app(\App\Services\Orders\OrderStockService::class)->release($order->items()->first(), 'cancelled');
+        $this->assertSame(12, $this->shopifyStock(101));
+    }
+
+    public function test_uncounted_items_and_read_only_stores_are_left_alone(): void
+    {
+        $this->connect();
+        $this->pay($this->order($this->product('Spare Oil Filter (coming soon)'), 1));
+        $this->assertSame([], $this->adjusted, 'Shopify does not count this item');
+
+        ShopifyConnection::first()->update(['scopes' => 'read_products,read_inventory']);
+        $this->pay($this->order($this->product('Ceramic Front Brake Pads'), 1));
+        $this->assertSame([], $this->adjusted);
+        $this->assertSame(1, \App\Models\ShopifyStockPush::count(), 'nothing is queued up without permission');
+        \Livewire\Livewire::actingAs($this->withTwoFactor($this->seller))->test(\App\Livewire\Seller\ApiAccess::class)->assertSee('Allow stock updates');
+
+        // Allowing it (the same sign-in again) turns it on.
+        $this->connect();
+        \Livewire\Livewire::actingAs($this->seller)->test(\App\Livewire\Seller\ApiAccess::class)
+            ->assertDontSee('Allow stock updates')->assertSee('Panmotive sales lower your Shopify stock: On');
+    }
+
+    public function test_a_test_card_order_never_lowers_a_real_shopify_store(): void
+    {
+        $this->connect();
+        config(['services.stripe.secret' => 'sk_test_123']);
+        $pads = $this->product('Ceramic Front Brake Pads');
+        $this->pay($this->order($pads, 1));
+        $this->assertSame(12, $this->shopifyStock(101));
+
+        // The site owner can still try it.
+        $order = $this->order($pads, 0);
+        $order->buyer->assignRole('super_admin');
+        $order->items()->update(['quantity' => 1, 'stock_committed_at' => null]);
+        app(\App\Services\Orders\OrderStockService::class)->commit($order->fresh());
+        $this->pay($order);
+        $this->assertSame(11, $this->shopifyStock(101));
     }
 }

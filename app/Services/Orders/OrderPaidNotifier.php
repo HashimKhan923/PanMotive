@@ -19,6 +19,9 @@ class OrderPaidNotifier
     {
         $order->loadMissing('items', 'buyer');
 
+        // Sold: take the units out of the seller's connected Shopify store too.
+        app(\App\Services\Shopify\ShopifyStockPusher::class)->paid($order);
+
         // Claim the receipt first, so a repeated Stripe webhook can't send a second one.
         $claimed = Order::whereKey($order->id)->whereNull('confirmation_sent_at')->update(['confirmation_sent_at' => now()]);
         if (! $claimed) {

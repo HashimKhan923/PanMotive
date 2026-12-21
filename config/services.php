@@ -113,7 +113,7 @@ return [
     'shopify' => [
         'client_id' => env('SHOPIFY_CLIENT_ID'),
         'client_secret' => env('SHOPIFY_CLIENT_SECRET'),
-        'scopes' => env('SHOPIFY_SCOPES', 'read_products,read_inventory'),
+        'scopes' => env('SHOPIFY_SCOPES', 'read_products,read_inventory,write_inventory'),
         'api_version' => env('SHOPIFY_API_VERSION', '2026-10'),
     ],
 

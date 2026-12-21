@@ -61,6 +61,27 @@
                 @endif
             @endif
 
+            @if ($shopify->approved_at)
+                <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4">
+                    <div class="min-w-0 flex-1 basis-60">
+                        <h3 class="text-sm font-semibold">Panmotive sales lower your Shopify stock: {{ $shopify->canWriteStock() ? 'On' : 'Off' }}</h3>
+                        <p class="mt-1 text-xs text-muted">
+                            @if ($shopify->canWriteStock())
+                                When an order here is paid, the same quantity comes off in Shopify. If you cancel it, or put a return back in stock, it is added again. Change prices, stock and photos in Shopify, not here.
+                                @if (\App\Services\Shopify\ShopifyStockPusher::testPayments())
+                                    <span class="mt-1 block text-amber-700 dark:text-amber-400">Payments on Panmotive are still in test mode, so orders don't change your Shopify stock until live payments are on.</span>
+                                @endif
+                            @else
+                                Right now a sale here doesn't change your Shopify stock, so the last one could sell in both places. Allow it once in Shopify to turn this on.
+                            @endif
+                        </p>
+                    </div>
+                    @unless ($shopify->canWriteStock())
+                        <a href="{{ route('seller.shopify.connect', ['shop' => $shopify->shop_domain]) }}" class="btn-accent btn-sm shrink-0">Allow stock updates</a>
+                    @endunless
+                </div>
+            @endif
+
             @if ($shopify->last_error)
                 <p class="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">{{ $shopify->last_error }}</p>
             @endif
@@ -90,7 +111,7 @@
                 </div>
                 <button class="btn-accent">{{ $shopify ? 'Connect again' : 'Connect Shopify' }}</button>
             </form>
-            <p class="mt-2 text-xs text-muted">You'll approve read-only access in Shopify. We never change anything in your Shopify store.</p>
+            <p class="mt-2 text-xs text-muted">In Shopify you'll allow us to read your products and to change stock. The only thing we change there is the stock of parts you sell here.</p>
         @endif
     </section>
 

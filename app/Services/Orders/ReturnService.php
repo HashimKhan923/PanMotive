@@ -81,6 +81,7 @@ class ReturnService
                                 'reference' => $rma->rma_number,
                                 'note' => 'Returned item back to stock',
                             ]);
+                            app(\App\Services\Shopify\ShopifyStockPusher::class)->putBack($item);
                         }
                     }
                     break;
