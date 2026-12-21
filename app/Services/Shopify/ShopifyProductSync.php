@@ -11,6 +11,7 @@ use App\Models\ShopifyConnection;
 use App\Models\ShopifyProductLink;
 use App\Services\Seller\CategoryResolver;
 use App\Services\Seller\Import\FitmentMatcher;
+use App\Services\Seller\ProductCsvImporter;
 use App\Support\Html\DescriptionSanitizer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -28,24 +29,29 @@ class ShopifyProductSync
 {
     public const PRODUCT_FIELDS = <<<'GQL'
         fragment P on Product {
-          id title descriptionHtml vendor productType status tags
+          id title descriptionHtml vendor productType status tags isGiftCard
           media(first: 50) { nodes { ... on MediaImage { id image { url } } } }
-          variants(first: 100) { nodes {
-            id title sku price compareAtPrice inventoryQuantity position
+          variants(first: 50) { pageInfo { hasNextPage endCursor } nodes { ...V } }
+        }
+        GQL."\n".self::VARIANT_FIELDS;
+
+    public const VARIANT_FIELDS = <<<'GQL'
+        fragment V on ProductVariant {
+            id title sku price compareAtPrice inventoryQuantity inventoryPolicy position
             selectedOptions { name value }
             image { url }
-            inventoryItem { tracked measurement { weight { unit value } } }
-          } }
+            inventoryItem { tracked requiresShipping measurement { weight { unit value } } }
         }
         GQL;
 
-    /** Stock shown for a variant whose inventory Shopify doesn't track ("always in stock"). */
-    public const UNTRACKED_STOCK = 99;
+    /** Stock shown for a variant Shopify doesn't count, or keeps selling when sold out (same as file uploads). */
+    public const UNTRACKED_STOCK = ProductCsvImporter::UNTRACKED_STOCK;
 
     public function __construct(
         private CategoryResolver $categories,
         private FitmentMatcher $fitment,
         private DescriptionSanitizer $sanitizer,
+        private ShopifyListingMatcher $matcher,
     ) {}
 
     public static function numericId(string|int|null $gid): ?int
@@ -56,13 +62,27 @@ class ShopifyProductSync
     /** Fetch the product's current state from Shopify and apply it (a missing product is a delete). */
     public function syncById(ShopifyConnection $c, int $shopifyProductId): string
     {
-        $data = ShopifyClient::for($c)->query('query($id: ID!) { product(id: $id) { ...P } } '.self::PRODUCT_FIELDS, [
-            'id' => "gid://shopify/Product/{$shopifyProductId}",
-        ]);
+        $client = ShopifyClient::for($c);
+        $id = "gid://shopify/Product/{$shopifyProductId}";
+        $product = $client->query('query($id: ID!) { product(id: $id) { ...P } } '.self::PRODUCT_FIELDS, ['id' => $id])['product'] ?? null;
+        if (! $product) {
+            return $this->remove($c, $shopifyProductId);
+        }
 
-        return $data['product'] ?? null
-            ? $this->apply($c, $data['product'])
-            : $this->remove($c, $shopifyProductId);
+        // A product can have up to 2,048 options: read the rest page by page, or they'd look removed.
+        $page = $product['variants']['pageInfo'] ?? [];
+        while ($page['hasNextPage'] ?? false) {
+            $more = $client->query('query($id: ID!, $after: String) { product(id: $id) { variants(first: 50, after: $after) { pageInfo { hasNextPage endCursor } nodes { ...V } } } } '
+                .self::VARIANT_FIELDS, ['id' => $id, 'after' => $page['endCursor']])['product']['variants'] ?? null;
+            if (! $more) {
+                throw new \RuntimeException('Shopify stopped answering while reading the options.');
+            }
+            array_push($product['variants']['nodes'], ...$more['nodes']);
+            $page = $more['pageInfo'];
+        }
+        unset($product['variants']['pageInfo']);
+
+        return $this->apply($c, $product);
     }
 
     /** Stock changed on an inventory item → find its product and sync that. */
@@ -78,7 +98,7 @@ class ShopifyProductSync
 
     /**
      * @param  array<string,mixed>  $sp  a Product node from the GraphQL API
-     * @return string created|updated|unchanged
+     * @return string created|updated|unchanged|skipped
      */
     public function apply(ShopifyConnection $c, array $sp): string
     {
@@ -92,6 +112,23 @@ class ShopifyProductSync
         }
 
         return DB::transaction(function () use ($c, $sp, $shopifyId, $hash, $link, $product) {
+            $adopted = false;
+            if (! $link) {
+                // One at a time per store, so two updates at once can't both create the listing.
+                ShopifyConnection::whereKey($c->id)->lockForUpdate()->first();
+                $link = ShopifyProductLink::where('shopify_connection_id', $c->id)->where('shopify_product_id', $shopifyId)->first();
+                $product = $link?->product;
+            }
+            if (! $link) {
+                $nodes = $sp['variants']['nodes'] ?? [];
+                if (ProductCsvImporter::isAddOn((string) $sp['title'], (bool) ($sp['isGiftCard'] ?? false), (bool) ($nodes[0]['inventoryItem']['requiresShipping'] ?? true))) {
+                    return 'skipped'; // shipping protection, gift cards, warranties: not parts
+                }
+                // Already listed here from a file upload? Take that listing over instead of adding it twice.
+                $product = $this->matcher->find($c->seller_id, (string) $sp['title'], array_column($nodes, 'sku'));
+                $adopted = (bool) $product;
+            }
+
             $variants = collect($sp['variants']['nodes'] ?? [])->sortBy('position')->values();
             $hasOptions = $variants->count() > 1
                 || ($variants->count() === 1 && ! $this->isDefaultVariant($variants[0]));
@@ -129,9 +166,14 @@ class ShopifyProductSync
                 $result = 'updated';
             }
 
-            $this->applyStatus($product, (string) ($sp['status'] ?? 'DRAFT'));
+            // A part without a price must never go live.
+            $free = $variants->isEmpty() || $variants->min(fn ($v) => (float) $v['price']) <= 0;
+            $this->applyStatus($product, $free && ($sp['status'] ?? '') === 'ACTIVE' ? 'DRAFT' : (string) ($sp['status'] ?? 'DRAFT'));
             if ($isNew || ($titleChanged ?? false)) {
                 $this->addFitment($product, $title, (array) ($sp['tags'] ?? []));
+            }
+            if ($adopted) {
+                $this->adoptVariants($product, $hasOptions ? $variants->all() : []);
             }
             $this->syncVariants($product, $hasOptions ? $variants->all() : []);
             $this->syncPhotos($product, $sp, $hasOptions ? $variants->all() : []);
@@ -194,11 +236,10 @@ class ShopifyProductSync
 
     private function stock(array $v): int
     {
-        if (! ($v['inventoryItem']['tracked'] ?? true)) {
-            return self::UNTRACKED_STOCK;
-        }
+        $qty = max(0, min((int) ($v['inventoryQuantity'] ?? 0), 1_000_000));
+        $notCounted = ! ($v['inventoryItem']['tracked'] ?? true) || ($v['inventoryPolicy'] ?? 'DENY') === 'CONTINUE';
 
-        return max(0, min((int) ($v['inventoryQuantity'] ?? 0), 1_000_000));
+        return $qty <= 0 && $notCounted ? self::UNTRACKED_STOCK : $qty;
     }
 
     private function weightLbs(?array $w): ?float
@@ -274,6 +315,30 @@ class ShopifyProductSync
         }
     }
 
+    /**
+     * A listing taken over from a file upload: tie its options to Shopify's (same SKU, else same choice),
+     * so carts, orders and stock history stay with them. Options Shopify doesn't have are switched off.
+     */
+    private function adoptVariants(Product $product, array $variants): void
+    {
+        $mine = $product->variants()->whereNull('shopify_variant_id')->orderBy('sort_order')->get();
+        $norm = fn ($s) => mb_strtolower(trim((string) $s));
+        $claim = function (callable $same) use (&$mine, &$variants) {
+            foreach ($variants as $i => $v) {
+                if ($hit = $mine->first(fn ($pv) => $same($pv, $v))) {
+                    $hit->forceFill(['shopify_variant_id' => self::numericId($v['id'])])->saveQuietly();
+                    $mine = $mine->reject(fn ($pv) => $pv->id === $hit->id);
+                    unset($variants[$i]);
+                }
+            }
+        };
+        $values = fn (array $opts) => collect($opts)->map($norm)->sort()->values()->all();
+        $claim(fn ($pv, $v) => $norm($pv->sku) !== '' && $norm($pv->sku) === $norm($v['sku'] ?? ''));
+        $claim(fn ($pv, $v) => $values((array) $pv->options) === $values(array_column($v['selectedOptions'] ?? [], 'value')));
+
+        $mine->each(fn ($pv) => $pv->update(['is_active' => false]));
+    }
+
     /** One Panmotive option per Shopify variant, matched by Shopify's variant id. */
     private function syncVariants(Product $product, array $variants): void
     {
@@ -340,7 +405,10 @@ class ShopifyProductSync
                     $labels[$pv->label] = $wanted[$key];
                 }
             }
-            FetchProductImages::dispatch($product->id, $missing, $labels)->afterCommit();
+            // The photo job takes 10 at a time: the rest follow in order, so the main photo stays first.
+            $jobs = array_map(fn ($urls) => new FetchProductImages($product->id, $urls, array_intersect($labels, $urls)), array_chunk($missing, 10));
+            $first = array_shift($jobs);
+            dispatch($first->chain($jobs))->afterCommit();
         }
 
         // Photos already here: keep Shopify's order and the variant links.

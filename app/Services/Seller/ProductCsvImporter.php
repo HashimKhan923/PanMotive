@@ -265,14 +265,17 @@ class ProductCsvImporter
      */
     private function notAPart(string $title, array $row): bool
     {
-        if (preg_match(self::NOT_PARTS, trim($title))) {
-            return true;
-        }
         $lower = array_change_key_case($row, CASE_LOWER);
         $no = fn (string $col) => array_key_exists($col, $lower) && in_array(strtolower(trim((string) $lower[$col])), ['false', 'no', '0'], true);
         $yes = fn (string $col) => array_key_exists($col, $lower) && in_array(strtolower(trim((string) $lower[$col])), ['true', 'yes', '1'], true);
 
-        return $yes('gift card') || $no('variant requires shipping');
+        return self::isAddOn($title, $yes('gift card'), ! $no('variant requires shipping'));
+    }
+
+    /** The same rule for the file upload and for Connect Shopify. */
+    public static function isAddOn(string $title, bool $giftCard = false, bool $needsShipping = true): bool
+    {
+        return $giftCard || ! $needsShipping || (bool) preg_match(self::NOT_PARTS, trim($title));
     }
 
     /** @return array<string,string> variant label => the URL of its own photo */

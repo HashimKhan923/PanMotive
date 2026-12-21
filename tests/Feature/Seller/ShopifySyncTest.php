@@ -31,6 +31,9 @@ class ShopifySyncTest extends TestCase
     /** @var array<int, array> what the fake Shopify store currently holds, by product id */
     private array $store = [];
 
+    /** @var list<array> options on the second page */
+    private array $moreVariants = [];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -65,6 +68,8 @@ class ShopifySyncTest extends TestCase
             return Http::response(['data' => match (true) {
                 str_contains($q, 'webhookSubscriptionCreate') => ['webhookSubscriptionCreate' => ['webhookSubscription' => ['id' => 'gid://shopify/WebhookSubscription/1'], 'userErrors' => []]],
                 str_contains($q, 'shop { name }') => ['shop' => ['name' => 'Turbo Parts']],
+                str_contains($q, 'isGiftCard variants(first: 10)') => ['products' => ['nodes' => array_values($this->store), 'pageInfo' => ['hasNextPage' => false, 'endCursor' => null]]],
+                str_contains($q, 'variants(first: 50, after') => ['product' => ['variants' => ['nodes' => $this->moreVariants, 'pageInfo' => ['hasNextPage' => false, 'endCursor' => null]]]],
                 str_contains($q, 'products(first') => ['products' => ['nodes' => array_map(fn ($id) => ['id' => "gid://shopify/Product/{$id}"], array_keys($this->store)), 'pageInfo' => ['hasNextPage' => false, 'endCursor' => null]]],
                 str_contains($q, 'inventoryItem(id') => ['inventoryItem' => ['variant' => ['product' => ['id' => 'gid://shopify/Product/101']]]],
                 str_contains($q, 'product(id') => ['product' => $this->store[ShopifyProductSync::numericId($vars['id'])] ?? null],
@@ -159,6 +164,91 @@ class ShopifySyncTest extends TestCase
         $draft = $this->product('Spare Oil Filter (coming soon)');
         $this->assertSame('draft', $draft->status, 'Draft in Shopify → draft here');
         $this->assertSame(ShopifyProductSync::UNTRACKED_STOCK, (int) $draft->quantity, 'stock not tracked in Shopify');
+    }
+
+    /** What a Shopify file upload left behind: photos known by address, options without Shopify's ids. */
+    private function uploaded(array $fields, array $variants = []): Product
+    {
+        $p = Product::create($fields + ['seller_id' => $this->seller->id, 'slug' => 'up-'.uniqid(), 'price' => 10, 'quantity' => 1, 'condition' => 'new', 'status' => 'active',
+            'category_id' => \App\Models\Category::where('slug', 'interior')->value('id') ?? \App\Models\Category::value('id')]);
+        foreach ($variants as $v) {
+            $p->variants()->create($v + ['price' => 10, 'quantity' => 1, 'is_active' => true]);
+        }
+
+        return $p;
+    }
+
+    public function test_listings_from_a_file_upload_are_taken_over_not_added_twice(): void
+    {
+        $pads = $this->uploaded(['title' => 'Old name for the pads', 'sku' => 'sku-9001']); // same SKU, other title
+        $lights = $this->uploaded(['title' => 'LED Tail Lights for 2015-2017 Ford F-150', 'sku' => 'SKU-9101'], [
+            ['label' => 'Color: Smoked', 'options' => ['Color' => 'Smoked'], 'sku' => 'SKU-9101'],
+            ['label' => 'Color: Clear', 'options' => ['Color' => 'Clear'], 'sku' => null], // no SKU: matched by the choice
+            ['label' => 'Color: Red', 'options' => ['Color' => 'Red'], 'sku' => 'GONE'],
+        ]);
+        $variantIds = $lights->variants()->pluck('id', 'label');
+        $category = $pads->category_id;
+        $mine = $this->uploaded(['title' => 'Only sold here', 'sku' => 'LOCAL-1']);
+
+        // Connecting only compares. Nothing is written, and Shopify's messages wait.
+        $c = $this->connect();
+        $this->assertNull($c->approved_at);
+        $this->assertSame('review', $c->sync_status);
+        $this->assertSame(['shopify' => 3, 'matched' => 2, 'new_live' => 0, 'new_hidden' => 1, 'not_parts' => 0, 'goes_live' => 0, 'goes_hidden' => 0, 'only_here' => 1], $c->preview);
+        $this->webhook('products/update', ['id' => 101])->assertOk();
+        $this->artisan('shopify:sync')->assertSuccessful();
+        $this->assertSame('Old name for the pads', $pads->fresh()->title);
+        $this->assertSame(0, $c->links()->count());
+
+        \Livewire\Livewire::actingAs($this->seller)->test(\App\Livewire\Seller\ApiAccess::class)
+            ->assertSee('What will happen when you start')->assertDontSee('Sync all products now')
+            ->call('shopifyStart')->assertSee('Sync all products now');
+
+        $this->assertSame(4, Product::where('seller_id', $this->seller->id)->count(), '3 in Shopify + 1 only here');
+        $pads->refresh();
+        $this->assertSame('Ceramic Front Brake Pads', $pads->title);
+        $this->assertSame($category, $pads->category_id, 'the category set here stays');
+        $this->assertSame('up-', substr($pads->slug, 0, 3), 'its address stays');
+
+        $now = $lights->variants()->get()->keyBy('label');
+        $this->assertSame($variantIds['Color: Smoked'], $now['Color: Smoked']->id);
+        $this->assertSame($variantIds['Color: Clear'], $now['Color: Clear']->id);
+        $this->assertSame(9102, (int) $now['Color: Clear']->shopify_variant_id);
+        $this->assertFalse($now['Color: Red']->is_active, 'not in Shopify');
+        $this->assertSame(10, (int) $lights->fresh()->quantity);
+        $this->assertSame('active', $mine->fresh()->status);
+
+        $this->artisan('shopify:sync')->assertSuccessful();
+        $this->assertSame(4, Product::where('seller_id', $this->seller->id)->count(), 'the nightly check adds nothing');
+    }
+
+    public function test_add_ons_are_left_out_free_products_stay_hidden_and_sold_out_can_keep_selling(): void
+    {
+        $plain = [['name' => 'Title', 'value' => 'Default Title']];
+        $this->store[201] = $this->shopifyProduct(201, 'Shipping Protection', 'ACTIVE', [['id' => 9401, 'price' => '2.99', 'qty' => 5, 'opts' => $plain]], []);
+        $this->store[202] = ['isGiftCard' => true] + $this->shopifyProduct(202, 'Hirev credit', 'ACTIVE', [['id' => 9402, 'price' => '25', 'qty' => 5, 'opts' => $plain]], []);
+        $this->store[203] = $this->shopifyProduct(203, 'Free Sticker', 'ACTIVE', [['id' => 9403, 'price' => '0.00', 'qty' => 5, 'opts' => $plain]], []);
+        $this->store[204] = $this->shopifyProduct(204, 'Made To Order Spoiler', 'ACTIVE', [['id' => 9404, 'price' => '300', 'qty' => -2, 'opts' => $plain]], []);
+        $this->store[204]['variants']['nodes'][0]['inventoryPolicy'] = 'CONTINUE';
+        $this->connect();
+
+        $this->assertSame(0, Product::whereIn('title', ['Shipping Protection', 'Hirev credit'])->count());
+        $this->assertSame('draft', $this->product('Free Sticker')->status);
+        $this->assertSame(ShopifyProductSync::UNTRACKED_STOCK, (int) $this->product('Made To Order Spoiler')->quantity);
+    }
+
+    public function test_products_with_many_options_and_photos_come_in_whole(): void
+    {
+        $opts = fn (int $from, int $n) => array_map(fn ($i) => ['id' => 5000 + $i, 'price' => '20', 'qty' => 1, 'opts' => [['name' => 'Size', 'value' => "S{$i}"]]], range($from, $from + $n - 1));
+        $this->store[301] = $this->shopifyProduct(301, 'Lug Nuts', 'ACTIVE', $opts(1, 50), array_map(fn ($i) => "https://cdn.shopify.com/s/files/nut-{$i}.jpg", range(1, 23)));
+        $this->store[301]['variants']['pageInfo'] = ['hasNextPage' => true, 'endCursor' => 'c50'];
+        $this->moreVariants = $this->shopifyProduct(301, 'Lug Nuts', 'ACTIVE', $opts(51, 7), [])['variants']['nodes'];
+        $this->connect();
+
+        $nuts = $this->product('Lug Nuts');
+        $this->assertSame(57, $nuts->variants()->count());
+        Bus::assertDispatched(FetchProductImages::class, fn ($j) => $j->productId === $nuts->id && count($j->urls) === 10
+            && str_ends_with($j->urls[0], 'nut-1.jpg') && count($j->chained) === 2);
     }
 
     public function test_changes_in_shopify_update_the_same_product(): void

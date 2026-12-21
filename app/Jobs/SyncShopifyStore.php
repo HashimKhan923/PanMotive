@@ -41,7 +41,7 @@ class SyncShopifyStore implements ShouldBeUnique, ShouldQueue
     public function handle(ShopifyProductSync $sync): void
     {
         $c = ShopifyConnection::find($this->connectionId);
-        if (! $c || ! $c->isConnected()) {
+        if (! $c || ! $c->isConnected() || ! $c->approved_at) {
             return;
         }
 

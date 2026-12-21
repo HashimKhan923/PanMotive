@@ -34,12 +34,34 @@ class ApiAccess extends Component
     public function shopifySyncNow(): void
     {
         $c = ShopifyConnection::where('seller_id', auth()->id())->first();
-        if (! $c?->isConnected()) {
+        if (! $c?->isConnected() || ! $c->approved_at) {
             return;
         }
         $c->update(['sync_status' => 'running', 'sync_total' => 0, 'sync_done' => 0]);
         \App\Jobs\SyncShopifyStore::dispatch($c->id);
         $this->dispatch('toast', message: 'Syncing every product from Shopify…');
+    }
+
+    /** The seller has seen the comparison and wants Shopify to keep these listings up to date. */
+    public function shopifyStart(): void
+    {
+        $c = ShopifyConnection::where('seller_id', auth()->id())->first();
+        if (! $c?->isConnected() || ! $c->preview) {
+            return;
+        }
+        $c->update(['approved_at' => now()]);
+        $this->shopifySyncNow();
+    }
+
+    /** Compare again (after changing something in Shopify, or when the first try failed). */
+    public function shopifyCheckAgain(): void
+    {
+        $c = ShopifyConnection::where('seller_id', auth()->id())->first();
+        if (! $c?->isConnected() || $c->approved_at) {
+            return;
+        }
+        $c->update(['sync_status' => 'checking', 'preview' => null, 'last_error' => null]);
+        \App\Jobs\PreviewShopifyStore::dispatch($c->id);
     }
 
     /** Stop syncing: removes the Panmotive app from the Shopify store. Products stay on Panmotive. */

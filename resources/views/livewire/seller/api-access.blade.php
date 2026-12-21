@@ -3,7 +3,7 @@
     <p class="mt-1 text-sm text-muted">Connect your own inventory or order system. Base URL <code class="rounded bg-surface-2 px-1">{{ $baseUrl }}</code>.</p>
 
     {{-- Shopify --}}
-    <section class="card mt-6 p-6" data-reveal @if ($shopify?->sync_status === 'running') wire:poll.3s @endif>
+    <section class="card mt-6 p-6" data-reveal @if (in_array($shopify?->sync_status, ['running', 'checking'], true)) wire:poll.3s @endif>
         <div class="flex items-start justify-between gap-3">
             <div>
                 <h2 class="font-bold">Shopify</h2>
@@ -37,12 +37,43 @@
                 </div>
             @endif
 
+            @if (! $shopify->approved_at)
+                @if ($shopify->sync_status === 'checking')
+                    <p class="mt-4 rounded-lg bg-surface-2 px-3 py-2 text-sm" role="status">Comparing your Shopify store with your listings. This takes a minute or two. Nothing is changed.</p>
+                @elseif ($pv = $shopify->preview)
+                    <div class="mt-4 rounded-xl border border-line p-4">
+                        <h3 class="font-semibold">What will happen when you start</h3>
+                        <ul class="mt-2 space-y-1 text-sm">
+                            <li><b class="tabular-nums">{{ number_format($pv['matched']) }}</b> of your listings match a Shopify product. They are updated, not added twice.</li>
+                            <li><b class="tabular-nums">{{ number_format($pv['new_live']) }}</b> new products go live, and <b class="tabular-nums">{{ number_format($pv['new_hidden']) }}</b> are added but hidden (draft or archived in Shopify, or no price).</li>
+                            @if ($pv['goes_live'] || $pv['goes_hidden'])
+                                <li><b class="tabular-nums">{{ number_format($pv['goes_live']) }}</b> hidden listings go live and <b class="tabular-nums">{{ number_format($pv['goes_hidden']) }}</b> live listings are hidden, to match Shopify.</li>
+                            @endif
+                            @if ($pv['not_parts'])
+                                <li><b class="tabular-nums">{{ number_format($pv['not_parts']) }}</b> are left out because they aren't parts (gift cards, shipping protection).</li>
+                            @endif
+                            @if ($pv['only_here'])
+                                <li><b class="tabular-nums">{{ number_format($pv['only_here']) }}</b> of your listings aren't in Shopify. They stay as they are.</li>
+                            @endif
+                        </ul>
+                        <p class="mt-3 text-xs text-muted">Title, description, brand, price, stock, weight, options, photos and live/hidden status will follow Shopify. Category and vehicle fit stay as you set them here.</p>
+                    </div>
+                @endif
+            @endif
+
             @if ($shopify->last_error)
                 <p class="mt-3 rounded-lg bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-400">{{ $shopify->last_error }}</p>
             @endif
 
             <div class="mt-5 flex flex-wrap gap-2">
-                <button wire:click="shopifySyncNow" class="btn-outline btn-sm" @disabled($shopify->sync_status === 'running')>Sync all products now</button>
+                @if ($shopify->approved_at)
+                    <button wire:click="shopifySyncNow" class="btn-outline btn-sm" @disabled($shopify->sync_status === 'running')>Sync all products now</button>
+                @elseif ($shopify->sync_status !== 'checking')
+                    @if ($shopify->preview)
+                        <button wire:click="shopifyStart" wire:loading.attr="disabled" class="btn-accent btn-sm">Start syncing</button>
+                    @endif
+                    <button wire:click="shopifyCheckAgain" class="btn-outline btn-sm">Check again</button>
+                @endif
                 <a href="{{ route('seller.products.index') }}" class="btn-ghost btn-sm">View products</a>
                 <button wire:click="shopifyDisconnect" wire:confirm="Stop syncing with Shopify? Your products stay on Panmotive, but changes in Shopify won't show here any more." class="btn-ghost btn-sm text-rose-600">Disconnect</button>
             </div>

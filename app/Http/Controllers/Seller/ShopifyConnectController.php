@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\PreviewShopifyStore;
 use App\Jobs\SyncShopifyStore;
+use App\Models\Product;
 use App\Models\ShopifyConnection;
 use App\Services\Shopify\ShopifyApp;
 use App\Services\Shopify\ShopifyClient;
@@ -70,6 +72,7 @@ class ShopifyConnectController extends Controller
         $c = ShopifyConnection::firstOrNew(['seller_id' => auth()->id()]);
         if ($c->exists && $c->shop_domain !== $shop) {
             $c->links()->delete(); // switched to a different store: its products start fresh
+            $c->approved_at = null;
         }
         $c->fill([
             'shop_domain' => $shop,
@@ -92,6 +95,16 @@ class ShopifyConnectController extends Controller
             $c->update(['last_error' => 'Connected, but setting up live updates failed: '.Str::limit($e->getMessage(), 300)]);
         }
 
+        // Listings already here: show what will happen first, the seller starts the sync themselves.
+        if (! $c->approved_at && Product::where('seller_id', $c->seller_id)->exists()) {
+            $c->update(['sync_status' => 'checking', 'preview' => null]);
+            PreviewShopifyStore::dispatch($c->id);
+
+            return redirect()->route('seller.api.index')
+                ->with('success', 'Shopify connected. We are comparing it with your listings. Nothing changes until you press Start syncing.');
+        }
+
+        $c->update(['approved_at' => $c->approved_at ?? now()]);
         SyncShopifyStore::dispatch($c->id);
 
         return redirect()->route('seller.api.index')

@@ -49,7 +49,7 @@ class ShopifyWebhookController extends Controller
 
             return response('OK', 200);
         }
-        if (! $c->isConnected()) {
+        if (! $c->isConnected() || ! $c->approved_at) {
             return response('Not connected', 200);
         }
 

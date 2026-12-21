@@ -47,10 +47,11 @@ class SyncShopifyProduct implements ShouldBeUniqueUntilProcessing, ShouldQueue
     public function handle(ShopifyProductSync $sync): void
     {
         $c = ShopifyConnection::find($this->connectionId);
-        if (! $c || ! $c->isConnected()) {
+        if (! $c || ! $c->isConnected() || ! $c->approved_at) {
             return;
         }
 
+        $done = true;
         try {
             $this->kind === 'inventory_item'
                 ? $sync->syncByInventoryItem($c, $this->shopifyId)
@@ -59,8 +60,11 @@ class SyncShopifyProduct implements ShouldBeUniqueUntilProcessing, ShouldQueue
             $c->update(['status' => 'error', 'last_error' => $e->getMessage(), 'sync_status' => 'idle']);
 
             return;
+        } catch (\Throwable $e) {
+            $done = $this->attempts() >= $this->tries; // it will be tried again: count it once
+            throw $e;
         } finally {
-            if ($this->partOfFullSync) {
+            if ($this->partOfFullSync && $done) {
                 $this->countDone($c);
             }
         }
