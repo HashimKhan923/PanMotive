@@ -11,6 +11,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiError } from '@/api/client';
 import { ForwardCutOverlay } from '@/motion/ForwardCut';
 import { MorphOverlay } from '@/motion/Morph';
+import { ProcessingOverlay } from '@/motion/Processing';
 import { Splash } from '@/motion/Splash';
 import { usePushBridge } from '@/notify/push';
 import { usePrefs } from '@/state/prefs';
@@ -50,6 +51,7 @@ export default function RootLayout() {
         <QueryClientProvider client={queryClient}>
           {ready && <Root />}
           <MorphOverlay />
+          <ProcessingOverlay />
           <ForwardCutOverlay />
           <Toasts />
           <Splash ready={ready} />

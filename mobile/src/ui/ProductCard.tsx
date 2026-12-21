@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { memo, useRef } from 'react';
 import { PixelRatio, StyleSheet, View } from 'react-native';
@@ -9,6 +8,7 @@ import type { ProductCard as Card } from '@/api/types';
 import { morphFrom } from '@/motion/Morph';
 import { usePrefs } from '@/state/prefs';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { haptic, Press } from '@/ui/Press';
 import { Price } from '@/ui/Price';
 import { Rating } from '@/ui/Rating';
@@ -50,7 +50,7 @@ export const ProductCard = memo(function ProductCard({ product: p, width, index 
         <View style={[styles.card, { height: cardHeight(width), backgroundColor: c.surface, borderColor: c.line }]}>
           <View ref={imgRef} collapsable={false} style={{ width: width - 2, height: width - 2, backgroundColor: c.surface2 }}>
             {p.image ? (
-              <Image source={p.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={260} recyclingKey={String(p.id)} />
+              <LazyImage source={p.image} style={StyleSheet.absoluteFill} contentFit="cover" recyclingKey={String(p.id)} />
             ) : (
               <View style={[StyleSheet.absoluteFill, styles.center]}>
                 <Icon name="image" size={32} color={c.muted} />

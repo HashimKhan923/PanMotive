@@ -21,6 +21,7 @@ import { CardSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 type Filters = { q: string; category: string; brand: string; condition: string; make: string; model: string; vehicleId: string; sort: string };
 
@@ -60,6 +61,7 @@ export default function ShopScreen() {
     queryFn: ({ pageParam, signal }) => get<ProductList>('/products', { ...f, page: pageParam, per_page: 24, facets: pageParam === 1 ? 1 : 0 }, signal),
     getNextPageParam: (last) => (last.meta.page < last.meta.last_page ? last.meta.page + 1 : undefined),
   });
+  const loading = useSoftLoading(q.isLoading);
 
   const first = q.data?.pages[0];
   const products = useMemo(() => q.data?.pages.flatMap((p) => p.products) ?? [], [q.data]);
@@ -116,7 +118,7 @@ export default function ShopScreen() {
             {title}
           </Text>
           <Animated.Text key={total} entering={FadeIn} style={{ color: c.muted, fontFamily: font.regular, fontSize: 13 }}>
-            {q.isLoading ? 'Searching…' : `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
+            {loading ? 'Searching…' : `${total.toLocaleString()} ${total === 1 ? 'result' : 'results'}`}
           </Animated.Text>
         </View>
         <Press onPress={() => setSheet('sort')} style={[styles.pillBtn, { borderColor: c.line }]} accessibilityLabel="Sort">
@@ -165,7 +167,7 @@ export default function ShopScreen() {
         </Animated.View>
       ) : null}
 
-      {q.isLoading ? (
+      {loading ? (
         <View style={styles.skeletons}>
           {Array.from({ length: 6 }).map((_, i) => (
             <CardSkeleton key={i} width={cardW} />

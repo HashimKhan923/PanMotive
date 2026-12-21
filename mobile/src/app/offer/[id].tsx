@@ -14,6 +14,8 @@ import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
+import { Skeleton } from '@/ui/Skeleton';
 
 type Offer = { id: number; status: string; quantity: number; price: number; counter_price: number | null; coupon: string | null; expires_at: string | null };
 
@@ -26,6 +28,7 @@ export default function OfferScreen() {
 
   const product = useQuery({ queryKey: ['product-by-id', id], queryFn: () => get<{ products: ProductDetail[] }>('/products/by-ids', { ids: id }).then((r) => r.products[0]) });
   const mine = useQuery({ queryKey: ['offer', id], queryFn: () => get<{ offer: Offer | null }>(`/products/${id}/offer`).then((r) => r.offer), enabled: signedIn });
+  const loading = useSoftLoading(product.isLoading || mine.isLoading);
   const [price, setPrice] = useState('');
   const [qty, setQty] = useState('1');
   const [note, setNote] = useState('');
@@ -76,7 +79,7 @@ export default function OfferScreen() {
       title="Make an offer"
       intro={p ? `${p.title} — listed at ${money(p.effective_price)}` : undefined}
       footer={
-        o?.status === 'accepted' ? (
+        loading ? null : o?.status === 'accepted' ? (
           <Button title={`Buy now at ${money(o.counter_price ?? o.price)}`} size="lg" block loading={buy.isPending} onPress={() => buy.mutate()} />
         ) : o?.status === 'countered' ? (
           <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -87,7 +90,14 @@ export default function OfferScreen() {
           <Button title="Send offer" size="lg" block loading={make.isPending} disabled={!(Number(price) > 0)} onPress={() => make.mutate()} />
         )
       }>
-      {o ? (
+      {loading ? (
+        <View style={{ gap: 14 }} accessibilityLabel="Loading">
+          <Skeleton width="70%" height={16} />
+          <Skeleton height={64} radius={radius.md} />
+          <Skeleton width={100} height={50} radius={radius.md} />
+          <Skeleton height={110} radius={radius.md} />
+        </View>
+      ) : o ? (
         <Animated.View entering={FadeIn} style={[styles.status, { backgroundColor: c.surface, borderColor: o.status === 'accepted' ? '#18794E' : palette.red }]}>
           <Text variant="h3">
             {o.status === 'pending' ? 'Offer sent' : o.status === 'countered' ? 'The seller countered' : o.status === 'accepted' ? 'Offer accepted!' : 'Offer ' + o.status}

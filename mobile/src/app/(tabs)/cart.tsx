@@ -1,5 +1,4 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -13,6 +12,7 @@ import { useCart, useSetCart } from '@/state/cart';
 import { useGarage } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { haptic, Press } from '@/ui/Press';
 import { money } from '@/ui/Price';
 import { Empty, GUTTER } from '@/ui/Section';
@@ -23,11 +23,13 @@ import { toast } from '@/ui/Toast';
 import { timing, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 export default function CartScreen() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const cart = useCart();
+  const loading = useSoftLoading(cart.isLoading);
   const vehicle = useGarage((s) => s.vehicle);
   const d = cart.data;
 
@@ -38,14 +40,14 @@ export default function CartScreen() {
         refreshControl={<RefreshControl refreshing={cart.isRefetching} onRefresh={() => void cart.refetch()} tintColor={palette.red} />}>
         <View style={{ paddingHorizontal: GUTTER }}>
           <Text variant="h1">Your cart</Text>
-          {d && d.count > 0 ? (
+          {d && d.count > 0 && !loading ? (
             <Text variant="small" tone="muted">
               {d.count} {d.count === 1 ? 'item' : 'items'}
             </Text>
           ) : null}
         </View>
 
-        {cart.isLoading ? (
+        {loading ? (
           <View style={{ padding: GUTTER, gap: 12 }}>
             <Skeleton height={110} radius={radius.lg} />
             <Skeleton height={110} radius={radius.lg} />
@@ -203,7 +205,7 @@ function Line({ line: l }: { line: CartLine }) {
       <GestureDetector gesture={swipe}>
         <Animated.View style={[styles.line, { backgroundColor: c.surface, borderTopColor: c.line }, row]}>
           <Press haptic={false} onPress={() => router.push({ pathname: '/product/[slug]', params: { slug: l.slug } })} scaleTo={0.97}>
-            <Image source={l.image} style={[styles.img, { backgroundColor: c.surface2 }]} contentFit="cover" />
+            <LazyImage source={l.image} style={[styles.img, { backgroundColor: c.surface2 }]} contentFit="cover" />
           </Press>
           <View style={{ flex: 1 }}>
             <Text variant="smallStrong" numberOfLines={2}>

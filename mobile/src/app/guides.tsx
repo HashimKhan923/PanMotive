@@ -1,6 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -10,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { get } from '@/api/client';
 import type { PageMeta } from '@/api/types';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { Press } from '@/ui/Press';
 import { Empty, GUTTER } from '@/ui/Section';
 import { Skeleton } from '@/ui/Skeleton';
@@ -17,6 +17,7 @@ import { Text } from '@/ui/Text';
 import { STAGGER, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 export type GuideCard = { slug: string; title: string; excerpt: string | null; cover: string | null; minutes: number; published_at: string | null };
 
@@ -30,6 +31,7 @@ export default function GuidesScreen() {
     queryFn: ({ pageParam }) => get<{ guides: GuideCard[]; meta: PageMeta }>('/guides', { page: pageParam }),
     getNextPageParam: (last) => (last.meta.page < last.meta.last_page ? last.meta.page + 1 : undefined),
   });
+  const loading = useSoftLoading(q.isLoading);
   const guides = useMemo(() => q.data?.pages.flatMap((p) => p.guides) ?? [], [q.data]);
 
   return (
@@ -41,7 +43,7 @@ export default function GuidesScreen() {
         <Text variant="h3">Buying guides</Text>
         <View style={styles.iconBtn} />
       </View>
-      {q.isLoading ? (
+      {loading ? (
         <View style={{ padding: GUTTER, gap: 12 }}>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} height={240} radius={radius.lg} />
@@ -59,7 +61,7 @@ export default function GuidesScreen() {
           renderItem={({ item: g, index }) => (
             <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * STAGGER).duration(320).easing(easeOut)} style={{ marginBottom: 14 }}>
               <Press onPress={() => router.push({ pathname: '/guide/[slug]', params: { slug: g.slug } })} scaleTo={0.99} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
-                {g.cover ? <Image source={g.cover} style={[styles.cover, { backgroundColor: c.surface2 }]} contentFit="cover" /> : null}
+                {g.cover ? <LazyImage source={g.cover} style={[styles.cover, { backgroundColor: c.surface2 }]} contentFit="cover" /> : null}
                 <View style={{ padding: 14, gap: 6 }}>
                   <Text variant="tiny" tone="muted">
                     {g.minutes} min read

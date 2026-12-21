@@ -11,6 +11,8 @@ import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
+import { RowsSkeleton } from '@/ui/Skeleton';
 
 type Prefs = { emails: { key: string; label: string; hint: string; on: boolean }[]; store_marketing: boolean; sms: boolean; phone: string | null };
 
@@ -20,6 +22,7 @@ export default function PreferencesScreen() {
   const qc = useQueryClient();
   const push = usePush();
   const q = useQuery({ queryKey: ['preferences'], queryFn: () => get<Prefs>('/preferences') });
+  const loading = useSoftLoading(q.isLoading);
   const save = useMutation({
     mutationFn: (body: object) => patch<Prefs>('/preferences', body),
     onSuccess: (p) => qc.setQueryData(['preferences'], p),
@@ -32,7 +35,8 @@ export default function PreferencesScreen() {
       <Group title="This phone">
         <Switch label="Push notifications" hint="Shipped, delivered, price drops and replies." on={push.enabled} onToggle={() => void push.toggle()} />
       </Group>
-      {p ? (
+      {loading ? <RowsSkeleton rows={4} photo={false} /> : null}
+      {p && !loading ? (
         <>
           <Group title="Emails">
             {p.emails.map((e) => (

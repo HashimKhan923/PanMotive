@@ -17,6 +17,8 @@ import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
+import { processing } from '@/motion/Processing';
 
 type Plus = { price: number; term_months: number; perks: string[]; active: boolean; until: string | null; auto_renew: boolean; wallet_balance: number | null; wallet_covers?: boolean; card?: { brand: string | null; last4: string } | null };
 
@@ -26,17 +28,23 @@ export default function PlusScreen() {
   const qc = useQueryClient();
   const signedIn = !!useSession((s) => s.token);
   const q = useQuery({ queryKey: ['plus'], queryFn: () => get<Plus>('/plus') });
+  const loading = useSoftLoading(q.isLoading);
   const p = q.data;
 
   // Card: Stripe's pay sheet, then switch membership on straight away (the webhook is the backup).
   const payCard = useMutation({
     mutationFn: async () => {
+      processing.start('Joining Panmotive Plus', ['Opening secure payment', 'Confirming your payment', 'Starting your membership']);
       const r = await post<{ payment: Payment; payment_intent: string }>('/plus/payment', { auto_renew: true });
-      const res = await pay(r.payment);
+      const res = await pay(r.payment, { onReady: processing.next });
       if (res === 'cancelled') return null;
       if (typeof res === 'object') throw new Error(res.error);
-      return post<{ message: string }>('/plus/paid', { payment_intent: r.payment_intent });
+      await processing.next();
+      const joined = await post<{ message: string }>('/plus/paid', { payment_intent: r.payment_intent });
+      await processing.finish();
+      return joined;
     },
+    onSettled: processing.hide,
     onSuccess: (r) => {
       if (!r) return;
       toast(r.message);
@@ -78,7 +86,7 @@ export default function PlusScreen() {
             ) : null
           ) : (
             <View style={{ gap: 8 }}>
-              <Button title={signedIn ? `Join for ${money(p?.price ?? 0)}/year` : 'Sign in to join'} size="lg" block loading={payCard.isPending} onPress={() => (signedIn ? payCard.mutate() : router.push('/sign-in'))} />
+              <Button title={signedIn ? `Join for ${money(p?.price ?? 0)}/year` : 'Sign in to join'} size="lg" block loading={payCard.isPending || loading} onPress={() => (signedIn ? payCard.mutate() : router.push('/sign-in'))} />
               {signedIn && p?.wallet_covers ? <Button title="Pay with Panmotive credit" kind="outline" block loading={join.isPending} onPress={() => join.mutate()} /> : null}
             </View>
           )

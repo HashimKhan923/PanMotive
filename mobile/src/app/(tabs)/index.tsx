@@ -23,6 +23,7 @@ import { Text } from '@/ui/Text';
 import { STAGGER, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 const HEADER_H = 56;
 
@@ -39,7 +40,8 @@ export default function HomeScreen() {
     queryFn: () => get<{ products: Home['new'] }>('/products/by-ids', { ids: recent.slice(0, RAIL_MAX).join(',') }),
     enabled: recent.length > 0,
   });
-  const d = home.data;
+  const loading = useSoftLoading(home.isLoading);
+  const d = loading ? undefined : home.data;
 
   // Smart header: slides away while scrolling down, comes back on the first scroll up.
   const y = useSharedValue(0);
@@ -156,13 +158,13 @@ export default function HomeScreen() {
           </>
         ) : null}
 
-        {vehicle && (d?.for_vehicle.length || home.isLoading) ? (
+        {vehicle && (d?.for_vehicle.length || loading) ? (
           <>
             <Gap />
             <SectionTitle title="For your vehicle" subtitle={vehicle.label} action="See all" onAction={() => router.push({ pathname: '/shop', params: { vehicleId: String(vehicle.id) } })} />
             <ProductRail
               products={d?.for_vehicle}
-              loading={home.isLoading}
+              loading={loading}
               moreHint={`All parts for your ${vehicle.label}`}
               onMore={() => router.push({ pathname: '/shop', params: { vehicleId: String(vehicle.id) } })}
             />
@@ -171,7 +173,7 @@ export default function HomeScreen() {
 
         <Gap />
         <SectionTitle title="Today's deals" action="See all deals" onAction={() => router.navigate('/deals')} />
-        <ProductRail products={d?.deals} loading={home.isLoading} moreHint="Every deal running now" onMore={() => router.navigate('/deals')} />
+        <ProductRail products={d?.deals} loading={loading} moreHint="Every deal running now" onMore={() => router.navigate('/deals')} />
 
         {banners.below_deals?.length ? (
           <>
@@ -190,7 +192,7 @@ export default function HomeScreen() {
 
         <Gap />
         <SectionTitle title="New listings" action="Browse all parts" onAction={() => router.push('/shop')} />
-        <ProductRail products={d?.new} loading={home.isLoading} moreHint="Browse all new parts" onMore={() => router.push({ pathname: '/shop', params: { sort: 'newest' } })} />
+        <ProductRail products={d?.new} loading={loading} moreHint="Browse all new parts" onMore={() => router.push({ pathname: '/shop', params: { sort: 'newest' } })} />
 
         {recentQ.data?.products.length ? (
           <>

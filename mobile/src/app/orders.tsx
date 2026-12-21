@@ -1,6 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -11,6 +10,7 @@ import { get } from '@/api/client';
 import type { PageMeta } from '@/api/types';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { Press } from '@/ui/Press';
 import { money } from '@/ui/Price';
 import { Empty, GUTTER } from '@/ui/Section';
@@ -19,6 +19,7 @@ import { Text } from '@/ui/Text';
 import { STAGGER, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 export type OrderRow = { number: string; status: string; status_label: string; total: number; placed_at: string; items_count: number; summary?: string; images: string[]; progress: number };
 
@@ -51,6 +52,7 @@ export default function OrdersScreen() {
     queryFn: ({ pageParam }) => get<{ orders: OrderRow[]; meta: PageMeta }>('/orders', { page: pageParam, ...(filter !== 'all' ? { filter } : {}), ...(term ? { q: term } : {}) }),
     getNextPageParam: (last) => (last.meta.page < last.meta.last_page ? last.meta.page + 1 : undefined),
   });
+  const loading = useSoftLoading(q.isLoading);
   const orders = useMemo(() => q.data?.pages.flatMap((p) => p.orders) ?? [], [q.data]);
 
   return (
@@ -95,7 +97,7 @@ export default function OrdersScreen() {
           ) : null}
         </View>
       </View>
-      {q.isLoading ? (
+      {loading ? (
         <View style={{ padding: GUTTER, gap: 12 }}>
           {[0, 1, 2].map((i) => (
             <Skeleton key={i} height={140} radius={radius.lg} />
@@ -154,7 +156,7 @@ export default function OrdersScreen() {
                 </View>
                 <View style={{ flexDirection: 'row', gap: 6, marginTop: 12 }}>
                   {o.images.map((u, i) => (
-                    <Image key={i} source={u} style={[styles.thumb, { backgroundColor: c.surface2 }]} contentFit="cover" />
+                    <LazyImage key={i} source={u} style={[styles.thumb, { backgroundColor: c.surface2 }]} contentFit="cover" />
                   ))}
                 </View>
                 {o.status === 'cancelled' ? null : (

@@ -14,6 +14,8 @@ import { Rating } from '@/ui/Rating';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
+import { RowsSkeleton } from '@/ui/Skeleton';
 
 /** Every review for a part, newest or most helpful first; mark the useful ones. */
 export default function ReviewsScreen() {
@@ -28,6 +30,7 @@ export default function ReviewsScreen() {
     queryFn: ({ pageParam }) => get<{ reviews: Review[]; meta: PageMeta }>(`/products/${id}/reviews`, { page: pageParam, sort }),
     getNextPageParam: (l) => (l.meta.page < l.meta.last_page ? l.meta.page + 1 : undefined),
   });
+  const loading = useSoftLoading(q.isLoading);
   const rows = useMemo(() => q.data?.pages.flatMap((p) => p.reviews) ?? [], [q.data]);
   const helpful = useMutation({
     mutationFn: (rid: number) => post<{ helpful: number }>(`/reviews/${rid}/helpful`),
@@ -51,7 +54,9 @@ export default function ReviewsScreen() {
         ))}
       </View>
       <FlatList
-        data={rows}
+        data={loading ? [] : rows}
+        ListEmptyComponent={loading ? <RowsSkeleton rows={5} photo={false} /> : undefined}
+        ListFooterComponent={q.isFetchingNextPage ? <RowsSkeleton rows={2} photo={false} /> : undefined}
         keyExtractor={(r) => String(r.id)}
         onEndReached={() => q.hasNextPage && void q.fetchNextPage()}
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40 }}

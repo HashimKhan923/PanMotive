@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { get } from '@/api/client';
 import type { Cart } from '@/api/types';
@@ -11,6 +11,8 @@ export function useCart(params?: { coupon?: string | null; state?: string | null
     queryKey: [...CART_KEY, params?.coupon ?? null, params?.state ?? null],
     queryFn: ({ signal }) => get<Cart>('/cart', { coupon: params?.coupon ?? undefined, state: params?.state ?? undefined }, signal),
     staleTime: 15_000,
+    // While a new state or coupon is priced, keep showing the last totals instead of $0.
+    placeholderData: keepPreviousData,
   });
 }
 

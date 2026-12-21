@@ -17,6 +17,7 @@ import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 type Wallet = { balance: number; referral_code: string; referral_link: string; transactions: { type: string; amount: number; balance_after: number; description: string; at: string }[] };
 
@@ -24,12 +25,13 @@ type Wallet = { balance: number; referral_code: string; referral_link: string; t
 export default function WalletScreen() {
   const { c } = useTheme();
   const q = useQuery({ queryKey: ['wallet'], queryFn: () => get<Wallet>('/wallet') });
+  const loading = useSoftLoading(q.isLoading);
   const w = q.data;
   const shown = useCountUp(w?.balance ?? 0);
 
   return (
     <FormScreen title="Wallet & cashback">
-      {!w ? (
+      {!w || loading ? (
         <Skeleton height={160} radius={radius.xl} />
       ) : (
         <>

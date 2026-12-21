@@ -49,3 +49,23 @@ export function CardSkeleton({ width }: { width: number }) {
     </View>
   );
 }
+
+/** Rows with a photo and two lines of text: orders, messages, subscriptions, reviews. */
+export function RowsSkeleton({ rows = 4, photo = true, height }: { rows?: number; photo?: boolean; height?: number }) {
+  const { c } = useTheme();
+
+  return (
+    <View style={{ gap: 12 }} accessibilityLabel="Loading">
+      {Array.from({ length: rows }, (_, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 12, padding: 14, height, borderRadius: R.lg, borderWidth: 1, borderColor: c.line, backgroundColor: c.surface }}>
+          {photo ? <Skeleton width={56} height={56} radius={12} /> : null}
+          <View style={{ flex: 1, gap: 8, justifyContent: 'center' }}>
+            <Skeleton width="75%" height={14} />
+            <Skeleton width="50%" height={12} />
+            {photo ? null : <Skeleton width="90%" height={12} />}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}

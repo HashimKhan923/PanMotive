@@ -16,6 +16,7 @@ import { Empty, GUTTER } from '@/ui/Section';
 import { CardSkeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/theme/theme';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 type Saved = Card & { price_when_saved: number | null; dropped_by: number | null };
 
@@ -25,6 +26,7 @@ export default function WishlistScreen() {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const q = useQuery({ queryKey: ['wishlist'], queryFn: () => get<{ products: Saved[] }>('/wishlist').then((r) => r.products) });
+  const loading = useSoftLoading(q.isLoading);
   const cardW = Math.floor((width - GUTTER * 2 - 12) / 2);
   const dropped = q.data?.filter((p) => p.dropped_by).length ?? 0;
 
@@ -46,7 +48,7 @@ export default function WishlistScreen() {
             </Text>
           </Animated.View>
         ) : null}
-        {q.isLoading ? (
+        {loading ? (
           <View style={styles.grid}>
             {[0, 1, 2, 3].map((i) => (
               <CardSkeleton key={i} width={cardW} />

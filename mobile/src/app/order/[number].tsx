@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
@@ -12,6 +11,7 @@ import { pay, type Payment } from '@/pay/pay';
 import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { haptic, Press } from '@/ui/Press';
 import { formatUsPhone } from '@/ui/phone';
 import { money } from '@/ui/Price';
@@ -23,6 +23,10 @@ import { toast } from '@/ui/Toast';
 import { timing, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
+import { processing } from '@/motion/Processing';
+import { waitUntilPaid } from '@/pay/confirm';
+import { forwardCut } from '@/motion/ForwardCut';
 
 type Item = {
   id: number;
@@ -74,6 +78,7 @@ export default function OrderScreen() {
     queryKey: ['order', number],
     queryFn: () => get<{ order: Order }>(`/orders/${number}`, access ? { access } : undefined).then((r) => r.order),
   });
+  const loading = useSoftLoading(q.isLoading);
   const o = q.data;
   const refresh = () => void qc.invalidateQueries({ queryKey: ['order', number] });
 
@@ -90,14 +95,23 @@ export default function OrderScreen() {
   });
 
   const payNow = async () => {
+    processing.start('Paying for your order', ['Opening secure payment', 'Confirming your payment']);
     try {
       const r = await api<{ payment: Payment }>(`/orders/${number}/pay`, { method: 'POST', body: {}, headers: access ? { 'X-Order-Access': access } : undefined });
-      const res = await pay(r.payment, undefined, number);
+      const res = await pay(r.payment, { orderNumber: number, onReady: processing.next });
       if (res === 'paid') {
-        toast('Payment received — thanks!');
-        router.replace({ pathname: '/confirmation/[number]', params: { number } });
-      } else if (typeof res === 'object') toast(res.error, 'error');
+        await waitUntilPaid(number, access);
+        await processing.finish();
+        forwardCut(() => {
+          processing.hide();
+          router.replace({ pathname: '/confirmation/[number]', params: { number } });
+        });
+        return;
+      }
+      processing.hide();
+      if (typeof res === 'object') toast(res.error, 'error');
     } catch (e) {
+      await processing.stop();
       toast(e instanceof ApiError ? e.message : 'Payments aren\'t available right now.', 'error');
     }
   };
@@ -112,7 +126,7 @@ export default function OrderScreen() {
         <View style={styles.iconBtn} />
       </View>
 
-      {!o ? (
+      {!o || loading ? (
         <View style={{ padding: GUTTER, gap: 12 }}>
           <Skeleton height={80} radius={radius.lg} />
           <Skeleton height={220} radius={radius.lg} />
@@ -152,7 +166,7 @@ export default function OrderScreen() {
           {o.items.map((it, i) => (
             <Animated.View key={it.id} entering={FadeInDown.delay(80 + i * 70).duration(320).easing(easeOut)} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
               <Press haptic={false} scaleTo={0.98} onPress={() => it.slug && router.push({ pathname: '/product/[slug]', params: { slug: it.slug } })} style={{ flexDirection: 'row', gap: 12 }}>
-                <Image source={it.image} style={[styles.img, { backgroundColor: c.surface2 }]} contentFit="cover" />
+                <LazyImage source={it.image} style={[styles.img, { backgroundColor: c.surface2 }]} contentFit="cover" />
                 <View style={{ flex: 1 }}>
                   <Text variant="smallStrong" numberOfLines={2}>
                     {it.title}

@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Share, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import RenderHtml from 'react-native-render-html';
@@ -9,6 +8,7 @@ import { get } from '@/api/client';
 import type { ProductCard } from '@/api/types';
 import type { GuideCard } from '@/app/guides';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { Press } from '@/ui/Press';
 import { GUTTER, ProductRail, SectionTitle } from '@/ui/Section';
 import { Skeleton } from '@/ui/Skeleton';
@@ -49,7 +49,7 @@ export default function GuideScreen() {
           </View>
         ) : (
           <>
-            {g.cover ? <Image source={g.cover} style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: c.surface2 }} contentFit="cover" /> : null}
+            {g.cover ? <LazyImage source={g.cover} style={{ width: '100%', aspectRatio: 16 / 9, backgroundColor: c.surface2 }} contentFit="cover" /> : null}
             <View style={{ paddingHorizontal: GUTTER, paddingTop: 18 }}>
               <Text variant="tiny" tone="muted">
                 {g.minutes} min read

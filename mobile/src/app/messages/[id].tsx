@@ -10,11 +10,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ApiError, api, get } from '@/api/client';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { haptic, Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
+import { Skeleton } from '@/ui/Skeleton';
 
 type Msg = { id: number; mine: boolean; body: string; photos: string[]; at: string; read: boolean };
 type Convo = {
@@ -25,6 +28,17 @@ type Convo = {
   blocked: boolean;
   messages: Msg[];
 };
+
+/** Chat bubbles' shapes while the conversation loads. */
+function BubblesSkeleton() {
+  return (
+    <View style={{ gap: 12 }} accessibilityLabel="Loading">
+      {(['62%', '45%', '70%', '38%', '55%'] as const).map((w, i) => (
+        <Skeleton key={i} width={w} height={i % 2 ? 40 : 58} radius={18} style={{ alignSelf: i % 2 ? 'flex-end' : 'flex-start' }} />
+      ))}
+    </View>
+  );
+}
 
 /** A conversation with a seller: chat bubbles, photos, and it checks for new replies every few seconds. */
 export default function ThreadScreen() {
@@ -41,6 +55,7 @@ export default function ThreadScreen() {
     queryFn: () => get<{ conversation: Convo }>(`/messages/${id}`).then((r) => r.conversation),
     refetchInterval: 8000,
   });
+  const loading = useSoftLoading(q.isLoading);
   const t = q.data;
 
   const send = useMutation({
@@ -75,7 +90,7 @@ export default function ThreadScreen() {
         </Press>
         <Press haptic={false} onPress={() => t?.seller && router.push({ pathname: '/store/[slug]', params: { slug: t.seller.slug } })} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {t?.seller?.logo ? (
-            <Image source={t.seller.logo} style={styles.avatar} contentFit="contain" />
+            <LazyImage source={t.seller.logo} style={styles.avatar} contentFit="contain" />
           ) : (
             <View style={[styles.avatar, { backgroundColor: palette.charcoal, alignItems: 'center', justifyContent: 'center' }]}>
               <Text variant="smallStrong" style={{ color: '#fff' }}>
@@ -106,7 +121,8 @@ export default function ThreadScreen() {
 
       <FlatList
         ref={list}
-        data={t?.messages ?? []}
+        data={loading ? [] : t?.messages ?? []}
+        ListEmptyComponent={loading ? <BubblesSkeleton /> : undefined}
         keyExtractor={(m) => String(m.id)}
         contentContainerStyle={{ padding: 16, gap: 8 }}
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: true })}
@@ -114,7 +130,7 @@ export default function ThreadScreen() {
           <Animated.View entering={m.mine ? FadeIn.duration(320).easing(easeOut) : FadeInUp.duration(320).easing(easeOut)} style={{ alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
             <View style={[styles.bubble, m.mine ? { backgroundColor: palette.red, borderBottomRightRadius: 6 } : { backgroundColor: c.surface2, borderBottomLeftRadius: 6 }]}>
               {m.photos.map((p) => (
-                <Image key={p} source={p} style={styles.photo} contentFit="cover" />
+                <LazyImage key={p} source={p} style={styles.photo} contentFit="cover" />
               ))}
               {m.body ? (
                 <Text variant="body" style={{ color: m.mine ? '#fff' : c.fg }}>

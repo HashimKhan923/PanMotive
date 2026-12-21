@@ -17,6 +17,7 @@ import { useGarage, useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Countdown } from '@/ui/Countdown';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { haptic, Press } from '@/ui/Press';
 import { money, Price } from '@/ui/Price';
 import { Rating } from '@/ui/Rating';
@@ -28,6 +29,7 @@ import { toast } from '@/ui/Toast';
 import { easeOut, timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 export default function ProductScreen() {
   const { slug, img } = useLocalSearchParams<{ slug: string; img?: string }>();
@@ -43,6 +45,7 @@ export default function ProductScreen() {
     queryKey: ['product', slug, vehicle?.id ?? null],
     queryFn: ({ signal }) => get<{ product: ProductDetail }>(`/products/${slug}`, undefined, signal).then((r) => r.product),
   });
+  const loading = useSoftLoading(q.isLoading);
   const p = q.data;
   const related = useQuery({
     queryKey: ['related', p?.id],
@@ -100,7 +103,7 @@ export default function ProductScreen() {
         <Gallery photos={photos} scrollY={scrollY} index={photo} onIndex={setPhoto} />
 
         <View style={[styles.sheet, { backgroundColor: c.bg }]}>
-          {!p ? (
+          {!p || loading ? (
             <View style={{ gap: 12 }}>
               <Skeleton width="40%" height={12} />
               <Skeleton height={26} />
@@ -216,7 +219,7 @@ export default function ProductScreen() {
                           scaleTo={0.94}
                           accessibilityState={{ selected: on, disabled: !v.in_stock }}
                           style={[styles.chip, { borderColor: on ? palette.red : c.line, backgroundColor: on ? (dark ? 'rgba(229,27,43,0.14)' : '#FDEBED') : c.surface, opacity: v.in_stock ? 1 : 0.5 }]}>
-                          {v.image ? <Image source={v.image} style={styles.chipImg} contentFit="cover" /> : null}
+                          {v.image ? <LazyImage source={v.image} style={styles.chipImg} contentFit="cover" /> : null}
                           <Text variant="smallStrong" style={!v.in_stock ? { textDecorationLine: 'line-through' } : undefined}>
                             {v.label}
                           </Text>
@@ -271,7 +274,7 @@ export default function ProductScreen() {
               {p.seller ? (
                 <Press onPress={() => router.push({ pathname: '/store/[slug]', params: { slug: p.seller!.slug } })} scaleTo={0.98} style={[styles.box, styles.inline, { borderColor: c.line, backgroundColor: c.surface }]}>
                   {p.seller.logo ? (
-                    <Image source={p.seller.logo} style={styles.logo} contentFit="contain" />
+                    <LazyImage source={p.seller.logo} style={styles.logo} contentFit="contain" />
                   ) : (
                     <View style={[styles.logo, { backgroundColor: palette.charcoal, alignItems: 'center', justifyContent: 'center' }]}>
                       <Text variant="h3" style={{ color: '#fff' }}>
@@ -591,6 +594,7 @@ function BuyBar({ product: p, variantId, qty, soldOut, paused, price }: { produc
     onError: (e) => toast(e instanceof ApiError ? e.message : "Couldn't save that. Try again.", 'error'),
   });
 
+  const [buying, setBuying] = useState(false);
   const addIt = (then?: () => void) =>
     add.mutate({ productId: p.id, variantId, quantity: qty, from: anchor.current, image: p.image }, { onSuccess: () => then?.() });
 
@@ -610,8 +614,8 @@ function BuyBar({ product: p, variantId, qty, soldOut, paused, price }: { produc
         />
       ) : (
         <>
-          <Button title="Add to cart" icon="cart" kind="outline" loading={add.isPending} onPress={() => addIt()} style={{ flex: 1 }} />
-          <Button title={`Buy now · ${money(price)}`} kind="accent" onPress={() => addIt(() => router.navigate('/cart'))} style={{ flex: 1.15 }} />
+          <Button title="Add to cart" icon="cart" kind="outline" loading={add.isPending && !buying} disabled={add.isPending && buying} onPress={() => { setBuying(false); addIt(); }} style={{ flex: 1 }} />
+          <Button title={`Buy now · ${money(price)}`} kind="accent" loading={add.isPending && buying} disabled={add.isPending && !buying} onPress={() => { setBuying(true); addIt(() => router.navigate('/cart')); }} style={{ flex: 1.15 }} />
         </>
       )}
     </Animated.View>

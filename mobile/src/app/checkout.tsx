@@ -1,21 +1,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useMutation } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { easeOut } from '@/theme/motion';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ApiError, post } from '@/api/client';
+import { ApiError, get, post } from '@/api/client';
 import type { Cart } from '@/api/types';
 import { forwardCut } from '@/motion/ForwardCut';
+import { processing } from '@/motion/Processing';
+import { waitUntilPaid } from '@/pay/confirm';
 import { pay, type Payment } from '@/pay/pay';
 import { useCart } from '@/state/cart';
 import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { haptic, Press } from '@/ui/Press';
 import { money } from '@/ui/Price';
 import { GUTTER } from '@/ui/Section';
@@ -23,16 +25,21 @@ import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
 import { formatUsPhone } from '@/ui/phone';
+import { RowsSkeleton, Skeleton } from '@/ui/Skeleton';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 import { font, palette, radius } from '@/theme/tokens';
 
 type Address = { name: string; line1: string; line2: string; city: string; state: string; postal_code: string; phone: string; email: string };
 const ADDRESS_KEY = 'pm-checkout-address';
 const EMPTY: Address = { name: '', line1: '', line2: '', city: '', state: '', postal_code: '', phone: '', email: '' };
 
+type Billing = { name: string; line1: string; line2: string; city: string; state: string; postal_code: string };
+const EMPTY_BILLING: Billing = { name: '', line1: '', line2: '', city: '', state: '', postal_code: '' };
+
 type Placed = { order: { number: string; total: number; status: string; access: string | null }; payment: Payment | null };
 
 /**
- * Checkout: where it's going, discounts and credit, then pay with Apple Pay / Google Pay / card.
+ * Checkout: the shipping address, the billing address (same as shipping unless changed), discounts and credit, then pay with Apple Pay / Google Pay / card.
  * Uses the same rules as the website's checkout (shipping restrictions, tax, coupons, credit cap).
  */
 export default function CheckoutScreen() {
@@ -41,6 +48,8 @@ export default function CheckoutScreen() {
   const user = useSession((s) => s.user);
   const remember = useSession((s) => s.rememberGuestOrder);
   const [a, setA] = useState<Address>(EMPTY);
+  const [same, setSame] = useState(true);
+  const [b, setB] = useState<Billing>(EMPTY_BILLING);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [coupon, setCoupon] = useState('');
   const params = useLocalSearchParams<{ coupon?: string }>();
@@ -52,11 +61,19 @@ export default function CheckoutScreen() {
   // The cart re-prices for the state (shipping restrictions) and the coupon as they change.
   const cart = useCart({ coupon: applied, state: a.state.length === 2 ? a.state : null });
   const d = cart.data;
+  const loading = useSoftLoading(cart.isLoading);
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const billingY = useRef(0);
 
+  // Start with the address used last on this phone; else where the last order went (like the website).
   useEffect(() => {
-    void AsyncStorage.getItem(ADDRESS_KEY).then((raw) => {
-      const saved = raw ? (JSON.parse(raw) as Address) : EMPTY;
-      setA({ ...saved, name: saved.name || user?.name || '', phone: formatUsPhone(saved.phone || user?.phone || ''), email: saved.email || user?.email || '' });
+    void AsyncStorage.getItem(ADDRESS_KEY).then(async (raw) => {
+      let saved = raw ? ({ ...EMPTY, ...JSON.parse(raw) } as Address) : EMPTY;
+      if (!saved.line1 && user) {
+        const last = await get<{ address: Partial<Address> }>('/checkout/address').catch(() => null);
+        if (last?.address.line1) saved = { ...EMPTY, ...last.address };
+      }
+      setA((typed) => typed.line1 ? typed : { ...saved, name: saved.name || user?.name || '', phone: formatUsPhone(saved.phone || user?.phone || ''), email: saved.email || user?.email || '' });
     });
   }, [user]);
 
@@ -69,6 +86,15 @@ export default function CheckoutScreen() {
     error: errors[k],
   });
 
+  const billing = (k: keyof Billing) => ({
+    value: b[k],
+    onChangeText: (v: string) => {
+      setB((old) => ({ ...old, [k]: k === 'state' ? v.toUpperCase().slice(0, 2) : v }));
+      if (errors[`billing.${k}`]) setErrors((e) => ({ ...e, [`billing.${k}`]: '' }));
+    },
+    error: errors[`billing.${k}`],
+  });
+
   const checkCoupon = useMutation({
     mutationFn: (code: string) => post<{ valid: boolean; code: string; discount: number; message: string }>('/cart/coupon', { code }),
     onSuccess: (r) => {
@@ -79,18 +105,23 @@ export default function CheckoutScreen() {
   });
 
   const place = async () => {
+    Keyboard.dismiss();
     setPaying(true);
     setErrors({});
+    processing.start('Placing your order', total > 0 ? ['Saving your order', 'Opening secure payment', 'Confirming your payment'] : ['Saving your order', 'Confirming your order']);
     try {
       await AsyncStorage.setItem(ADDRESS_KEY, JSON.stringify({ ...a, email: user ? '' : a.email }));
       const res = await post<Placed>('/checkout', {
         name: a.name, line1: a.line1, line2: a.line2 || undefined, city: a.city, state: a.state, postal_code: a.postal_code,
         country: 'US', phone: a.phone, email: user ? undefined : a.email, coupon: applied ?? undefined, use_credits: useCredits,
+        billing_same: same ? 1 : 0, billing: same ? undefined : { ...b, line2: b.line2 || undefined, country: 'US' },
       });
       if (res.order.access) remember(res.order.number, res.order.access);
 
       if (res.payment) {
-        const r = await pay(res.payment, a.name, res.order.number);
+        await processing.next();
+        const r = await pay(res.payment, { billing: same ? a : b, orderNumber: res.order.number, onReady: processing.next });
+        if (r !== 'paid') processing.hide();
         if (r === 'cancelled') {
           toast('Payment not finished — you can pay from your order any time.', 'info');
           router.replace({ pathname: '/order/[number]', params: { number: res.order.number } });
@@ -101,13 +132,22 @@ export default function CheckoutScreen() {
           router.replace({ pathname: '/order/[number]', params: { number: res.order.number } });
           return;
         }
-      }
+        await waitUntilPaid(res.order.number, res.order.access);
+      } else await processing.next();
+      await processing.finish();
       haptic('success');
-      forwardCut(() => router.replace({ pathname: '/confirmation/[number]', params: { number: res.order.number } }));
+      forwardCut(() => {
+        processing.hide();
+        router.replace({ pathname: '/confirmation/[number]', params: { number: res.order.number } });
+      });
     } catch (e) {
+      await processing.stop();
       if (e instanceof ApiError) {
         setErrors(Object.fromEntries(Object.entries(e.errors).map(([k, v]) => [k, v[0]])));
         toast(e.message, 'error');
+        // Back up to the address that needs fixing.
+        const wrong = Object.keys(e.errors);
+        if (wrong.length) scroll.current?.scrollTo({ y: wrong.every((k) => k.startsWith('billing')) ? billingY.current : 0, animated: true });
       } else toast('Something went wrong. Please try again.', 'error');
     } finally {
       setPaying(false);
@@ -130,7 +170,7 @@ export default function CheckoutScreen() {
         </View>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: GUTTER, paddingBottom: 160 + insets.bottom }}>
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: GUTTER, paddingBottom: 160 + insets.bottom }}>
         {!user ? (
           <Animated.View entering={FadeIn} style={[styles.card, { borderColor: c.line, backgroundColor: c.surface, flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
             <Icon name="user" size={20} />
@@ -141,7 +181,7 @@ export default function CheckoutScreen() {
           </Animated.View>
         ) : null}
 
-        <Section title="Delivery" icon="location" delay={0}>
+        <Section title="Shipping address" icon="location" delay={0}>
           <Field label="Full name" textContentType="name" autoComplete="name" {...field('name')} />
           <Field label="Street address" textContentType="streetAddressLine1" autoComplete="street-address" {...field('line1')} />
           <Field label="Apt, suite (optional)" textContentType="streetAddressLine2" {...field('line2')} />
@@ -165,6 +205,44 @@ export default function CheckoutScreen() {
             </Text>
           ) : null}
         </Section>
+
+        <View onLayout={(e) => { billingY.current = e.nativeEvent.layout.y; }}>
+        <Section title="Billing address" subtitle="The address linked to your card or payment method." icon="dollar" delay={40}>
+          <Press
+            onPress={() => setSame(!same)}
+            haptic="selection"
+            accessibilityRole="checkbox"
+            accessibilityLabel="Same as shipping address"
+            accessibilityState={{ checked: same }}
+            style={[styles.creditRow, { borderColor: same ? palette.red : c.line }]}>
+            <View style={[styles.check, { backgroundColor: same ? palette.red : 'transparent', borderColor: same ? palette.red : c.line }]}>
+              {same ? <Icon name="check" size={14} color="#fff" strokeWidth={3} /> : null}
+            </View>
+            <Text variant="smallStrong" style={{ flex: 1 }}>
+              Same as shipping address
+            </Text>
+          </Press>
+          {!same ? (
+            <Animated.View entering={FadeIn.duration(240).easing(easeOut)} style={{ gap: 10 }}>
+              <Field label="Name on card" textContentType="name" autoComplete="name" {...billing('name')} />
+              <Field label="Street address" textContentType="streetAddressLine1" autoComplete="street-address" {...billing('line1')} />
+              <Field label="Apt, suite (optional)" textContentType="streetAddressLine2" {...billing('line2')} />
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <View style={{ flex: 1.4 }}>
+                  <Field label="City" textContentType="addressCity" {...billing('city')} />
+                </View>
+                <View style={{ flex: 0.7 }}>
+                  <Field label="State" placeholder="TX" autoCapitalize="characters" maxLength={2} textContentType="addressState" {...billing('state')} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Field label="ZIP" keyboardType="number-pad" textContentType="postalCode" autoComplete="postal-code" maxLength={10} {...billing('postal_code')} />
+                </View>
+              </View>
+              <Field label="Country" value="United States" editable={false} selectTextOnFocus={false} style={{ opacity: 0.6 }} />
+            </Animated.View>
+          ) : null}
+        </Section>
+        </View>
 
         <Section title="Discounts" icon="tag" delay={80}>
           {applied ? (
@@ -205,7 +283,9 @@ export default function CheckoutScreen() {
           ) : null}
         </Section>
 
-        {d && d.count > 0 ? (
+        {loading ? (
+          <RowsSkeleton rows={2} />
+        ) : d && d.count > 0 ? (
           <Section title={`Your items (${d.count})`} icon="package" delay={120} action={{ label: 'Edit', onPress: () => router.back() }}>
             {d.groups.map((g, gi) => (
               <View key={g.seller?.slug ?? gi} style={gi > 0 ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line, paddingTop: 10 } : undefined}>
@@ -220,7 +300,7 @@ export default function CheckoutScreen() {
                 {g.lines.map((l) => (
                   <View key={`${l.product_id}-${l.variant_id ?? 0}`} style={styles.line}>
                     {l.image ? (
-                      <Image source={l.image} style={[styles.thumb, { backgroundColor: c.surface2 }]} contentFit="cover" />
+                      <LazyImage source={l.image} style={[styles.thumb, { backgroundColor: c.surface2 }]} contentFit="cover" />
                     ) : (
                       <View style={[styles.thumb, { backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }]}>
                         <Icon name="package" size={18} color={c.muted} />
@@ -242,6 +322,15 @@ export default function CheckoutScreen() {
           </Section>
         ) : null}
 
+        <View style={{ height: loading ? 14 : 0 }} />
+        {loading ? (
+          <View style={[styles.card, { borderColor: c.line, backgroundColor: c.surface, gap: 12 }]} accessibilityLabel="Loading">
+            <Skeleton width="40%" height={18} />
+            <Skeleton height={14} />
+            <Skeleton height={14} />
+            <Skeleton width="60%" height={22} />
+          </View>
+        ) : (
         <Section title="Summary" icon="list" delay={160}>
           <Row label={`Items (${d?.count ?? 0})`} value={money(d?.subtotal ?? 0)} />
           <Row label="Shipping" value={d?.shipping ? money(d.shipping) : 'Free'} />
@@ -259,15 +348,16 @@ export default function CheckoutScreen() {
             </View>
           ) : null}
         </Section>
+        )}
       </ScrollView>
 
       <View style={[styles.payBar, { paddingBottom: insets.bottom + 12, backgroundColor: c.bg, borderTopColor: c.line }]}>
         <Button
-          title={paying ? 'Placing your order…' : `Pay ${money(total)}`}
+          title={`Pay ${money(total)}`}
           icon="shield"
           size="lg"
           block
-          loading={paying}
+          loading={paying || loading || cart.isPlaceholderData}
           disabled={!d || d.count === 0 || (d.blocked.length > 0)}
           onPress={() => void place()}
         />
@@ -279,7 +369,7 @@ export default function CheckoutScreen() {
   );
 }
 
-function Section({ title, icon, delay, action, children }: { title: string; icon: string; delay: number; action?: { label: string; onPress: () => void }; children: React.ReactNode }) {
+function Section({ title, subtitle, icon, delay, action, children }: { title: string; subtitle?: string; icon: string; delay: number; action?: { label: string; onPress: () => void }; children: React.ReactNode }) {
   const { c } = useTheme();
   return (
     <Animated.View entering={FadeInDown.delay(delay).duration(320).easing(easeOut)} layout={LinearTransition.duration(240).easing(easeOut)} style={[styles.card, { borderColor: c.line, backgroundColor: c.surface }]}>
@@ -296,6 +386,11 @@ function Section({ title, icon, delay, action, children }: { title: string; icon
           </Press>
         ) : null}
       </View>
+      {subtitle ? (
+        <Text variant="small" tone="muted" style={{ marginTop: -8, marginBottom: 12 }}>
+          {subtitle}
+        </Text>
+      ) : null}
       <View style={{ gap: 10 }}>{children}</View>
     </Animated.View>
   );

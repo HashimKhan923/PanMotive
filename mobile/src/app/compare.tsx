@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInRight, LinearTransition } from 'react-native-reanimated';
@@ -12,6 +11,7 @@ import type { ProductCard } from '@/api/types';
 import { usePrefs } from '@/state/prefs';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { Press } from '@/ui/Press';
 import { money } from '@/ui/Price';
 import { Rating } from '@/ui/Rating';
@@ -19,6 +19,8 @@ import { Empty } from '@/ui/Section';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/theme/theme';
 import { radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
+import { CardSkeleton } from '@/ui/Skeleton';
 
 type Row = ProductCard & { vehicles: string[]; vehicles_total: number; attributes: Record<string, string | null> };
 
@@ -36,6 +38,7 @@ export default function CompareScreen() {
     queryFn: () => get<{ products: Row[]; attribute_names: string[] }>('/compare', { ids: ids.join(',') }),
     enabled: ids.length > 0,
   });
+  const loading = useSoftLoading(q.isLoading);
   const rows = q.data?.products ?? [];
 
   const lines: [string, (p: Row) => React.ReactNode][] = [
@@ -63,6 +66,11 @@ export default function CompareScreen() {
         <Empty icon="grid" title="Nothing to compare yet" body="Tap Compare on up to 4 parts to see them side by side.">
           <Button title="Browse parts" onPress={() => router.navigate('/shop')} />
         </Empty>
+      ) : loading ? (
+        <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 16 }}>
+          <CardSkeleton width={COL} />
+          <CardSkeleton width={COL} />
+        </View>
       ) : (
         <ScrollView horizontal contentContainerStyle={{ paddingHorizontal: 16 }}>
           <View>
@@ -73,7 +81,7 @@ export default function CompareScreen() {
                   <Press onPress={() => toggle(p.id)} style={styles.remove} accessibilityLabel="Remove from compare">
                     <Icon name="x" size={16} />
                   </Press>
-                  <Image source={p.image} style={[styles.img, { backgroundColor: c.surface2 }]} contentFit="cover" />
+                  <LazyImage source={p.image} style={[styles.img, { backgroundColor: c.surface2 }]} contentFit="cover" />
                   <Text variant="smallStrong" numberOfLines={3} style={{ marginTop: 8 }}>
                     {p.title}
                   </Text>

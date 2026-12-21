@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { FlatList, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -7,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { get } from '@/api/client';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { Press } from '@/ui/Press';
 import { Empty, GUTTER } from '@/ui/Section';
 import { Skeleton } from '@/ui/Skeleton';
@@ -14,6 +14,7 @@ import { Text } from '@/ui/Text';
 import { STAGGER, easeOut } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 type Convo = { id: number; seller: { name: string; slug: string; logo: string | null } | null; subject: string | null; last: string | null; last_at: string | null; unread: number };
 
@@ -31,6 +32,7 @@ export default function MessagesScreen() {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const q = useQuery({ queryKey: ['messages'], queryFn: () => get<{ conversations: Convo[] }>('/messages').then((r) => r.conversations), refetchInterval: 30_000 });
+  const loading = useSoftLoading(q.isLoading);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
@@ -41,7 +43,7 @@ export default function MessagesScreen() {
         <Text variant="h3">Messages</Text>
         <View style={styles.iconBtn} />
       </View>
-      {q.isLoading ? (
+      {loading ? (
         <View style={{ padding: GUTTER, gap: 12 }}>
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} height={68} radius={radius.lg} />
@@ -59,7 +61,7 @@ export default function MessagesScreen() {
             <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * STAGGER).duration(320).easing(easeOut)}>
               <Press onPress={() => router.push({ pathname: '/messages/[id]', params: { id: String(m.id) } })} scaleTo={0.98} style={[styles.row, { borderBottomColor: c.line }]}>
                 {m.seller?.logo ? (
-                  <Image source={m.seller.logo} style={[styles.avatar, { backgroundColor: c.surface }]} contentFit="contain" />
+                  <LazyImage source={m.seller.logo} style={[styles.avatar, { backgroundColor: c.surface }]} contentFit="contain" />
                 ) : (
                   <View style={[styles.avatar, { backgroundColor: palette.charcoal, alignItems: 'center', justifyContent: 'center' }]}>
                     <Text variant="h3" style={{ color: '#fff' }}>

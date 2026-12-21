@@ -13,6 +13,8 @@ import { Icon } from '@/ui/Icon';
 import { Press } from '@/ui/Press';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/theme/theme';
+import { useSoftLoading } from '@/ui/useSoftLoading';
+import { RowsSkeleton } from '@/ui/Skeleton';
 
 /** All questions and answers for a part. */
 export default function QuestionsScreen() {
@@ -25,6 +27,7 @@ export default function QuestionsScreen() {
     queryFn: ({ pageParam }) => get<{ questions: Question[]; meta: PageMeta }>(`/products/${id}/questions`, { page: pageParam }),
     getNextPageParam: (l) => (l.meta.page < l.meta.last_page ? l.meta.page + 1 : undefined),
   });
+  const loading = useSoftLoading(q.isLoading);
   const rows = useMemo(() => q.data?.pages.flatMap((p) => p.questions) ?? [], [q.data]);
 
   return (
@@ -37,7 +40,9 @@ export default function QuestionsScreen() {
         <View style={styles.iconBtn} />
       </View>
       <FlatList
-        data={rows}
+        data={loading ? [] : rows}
+        ListEmptyComponent={loading ? <RowsSkeleton rows={5} photo={false} /> : undefined}
+        ListFooterComponent={q.isFetchingNextPage ? <RowsSkeleton rows={2} photo={false} /> : undefined}
         keyExtractor={(x) => String(x.id)}
         onEndReached={() => q.hasNextPage && void q.fetchNextPage()}
         contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 100 }}

@@ -1,6 +1,5 @@
 import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useEffect, useMemo } from 'react';
@@ -15,6 +14,7 @@ import type { PageMeta, ProductCard as Card } from '@/api/types';
 import { Button } from '@/ui/Button';
 import { Countdown } from '@/ui/Countdown';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { Press } from '@/ui/Press';
 import { money } from '@/ui/Price';
 import { ProductCard } from '@/ui/ProductCard';
@@ -24,6 +24,7 @@ import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 type Deals = { products: Card[]; meta: PageMeta; deal_of_the_day?: Card | null; total?: number };
 
@@ -39,13 +40,14 @@ export default function DealsScreen() {
     queryFn: ({ pageParam }) => get<Deals>('/deals', { page: pageParam }),
     getNextPageParam: (last) => (last.meta.page < last.meta.last_page ? last.meta.page + 1 : undefined),
   });
+  const loading = useSoftLoading(q.isLoading);
   const first = q.data?.pages[0];
   const products = useMemo(() => q.data?.pages.flatMap((p) => p.products) ?? [], [q.data]);
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <FlashList
-        data={products}
+        data={loading ? [] : products}
         numColumns={2}
         keyExtractor={(p) => String(p.id)}
         contentContainerStyle={{ paddingHorizontal: GUTTER - 6, paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 40 }}
@@ -69,14 +71,14 @@ export default function DealsScreen() {
             <Text variant="small" tone="muted" style={{ marginTop: 2 }}>
               {first?.total != null ? `Prices drop while stock lasts. ${first.total} parts on sale right now.` : 'Prices drop while stock lasts.'}
             </Text>
-            {q.isLoading ? <Skeleton height={220} radius={radius.xl} style={{ marginTop: 16 }} /> : first?.deal_of_the_day ? <DealOfTheDay p={first.deal_of_the_day} /> : null}
+            {loading ? <Skeleton height={220} radius={radius.xl} style={{ marginTop: 16 }} /> : first?.deal_of_the_day ? <DealOfTheDay p={first.deal_of_the_day} /> : null}
             <Text variant="h3" style={{ marginTop: 24, marginBottom: 12 }}>
               All deals
             </Text>
           </View>
         }
         ListEmptyComponent={
-          q.isLoading ? (
+          loading ? (
             <View style={{ flexDirection: 'row', gap: 12, paddingHorizontal: 6 }}>
               <CardSkeleton width={cardW} />
               <CardSkeleton width={cardW} />
@@ -147,7 +149,7 @@ function DealOfTheDay({ p }: { p: Card }) {
           </View>
         </View>
         <View style={styles.photo}>
-          {p.image ? <Image source={p.image_large ?? p.image} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Icon name="image" size={32} color="#fff" />}
+          {p.image ? <LazyImage source={p.image_large ?? p.image} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Icon name="image" size={32} color="#fff" />}
         </View>
       </Press>
     </Animated.View>

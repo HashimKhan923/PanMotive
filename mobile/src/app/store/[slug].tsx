@@ -1,7 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
-import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -13,15 +12,17 @@ import { ApiError, get, post } from '@/api/client';
 import type { PageMeta, ProductCard as Card } from '@/api/types';
 import { useSession } from '@/state/session';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { haptic, Press } from '@/ui/Press';
 import { ProductCard } from '@/ui/ProductCard';
 import { GUTTER, ProductRail } from '@/ui/Section';
-import { Skeleton } from '@/ui/Skeleton';
+import { CardSkeleton, Skeleton } from '@/ui/Skeleton';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { easeOut, timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
 
 type Store = {
   id: number;
@@ -58,6 +59,8 @@ const SORTS: [string, string][] = [
   ['rating', 'Top rated'],
 ];
 
+const AnimatedList = Animated.createAnimatedComponent(FlashList<Card>);
+
 /** A seller's store: banner with parallax, logo, follow, store coupons, featured parts and listings. */
 export default function StoreScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
@@ -80,6 +83,7 @@ export default function StoreScreen() {
   });
   const products = useMemo(() => list.data?.pages.flatMap((p) => p.products) ?? [], [list.data]);
   const s = store.data;
+  const loading = useSoftLoading(list.isLoading);
 
   const pop = useSharedValue(1);
   const follow = useMutation({
@@ -101,14 +105,12 @@ export default function StoreScreen() {
     transform: [{ translateY: interpolate(y.value, [-150, 0, 200], [-75, 0, 100], Extrapolation.CLAMP) }, { scale: interpolate(y.value, [-150, 0], [1.4, 1], Extrapolation.CLAMP) }],
   }));
 
-  const AnimatedList = Animated.createAnimatedComponent(FlashList<Card>);
-
   const header = (
     <View>
       <View style={{ height: 180, overflow: 'hidden' }}>
         <Animated.View style={[StyleSheet.absoluteFill, banner]}>
           {s?.banner ? (
-            <Image source={s.banner} style={StyleSheet.absoluteFill} contentFit="cover" />
+            <LazyImage source={s.banner} style={StyleSheet.absoluteFill} contentFit="cover" />
           ) : (
             <View style={StyleSheet.absoluteFill}>
               <LinearGradient colors={['#15191E', '#262b33']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
@@ -121,7 +123,7 @@ export default function StoreScreen() {
       <View style={{ paddingHorizontal: GUTTER }}>
         <View style={styles.idRow}>
           {s?.logo ? (
-            <Image source={s.logo} style={[styles.logo, { borderColor: c.bg, backgroundColor: c.surface }]} contentFit="contain" />
+            <LazyImage source={s.logo} style={[styles.logo, { borderColor: c.bg, backgroundColor: c.surface }]} contentFit="contain" />
           ) : (
             <View style={[styles.logo, { borderColor: c.bg, backgroundColor: palette.charcoal, alignItems: 'center', justifyContent: 'center' }]}>
               <Text variant="h1" style={{ color: '#fff' }}>
@@ -247,7 +249,16 @@ export default function StoreScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <AnimatedList
-        data={products}
+        data={loading ? [] : products}
+        ListEmptyComponent={
+          loading ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingHorizontal: GUTTER }} accessibilityLabel="Loading">
+              {[0, 1, 2, 3].map((i) => (
+                <CardSkeleton key={i} width={cardW} />
+              ))}
+            </View>
+          ) : undefined
+        }
         numColumns={2}
         keyExtractor={(p) => String(p.id)}
         onScroll={onScroll}

@@ -1,5 +1,4 @@
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Keyboard, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -12,6 +11,7 @@ import type { Category, ProductCard } from '@/api/types';
 import { usePrefs } from '@/state/prefs';
 import { useGarage } from '@/state/session';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { Press } from '@/ui/Press';
 import { money } from '@/ui/Price';
 import { GUTTER } from '@/ui/Section';
@@ -19,6 +19,8 @@ import { TAB_BAR_HEIGHT } from '@/ui/TabBar';
 import { Text } from '@/ui/Text';
 import { useTheme } from '@/theme/theme';
 import { font, palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
+import { RowsSkeleton } from '@/ui/Skeleton';
 
 type Suggest = { products: ProductCard[]; categories: { name: string; slug: string }[]; vehicle: string | null };
 
@@ -46,6 +48,8 @@ export default function SearchScreen() {
     placeholderData: (prev) => prev,
   });
   const cats = useQuery({ queryKey: ['categories'], queryFn: () => get<{ categories: Category[] }>('/categories').then((r) => r.categories) });
+
+  const catsLoading = useSoftLoading(cats.isLoading);
 
   const go = (q: string) => {
     const t = q.trim();
@@ -89,10 +93,11 @@ export default function SearchScreen() {
                 Checking fit for your {suggest.data.vehicle}
               </Text>
             ) : null}
+            {suggest.isLoading ? <RowsSkeleton rows={4} /> : null}
             {suggest.data?.products.map((p, i) => (
               <Animated.View key={p.id} entering={FadeInDown.delay(i * 30).duration(200)} layout={LinearTransition}>
                 <Press onPress={() => router.push({ pathname: '/product/[slug]', params: { slug: p.slug } })} scaleTo={0.98} style={[styles.result, { borderColor: c.line }]}>
-                  <Image source={p.image} style={[styles.thumb, { backgroundColor: c.surface2 }]} contentFit="cover" />
+                  <LazyImage source={p.image} style={[styles.thumb, { backgroundColor: c.surface2 }]} contentFit="cover" />
                   <View style={{ flex: 1 }}>
                     <Text variant="smallStrong" numberOfLines={2}>
                       {p.title}
@@ -169,7 +174,8 @@ export default function SearchScreen() {
             <View style={styles.rowHead}>
               <Text variant="h3">Shop by category</Text>
             </View>
-            {cats.data?.map((cat, i) => (
+            {catsLoading ? <RowsSkeleton rows={6} photo={false} /> : null}
+            {(catsLoading ? [] : cats.data)?.map((cat, i) => (
               <Animated.View key={cat.id} entering={FadeInDown.delay(i * 40).duration(320).easing(easeOut)}>
                 <Press onPress={() => router.push({ pathname: '/shop', params: { category: cat.slug } })} scaleTo={0.98} style={[styles.cat, { borderColor: c.line }]}>
                   <View style={[styles.catIcon, { backgroundColor: c.surface2 }]}>

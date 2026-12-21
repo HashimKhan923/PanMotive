@@ -14,6 +14,8 @@ import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
+import { useSoftLoading } from '@/ui/useSoftLoading';
+import { Skeleton } from '@/ui/Skeleton';
 
 /** Subscribe & Save: how many and how often. First delivery after one interval; skip or cancel anytime. */
 export default function SubscribeScreen() {
@@ -30,6 +32,7 @@ export default function SubscribeScreen() {
   const [days, setDays] = useState(30);
   const [busy, setBusy] = useState(false);
   const d = detail.data;
+  const loading = useSoftLoading(signedIn && (p.isLoading || detail.isLoading));
   const pct = d?.subscription?.pct ?? 0;
   const each = d ? d.effective_price * (1 - pct / 100) : 0;
 
@@ -58,7 +61,8 @@ export default function SubscribeScreen() {
     <FormScreen
       title="Subscribe & Save"
       intro={d ? `${d.title} — save ${pct}% on every delivery.` : undefined}
-      footer={<Button title={d ? `Subscribe · ${money(each * qty)} per delivery` : 'Subscribe'} size="lg" block loading={busy} onPress={() => void go()} />}>
+      footer={<Button title={d ? `Subscribe · ${money(each * qty)} per delivery` : 'Subscribe'} size="lg" block loading={busy || loading} onPress={() => void go()} />}>
+      {loading ? <Skeleton width="85%" height={18} /> : null}
       <Text variant="smallStrong">How many</Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {[1, 2, 3, 4].map((n) => (
@@ -70,7 +74,8 @@ export default function SubscribeScreen() {
       <Text variant="smallStrong" style={{ marginTop: 8 }}>
         Deliver
       </Text>
-      {(d?.subscription?.intervals ?? []).map((i) => (
+      {loading ? [0, 1, 2].map((i) => <Skeleton key={i} height={50} radius={radius.md} />) : null}
+      {(loading ? [] : d?.subscription?.intervals ?? []).map((i) => (
         <Press key={i.days} onPress={() => setDays(i.days)} haptic="selection" style={{ borderRadius: radius.md, borderWidth: 1.5, borderColor: days === i.days ? palette.red : c.line, padding: 14, backgroundColor: c.surface }}>
           <Text variant="bodyStrong">{i.label}</Text>
         </Press>

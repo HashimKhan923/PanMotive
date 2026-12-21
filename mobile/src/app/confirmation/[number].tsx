@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
@@ -11,6 +10,7 @@ import type { Order } from '@/app/order/[number]';
 import { useSession } from '@/state/session';
 import { Button } from '@/ui/Button';
 import { Icon } from '@/ui/Icon';
+import { LazyImage } from '@/ui/LazyImage';
 import { haptic } from '@/ui/Press';
 import { formatUsPhone } from '@/ui/phone';
 import { money } from '@/ui/Price';
@@ -18,6 +18,7 @@ import { Text } from '@/ui/Text';
 import { easeOut, timing } from '@/theme/motion';
 import { useTheme } from '@/theme/theme';
 import { palette, radius } from '@/theme/tokens';
+import { RowsSkeleton } from '@/ui/Skeleton';
 
 type Status = { number: string; status: string; paid: boolean; total: number };
 
@@ -132,6 +133,7 @@ export default function ConfirmationScreen() {
         ))}
       </Animated.View>
 
+      {detail.isLoading ? <RowsSkeleton rows={2} /> : null}
       {o ? (
         <Animated.View entering={FadeIn.duration(320).easing(easeOut)}>
           <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }]}>
@@ -141,7 +143,7 @@ export default function ConfirmationScreen() {
             {o.items.map((it, i) => (
               <View key={it.id} style={[styles.item, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line }]}>
                 {it.image ? (
-                  <Image source={it.image} style={[styles.img, { backgroundColor: c.surface2 }]} contentFit="cover" />
+                  <LazyImage source={it.image} style={[styles.img, { backgroundColor: c.surface2 }]} contentFit="cover" />
                 ) : (
                   <View style={[styles.img, { backgroundColor: c.surface2, alignItems: 'center', justifyContent: 'center' }]}>
                     <Icon name="package" size={22} color={c.muted} />
