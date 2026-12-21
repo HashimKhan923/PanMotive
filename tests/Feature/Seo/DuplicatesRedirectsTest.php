@@ -79,6 +79,7 @@ class DuplicatesRedirectsTest extends TestCase
     {
         $a = $this->listing($this->seller('Alpha Parts'), ['part_number' => 'YF-AC18-SS', 'price' => 300]);
         $b = $this->listing($this->seller('Bravo Motors'), ['part_number' => 'YF-AC18-SS', 'price' => 280, 'sale_price' => 250]);
+        $soon = $this->listing($this->seller('Delta Co'), ['title' => 'COMING SOON | Civic Lip Kit', 'part_number' => 'D-1', 'price' => 90, 'quantity' => 0]);
         $thin = $this->listing($this->seller('Charlie Co'), ['part_number' => 'X-1', 'price' => 50, 'description' => '<p>Short.</p>']);
 
         $res = $this->get($this->site.'/feeds/google-shopping.xml')->assertOk();
@@ -87,6 +88,8 @@ class DuplicatesRedirectsTest extends TestCase
         $this->assertStringContainsString('<g:id>PM-'.$b->id.'</g:id>', $xml);           // main listing of the group
         $this->assertStringNotContainsString('<g:id>PM-'.$a->id.'</g:id>', $xml);        // its copy is left out
         $this->assertStringNotContainsString('<g:id>PM-'.$thin->id.'</g:id>', $xml);     // fails the quality gate
+        $this->assertStringNotContainsString('<g:id>PM-'.$soon->id.'</g:id>', $xml);     // not for sale yet
+        $this->assertStringContainsString('<g:external_seller_id>panmotive-seller-'.$b->seller->sellerProfile->id.'</g:external_seller_id>', $xml);
         $this->assertStringContainsString('<g:sale_price>250.00 USD</g:sale_price>', $xml);
         $this->assertStringContainsString('<g:brand>Yofer</g:brand>', $xml);
         $this->assertStringContainsString('utm_medium=free_listings', $xml);

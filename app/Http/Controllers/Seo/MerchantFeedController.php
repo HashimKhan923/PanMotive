@@ -51,6 +51,9 @@ class MerchantFeedController extends Controller
                     if (isset($hidden[$p->id]) || isset($copies[$p->id]) || ! $p->hasMedia('images')) {
                         continue;
                     }
+                    if ($p->quantity <= 0 && preg_match('/\bcoming soon\b/i', $p->title)) {
+                        continue; // announced, not for sale yet: Google only wants what can be bought
+                    }
                     $images = $p->getMedia('images');
                     $price = (float) $p->price;
                     $effective = $p->effectivePrice();
@@ -85,6 +88,8 @@ class MerchantFeedController extends Controller
                         .($p->weight_lbs > 0 ? '<g:shipping_weight>'.number_format((float) $p->weight_lbs, 2, '.', '').' lb</g:shipping_weight>' : '');
                     $handling = max(0, $p->effectiveHandlingDays());
                     $out .= '<g:min_handling_time>'.min($handling, 1).'</g:min_handling_time><g:max_handling_time>'.max(1, $handling).'</g:max_handling_time>'
+                        // Google asks marketplaces to say which seller each part comes from (never changes, no personal data).
+                        .'<g:external_seller_id>panmotive-seller-'.($p->seller?->sellerProfile?->id ?? 'u'.$p->seller_id).'</g:external_seller_id>'
                         .'<g:custom_label_0>'.$x($p->seller?->sellerProfile?->business_name).'</g:custom_label_0>'
                         .'</item>';
                 }
