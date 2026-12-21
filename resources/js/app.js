@@ -458,11 +458,13 @@ window.addEventListener('alpine:init', () => {
        state and coupon as they change, and remembers the address on this device like the app does. */
     window.Alpine.data('paCheckout', (s) => ({
         a: s.address, errors: s.errors, d: s.cart, applied: s.coupon, coupon: '', useCredits: s.useCredits, paying: false, busy: false,
+        b: s.billing, same: s.billingSame,
         init() {
             let saved = {};
             try { saved = JSON.parse(localStorage.getItem('pm-checkout-address') || '{}') || {}; } catch (e) { /* private mode */ }
             if (!s.returned) Object.keys(this.a).forEach((k) => { if (saved[k]) this.a[k] = saved[k]; });
             this.$watch('a.state', (v) => { const up = v.toUpperCase().slice(0, 2); if (up !== v) { this.a.state = up; return; } if (up.length !== 1) this.quote(); });
+            this.$watch('b.state', (v) => { const up = v.toUpperCase().slice(0, 2); if (up !== v) this.b.state = up; });
             if (this.a.state.length === 2) this.quote();
             window.addEventListener('pageshow', () => { this.paying = false; });
         },

@@ -45,6 +45,19 @@ class CheckoutBillingAddressTest extends TestCase
             ->assertSee('Shipping address')->assertSee('Billing address')->assertSee('Same as shipping address');
     }
 
+    public function test_the_phone_checkout_has_both_addresses_and_shows_billing_errors_on_their_fields(): void
+    {
+        $this->actingAs($this->buyer)->get(route('checkout.index'))->assertOk()
+            ->assertSee('id="pc-line1"', false)->assertSee('id="pb-line1"', false)->assertSee('name="billing[postal_code]" x-model="b.postal_code"', false);
+
+        $this->actingAs($this->buyer)->from(route('checkout.index'))
+            ->post(route('checkout.store'), $this->shipping() + ['billing_same' => '0', 'billing' => ['name' => 'Jane Card', 'line1' => '', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '73301', 'country' => 'US']])
+            ->assertSessionHasErrors('billing.line1');
+        $html = $this->actingAs($this->buyer)->get(route('checkout.index'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('<p class="pa-bad pa-small-s" role="alert">', $html); // on the field, not a banner
+        $this->assertStringContainsString('Jane Card', $html); // what they typed is kept
+    }
+
     public function test_same_as_shipping_copies_the_shipping_address(): void
     {
         $this->actingAs($this->buyer)->post(route('checkout.store'), $this->shipping() + ['billing_same' => '1'])->assertOk();

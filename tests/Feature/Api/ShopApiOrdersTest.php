@@ -106,6 +106,29 @@ class ShopApiOrdersTest extends TestCase
         $this->app_(['X-Order-Access' => $access])->postJson("/api/shop/v1/orders/{$number}/pay")->assertOk()->assertJsonPath('payment.client_secret', 'pi_secret_again');
     }
 
+    public function test_app_checkout_takes_a_separate_billing_address_and_starts_with_the_last_address(): void
+    {
+        $this->fakeStripe();
+        $p = $this->product();
+        $buyer = User::factory()->create(['name' => 'Sam Driver']);
+        $auth = ['Authorization' => 'Bearer '.$buyer->createToken('phone')->plainTextToken];
+        $this->app_()->getJson('/api/shop/v1/checkout/address')->assertOk()->assertExactJson(['address' => []]);
+        $this->app_($auth)->postJson('/api/shop/v1/cart/items', ['product_id' => $p->id])->assertOk();
+
+        foreach ([0, false] as $no) {
+            $this->app_($auth)->postJson('/api/shop/v1/checkout', $this->address(['billing_same' => $no]))
+                ->assertStatus(422)->assertJsonValidationErrors(['billing.name', 'billing.line1', 'billing.city', 'billing.state', 'billing.postal_code']);
+        }
+        $res = $this->app_($auth)->postJson('/api/shop/v1/checkout', $this->address(['billing_same' => 0, 'billing' => [
+            'name' => 'Sam Card', 'line1' => '9 Bank Ave', 'city' => 'Dallas', 'state' => 'TX', 'postal_code' => '75201', 'country' => 'US',
+        ]]))->assertCreated();
+
+        $order = Order::where('order_number', $res->json('order.number'))->firstOrFail();
+        $this->assertSame('1 Main St', $order->shipping_address['line1']);
+        $this->assertSame('9 Bank Ave', $order->billing_address['line1']);
+        $this->app_($auth)->getJson('/api/shop/v1/checkout/address')->assertOk()->assertJsonPath('address.line1', '1 Main St')->assertJsonPath('address.city', 'Austin');
+    }
+
     public function test_checkout_is_refused_while_the_admin_has_paused_it(): void
     {
         $this->fakeStripe();

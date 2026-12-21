@@ -127,6 +127,12 @@ class CartController extends Controller
             : response()->json(['valid' => false, 'message' => $result['message']], 422);
     }
 
+    /** Where the buyer's last order went, so checkout starts filled in like the website's. */
+    public function startingAddress(Request $request): JsonResponse
+    {
+        return response()->json(['address' => (object) CheckoutService::startingAddress($request->user())]);
+    }
+
     /**
      * Place the order. Returns the order and, unless store credit covered it all, the Stripe payment
      * for the app's payment sheet. The order is paid once Stripe confirms (webhook) — the app then

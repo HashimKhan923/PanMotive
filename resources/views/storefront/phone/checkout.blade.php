@@ -12,6 +12,9 @@
         'coupon' => $d['coupon_discount'] > 0 ? $couponCode : null,
         'useCredits' => (bool) old('use_credits'),
         'returned' => old('line1') !== null,
+        // Billing address: same as shipping unless the buyer unticks it (the desktop checkout's second card).
+        'billing' => collect(['name', 'line1', 'line2', 'city', 'state', 'postal_code'])->mapWithKeys(fn ($k) => [$k => $val('billing.'.$k)])->all(),
+        'billingSame' => (string) old('billing_same', '1') !== '0',
         'signedIn' => (bool) $u,
         'quoteUrl' => route('checkout.quote'),
         'couponUrl' => route('checkout.apply-coupon'),
@@ -28,13 +31,14 @@
     if (! $u) {
         $fields[] = ['email', 'Email (for your receipt and tracking)', 'col-span-12', 'type="email" autocomplete="email" autocapitalize="none"', true];
     }
-    $known = array_merge(array_column($fields, 0));
+    $billingFields = collect($fields)->whereIn(0, ['name', 'line1', 'line2', 'city', 'state', 'postal_code']);
+    $known = array_merge(array_column($fields, 0), $billingFields->map(fn ($f) => 'billing.'.$f[0])->all());
     $other = collect($errors->getMessages())->except($known)->flatten()->first();
 @endphp
 <form method="POST" action="{{ route('checkout.store') }}" class="pa-flow md:hidden" x-data="paCheckout(@js($state))" @submit="submit($event)">
     @csrf
     <input type="hidden" name="country" value="US">
-    <input type="hidden" name="billing_same" value="1">
+    <input type="hidden" name="billing_same" value="1" :value="same ? 1 : 0">
     <input type="hidden" name="use_credits" :value="useCredits ? 1 : 0" value="0">
 
     @if (session('status'))
@@ -53,7 +57,7 @@
     @endguest
 
     <section class="pa-panel">
-        <h2 class="pa-panel-head"><x-ui.icon name="location" class="h-[18px] w-[18px]" /> Delivery</h2>
+        <h2 class="pa-panel-head"><x-ui.icon name="location" class="h-[18px] w-[18px]" /> Shipping address</h2>
         <div class="grid grid-cols-12 gap-2.5">
             @foreach ($fields as [$name, $label, $span, $attrs, $required])
                 <div class="{{ $span }}">
@@ -63,10 +67,38 @@
                     <p class="pa-err" x-show="errors.{{ $name }}" x-cloak x-text="errors.{{ $name }}" role="alert"></p>
                 </div>
             @endforeach
+            <div class="col-span-12">
+                <span class="pa-label">Country</span>
+                <p class="pa-input flex items-center opacity-60">United States</p>
+            </div>
         </div>
         <p class="pa-err !mt-2.5" x-show="(d.blocked || []).length" x-cloak role="alert">
             These can't be shipped to <span x-text="a.state"></span>: <span x-text="(d.blocked || []).join(', ')"></span>. Remove them or use another address.
         </p>
+    </section>
+
+    <section class="pa-panel">
+        <h2 class="pa-panel-head !mb-1"><x-ui.icon name="dollar" class="h-[18px] w-[18px]" /> Billing address</h2>
+        <p class="pa-small pa-muted mb-3">The address linked to your card or payment method.</p>
+        <button type="button" class="pa-credit" role="checkbox" :aria-checked="same" :class="same && 'is-on'" @click="same = !same">
+            <span class="pa-check"><x-ui.icon name="check" class="h-3.5 w-3.5" x-show="same" /></span>
+            <span class="pa-small-s flex-1 text-left">Same as shipping address</span>
+        </button>
+        <div class="mt-3 grid grid-cols-12 gap-2.5" x-show="!same" x-cloak x-transition.opacity.duration.200ms>
+            @foreach ($billingFields as [$name, $label, $span, $attrs, $required])
+                <div class="{{ $span }}">
+                    <label for="pb-{{ $name }}" class="pa-label">{{ $name === 'name' ? 'Name on card' : $label }}</label>
+                    <input id="pb-{{ $name }}" name="billing[{{ $name }}]" x-model="b.{{ $name }}" {!! str_replace('autocomplete="', 'autocomplete="billing ', $attrs) !!} :disabled="same" @if ($required) :required="!same" @endif
+                           @input="delete errors['billing.{{ $name }}']" class="pa-input" :class="errors['billing.{{ $name }}'] && 'is-error'" :aria-invalid="!!errors['billing.{{ $name }}']">
+                    <p class="pa-err" x-show="errors['billing.{{ $name }}']" x-cloak x-text="errors['billing.{{ $name }}']" role="alert"></p>
+                </div>
+            @endforeach
+            <div class="col-span-12">
+                <span class="pa-label">Country</span>
+                <p class="pa-input flex items-center opacity-60">United States</p>
+                <input type="hidden" name="billing[country]" value="US" :disabled="same">
+            </div>
+        </div>
     </section>
 
     <section class="pa-panel">
@@ -141,4 +173,15 @@
         </button>
         <p class="pa-muted mt-2 text-center text-[11px] leading-4">Payment is held until delivery. Apple Pay, Google Pay and cards by Stripe.</p>
     </div>
+
+    {{-- The app's "placing your order" screen (mobile/src/motion/Processing.tsx) while the order is saved and Stripe opens. --}}
+    <template x-teleport="body">
+        <div class="pa-processing md:hidden" x-show="paying" x-cloak x-transition.opacity.duration.200ms role="status" aria-live="polite">
+            <x-ui.logo variant="symbol" class="h-10 w-auto" />
+            <p class="pa-h2 mt-6">Placing your order</p>
+            <p class="pa-small pa-muted mt-1">Saving your order and opening secure payment.</p>
+            <div class="pa-processing-bar" aria-hidden="true"><i></i></div>
+            <p class="pa-small pa-muted">Please keep this page open.</p>
+        </div>
+    </template>
 </form>

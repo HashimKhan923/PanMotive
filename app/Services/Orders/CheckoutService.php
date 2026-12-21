@@ -106,7 +106,7 @@ class CheckoutService
      */
     public static function billingRules(): array
     {
-        $req = 'required_if:billing_same,0';
+        $req = 'required_if:billing_same,0,false'; // the app may send a real JSON false
 
         return [
             'billing_same' => 'nullable|boolean',

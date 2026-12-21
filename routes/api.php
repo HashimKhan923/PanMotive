@@ -95,6 +95,7 @@ Route::prefix('shop/v1')->middleware([ShopApiContext::class, 'throttle:shop-api'
         Route::post('/cart/save-for-later', [Shop\CartController::class, 'saveForLater'])->name('cart.save');
         Route::post('/cart/bundles/{bundle}', [Shop\CartController::class, 'addBundle'])->name('cart.bundle');
         Route::post('/cart/coupon', [Shop\CartController::class, 'coupon'])->middleware('throttle:20,1')->name('cart.coupon');
+        Route::get('/checkout/address', [Shop\CartController::class, 'startingAddress'])->name('checkout.address');
         Route::post('/checkout', [Shop\CartController::class, 'checkout'])->middleware('throttle:checkout')->name('checkout');
         Route::get('/orders/{number}/status', [Shop\OrderController::class, 'status'])->name('orders.status');
         Route::post('/orders/track', [Shop\OrderController::class, 'track'])->middleware('throttle:10,1')->name('orders.track');
