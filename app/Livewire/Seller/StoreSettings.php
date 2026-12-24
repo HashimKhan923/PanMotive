@@ -148,8 +148,12 @@ class StoreSettings extends Component
     {
         $profile = auth()->user()->sellerProfile;
 
-        if (! $profile->stripe_account_id) {
-            $profile->update(['stripe_account_id' => $stripe->createConnectedAccount(auth()->user(), $profile)]);
+        // No account yet, or only the demo data's made-up one: open a real Stripe account.
+        if (! $profile->stripe_account_id || $profile->hasDemoPayoutAccount()) {
+            $profile->update([
+                'stripe_account_id' => $stripe->createConnectedAccount(auth()->user(), $profile),
+                'stripe_onboarding_complete' => false,
+            ]);
         }
 
         $this->redirect($stripe->generateOnboardingLink($profile->stripe_account_id), navigate: false);

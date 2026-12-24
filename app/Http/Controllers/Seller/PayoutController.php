@@ -22,7 +22,9 @@ class PayoutController extends Controller
         if ($profile?->payouts_held) {
             $blockers[] = ['title' => 'Payouts are on hold', 'body' => 'Panmotive has paused your payouts: '.$profile->payouts_held_reason.'. Your earnings are safe.', 'url' => route('seller.support.index'), 'cta' => 'Contact support'];
         }
-        if (! $profile?->stripe_account_id || ! $profile->stripe_onboarding_complete) {
+        if ($profile?->hasDemoPayoutAccount()) {
+            $blockers[] = ['title' => 'Connect your real payout account', 'body' => 'This store has a demo payout account from test data, so released money can\'t reach a bank.', 'url' => route('seller.onboarding.start'), 'cta' => 'Connect now'];
+        } elseif (! $profile?->stripe_account_id || ! $profile->stripe_onboarding_complete) {
             $blockers[] = ['title' => 'Connect your payout account', 'body' => 'Set up Stripe so we can transfer your earnings to your bank.', 'url' => route('seller.onboarding.start'), 'cta' => 'Connect now'];
         }
         if (config('marketplace.kyc.enforce_payouts')

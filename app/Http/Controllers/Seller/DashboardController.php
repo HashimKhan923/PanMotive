@@ -26,8 +26,10 @@ class DashboardController extends Controller
             'active_listings' => Product::where('seller_id', $sellerId)->where('status', 'active')->count(),
             'pending_orders' => OrderItem::where('seller_id', $sellerId)->where('status', OrderStatus::Paid->value)->count(),
             'to_ship' => OrderItem::where('seller_id', $sellerId)->where('status', OrderStatus::SellerAccepted->value)->count(),
+            // Same rule as "This month" (every real sale, delivered or not), so lifetime is never smaller.
             'lifetime_sales' => (float) OrderItem::where('seller_id', $sellerId)
-                ->whereIn('status', [OrderStatus::Delivered->value, OrderStatus::PayoutReleased->value])->sum('line_total'),
+                ->whereNotIn('status', [OrderStatus::Placed->value, OrderStatus::Cancelled->value, OrderStatus::Refunded->value])
+                ->sum('line_total'),
             'month_sales' => (float) OrderItem::where('seller_id', $sellerId)
                 ->where('created_at', '>=', now()->startOfMonth())
                 // Real sales only — not unpaid checkouts, cancellations or refunds.

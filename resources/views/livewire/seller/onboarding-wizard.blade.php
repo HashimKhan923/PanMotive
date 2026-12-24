@@ -48,15 +48,7 @@
         @elseif ($step === 2)
             <form wire:submit="saveShippingSettings" class="space-y-4">
                 <div>
-                    <label class="label" for="ob-carrier">Default carrier</label>
-                    <select id="ob-carrier" wire:model="shipping_default_carrier" class="input">
-                        <option value="usps">USPS</option>
-                        <option value="ups">UPS</option>
-                        <option value="fedex">FedEx</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="label" for="ob-proc">Processing time</label>
+                    <label class="label" for="ob-proc">How soon you ship after an order</label>
                     <select id="ob-proc" wire:model="shipping_processing_days" class="input">
                         <option value="1-2">1–2 business days</option>
                         <option value="3-5">3–5 business days</option>

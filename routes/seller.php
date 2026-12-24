@@ -51,7 +51,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     Route::get('/onboarding', OnboardingWizard::class)->name('seller.onboarding.start');
-    Route::get('/onboarding/pending', fn () => view('seller.onboarding-pending'))->name('seller.onboarding.pending');
+    // An approved store opening an old "under review" link goes to its dashboard instead.
+    Route::get('/onboarding/pending', fn () => auth()->user()->sellerProfile?->status === 'approved'
+        ? redirect()->route('seller.dashboard')
+        : view('seller.onboarding-pending'))->name('seller.onboarding.pending');
 
     // Team invitation accept — the invitee is not a seller yet, so this sits outside the seller group.
     Route::get('/team/accept/{token}', [TeamController::class, 'accept'])->name('seller.team.accept');

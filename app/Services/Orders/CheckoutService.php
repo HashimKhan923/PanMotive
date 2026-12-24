@@ -67,7 +67,13 @@ class CheckoutService
             'line1' => 'required|string|max:255',
             'line2' => 'nullable|string|max:255',
             'city' => 'required|string|max:120',
-            'state' => 'required|string|max:120',
+            // A real US state or territory ("TX" or "Texas"): state shipping rules (CARB, Alaska &
+            // Hawaii, surcharges) and sales tax depend on it.
+            'state' => ['required', 'string', 'max:120', function ($attr, $value, $fail) {
+                if (! in_array(ShippingEstimateService::normalizeState((string) $value), \App\Livewire\Seller\ShippingPolicies::US_STATES, true)) {
+                    $fail('Enter a US state, like TX or Texas.');
+                }
+            }],
             'postal_code' => 'required|string|max:20',
             // We only ship inside the US: the country is fixed, and the delivery phone must be a US number.
             'country' => 'nullable|string|in:US,us',

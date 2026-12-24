@@ -161,6 +161,6 @@ class MoneyPayoutsTest extends TestCase
         $this->assertContains($health['overall'], ['green', 'amber', 'red']);
         $this->assertCount(4, $health['signals']);
 
-        $this->actingAs($seller)->get(route('seller.dashboard'))->assertOk()->assertSee('Store health');
+        $this->actingAs($seller)->get(route('seller.dashboard'))->assertOk()->assertSee('Shipping &amp; service', false);
     }
 }

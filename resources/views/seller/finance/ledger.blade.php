@@ -81,9 +81,9 @@
                             <td class="py-2"><span class="pill capitalize">{{ str_replace('_', ' ', $e['type']) }}</span></td>
                             <td class="py-2 font-mono text-xs">{{ $e['ref'] }}</td>
                             <td class="py-2">{{ $e['description'] }}</td>
-                            <td class="py-2 text-right">{{ $e['gross'] != 0 ? '$'.number_format($e['gross'], 2) : '—' }}</td>
-                            <td class="py-2 text-right text-muted">{{ $e['fee'] != 0 ? '$'.number_format($e['fee'], 2) : '—' }}</td>
-                            <td class="py-2 text-right font-semibold {{ $e['net'] < 0 ? 'text-rose-500' : '' }}">${{ number_format($e['net'], 2) }}</td>
+                            <td class="py-2 text-right">{{ $e['gross'] != 0 ? ($e['gross'] < 0 ? '−' : '').'$'.number_format(abs($e['gross']), 2) : '—' }}</td>
+                            <td class="py-2 text-right text-muted">{{ $e['fee'] != 0 ? ($e['fee'] < 0 ? '−' : '').'$'.number_format(abs($e['fee']), 2) : '—' }}</td>
+                            <td class="py-2 text-right font-semibold {{ $e['net'] < 0 ? 'text-rose-500' : '' }}">{{ $e['net'] < 0 ? '−' : '' }}${{ number_format(abs($e['net']), 2) }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="7" class="py-10 text-center text-muted">No transactions in this period.</td></tr>

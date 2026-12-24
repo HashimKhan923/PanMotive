@@ -50,6 +50,12 @@ class SellerProfile extends Model
         'vacation_pause_sales' => 'boolean',
     ];
 
+    /** A made-up payout account from the demo data (acct_demo_…): no real bank behind it. */
+    public function hasDemoPayoutAccount(): bool
+    {
+        return str_starts_with((string) $this->stripe_account_id, 'acct_demo');
+    }
+
     /** Store-wide handling time in business days (upper end of the chosen range). */
     public function handlingDays(): int
     {

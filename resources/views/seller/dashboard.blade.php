@@ -41,7 +41,7 @@
     <a href="{{ route('seller.scorecard.index') }}" class="card lift flex flex-wrap items-center gap-x-6 gap-y-2 p-4" data-reveal>
         <span class="flex items-center gap-2 font-semibold">
             <span class="h-2.5 w-2.5 rounded-full {{ $lightHex[$health['overall']] }} {{ $health['overall'] !== 'green' ? 'animate-pulse' : '' }}"></span>
-            Store health: {{ ['green' => 'Good standing', 'amber' => 'Watch these', 'red' => 'Needs attention'][$health['overall']] }}
+            Shipping &amp; service: {{ ['green' => 'On track', 'amber' => 'Watch these', 'red' => 'Needs attention'][$health['overall']] }}
         </span>
         @foreach ($health['signals'] as $s)
             <span class="flex items-center gap-1.5 text-xs text-muted">

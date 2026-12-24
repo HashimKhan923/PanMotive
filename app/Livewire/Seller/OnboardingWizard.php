@@ -68,6 +68,9 @@ class OnboardingWizard extends Component
      */
     private function payoutConnected(SellerProfile $profile): bool
     {
+        if ($profile->hasDemoPayoutAccount()) {
+            return false; // demo data's made-up account: the seller still needs a real one
+        }
         if ($profile->stripe_account_id && ! $profile->stripe_onboarding_complete) {
             $this->stripeStarted = true;
             try {
@@ -150,9 +153,9 @@ class OnboardingWizard extends Component
     {
         $profile = auth()->user()->sellerProfile;
 
-        if (! $profile->stripe_account_id) {
+        if (! $profile->stripe_account_id || $profile->hasDemoPayoutAccount()) {
             $accountId = $stripe->createConnectedAccount(auth()->user(), $profile);
-            $profile->update(['stripe_account_id' => $accountId]);
+            $profile->update(['stripe_account_id' => $accountId, 'stripe_onboarding_complete' => false]);
         }
 
         $onboardingUrl = $stripe->generateOnboardingLink($profile->stripe_account_id);

@@ -1,6 +1,7 @@
 <div class="w-full">
     <h1 class="text-2xl font-bold">Account health</h1>
-    <p class="mt-1 text-sm text-muted">Policy standing, violations and buyer claims. Keeping this green protects your search placement and payouts.</p>
+    <p class="mt-1 text-sm text-muted">Policy standing, violations and buyer claims. Keeping this green protects your search placement and payouts.
+        Shipping speed, order defects and reply rate are on <a href="{{ route('seller.scorecard.index') }}" class="font-medium text-accent hover:underline">Performance &amp; tiers</a>.</p>
 
     {{-- standing --}}
     @php

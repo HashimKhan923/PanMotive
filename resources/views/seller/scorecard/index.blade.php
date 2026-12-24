@@ -49,10 +49,10 @@
             <x-ui.ring :value="max(0, 100 - $m['defect_rate'] * 6)" :display="$m['defect_rate']" tone="{{ $m['defect_rate'] <= 1.5 ? 'emerald' : ($m['defect_rate'] <= 3 ? 'amber' : 'rose') }}" label="Order defect rate" />
         </div>
         <div class="card grid place-items-center p-6">
-            <x-ui.ring :value="$m['response_rate']" :display="$m['response_rate']" tone="{{ $m['response_rate'] >= 85 ? 'emerald' : ($m['response_rate'] >= 70 ? 'amber' : 'rose') }}" label="Message response" :sub="$m['avg_response_hours'] !== null ? 'avg '.$m['avg_response_hours'].'h to reply' : null" />
+            <x-ui.ring :value="$m['response_rate']" :display="$m['response_rate']" tone="{{ $m['response_rate'] >= 85 ? 'emerald' : ($m['response_rate'] >= 70 ? 'amber' : 'rose') }}" label="Message response" :sub="$m['avg_response_hours'] === null ? null : ($m['avg_response_hours'] < 1 ? 'replies within an hour' : 'avg '.$m['avg_response_hours'].'h to reply')" />
         </div>
         <div class="card grid place-items-center p-6">
-            <x-ui.ring :value="min(100, $m['rating'] / 5 * 100)" :display="number_format($m['rating'], 1)" suffix="" tone="{{ $m['rating'] >= 4.5 ? 'emerald' : ($m['rating'] >= 4 ? 'amber' : 'rose') }}" label="Seller rating" :sub="$m['rating_count'].' ratings'" />
+            <x-ui.ring :value="min(100, $m['rating'] / 5 * 100)" :display="number_format($m['rating'], 1)" suffix="" tone="{{ ! $m['rating_count'] ? 'accent' : ($m['rating'] >= 4.5 ? 'emerald' : ($m['rating'] >= 4 ? 'amber' : 'rose')) }}" label="Seller rating" :sub="$m['rating_count'] ? $m['rating_count'].' '.Str::plural('rating', $m['rating_count']) : 'No ratings yet'" />
         </div>
     </div>
 

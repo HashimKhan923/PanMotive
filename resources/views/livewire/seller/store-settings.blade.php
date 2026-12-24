@@ -32,35 +32,20 @@
 
         <section class="card p-6">
             <h2 class="font-bold">Fulfilment</h2>
+            {{-- Shipping prices, free shipping and per-listing handling live in Shipping policies (one place). --}}
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div>
-                    <label class="label" for="ss-carrier">Default carrier</label>
-                    <select id="ss-carrier" wire:model="default_carrier" class="input">
-                        <option value="usps">USPS</option>
-                        <option value="ups">UPS</option>
-                        <option value="fedex">FedEx</option>
-                        <option value="dhl">DHL</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="label" for="ss-proc">Processing time</label>
+                    <label class="label" for="ss-proc">Default handling time</label>
                     <select id="ss-proc" wire:model="processing_days" class="input">
                         <option value="1-2">1–2 business days</option>
                         <option value="3-5">3–5 business days</option>
                         <option value="5-7">5–7 business days</option>
                     </select>
+                    <p class="mt-1 text-xs text-muted">Used when a listing (or its shipping policy) doesn't set its own handling time.</p>
                 </div>
-            </div>
-            <div class="mt-4 grid gap-4 sm:grid-cols-2">
-                <div>
-                    <label class="label" for="ss-handling">Handling fee ($)</label>
-                    <input id="ss-handling" type="number" step="0.01" wire:model="handling_fee" class="input">
-                    @error('handling_fee') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="label" for="ss-freeship">Free shipping over ($)</label>
-                    <input id="ss-freeship" type="number" step="0.01" wire:model="free_shipping_threshold" class="input" placeholder="No threshold">
-                    @error('free_shipping_threshold') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+                <div class="self-end rounded-xl bg-surface-2 p-3 text-xs text-muted">
+                    Shipping prices, free shipping and states you don't ship to are set in
+                    <a href="{{ route('seller.shipping.index') }}" class="font-semibold text-accent hover:underline">Shipping policies</a>.
                 </div>
             </div>
             <div class="mt-6 border-t border-line pt-4">
@@ -142,7 +127,10 @@
         <section class="card p-6">
             <h2 class="font-bold">Payouts</h2>
             <div class="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                @if ($profile->stripe_account_id && $profile->stripe_onboarding_complete)
+                @if ($profile->hasDemoPayoutAccount())
+                    <span class="text-amber-700 dark:text-amber-400">This store has a demo payout account from test data, so payouts can't reach a bank.</span>
+                    <button type="button" wire:click="connectStripe" class="btn-brand btn-sm">Connect your real Stripe account</button>
+                @elseif ($profile->stripe_account_id && $profile->stripe_onboarding_complete)
                     <span class="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
                         <x-ui.icon name="check" class="w-4 h-4" /> Connected ({{ $profile->stripe_account_id }})
                     </span>
