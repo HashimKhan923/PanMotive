@@ -10,7 +10,7 @@
         <span class="pill !bg-surface-2 !text-fg"><x-ui.icon name="sparkles" class="w-4 h-4" /> Live deals</span>
         <h1 class="text-2xl font-bold sm:text-3xl">Today's deals</h1>
     </div>
-    <p class="mt-1 text-sm text-muted" data-reveal>Prices drop while stock lasts. {{ $deals->total() }} parts on sale right now.</p>
+    <p class="mt-1 text-sm text-muted" data-reveal>Sale prices while stock lasts. {{ $deals->total() }} parts on sale right now.</p>
 
     @if ($dealOfDay)
         @php

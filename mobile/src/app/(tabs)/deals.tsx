@@ -69,7 +69,7 @@ export default function DealsScreen() {
               Today's deals
             </Text>
             <Text variant="small" tone="muted" style={{ marginTop: 2 }}>
-              {first?.total != null ? `Prices drop while stock lasts. ${first.total} parts on sale right now.` : 'Prices drop while stock lasts.'}
+              {first?.total != null ? `Sale prices while stock lasts. ${first.total} parts on sale right now.` : 'Sale prices while stock lasts.'}
             </Text>
             {loading ? <Skeleton height={220} radius={radius.xl} style={{ marginTop: 16 }} /> : first?.deal_of_the_day ? <DealOfTheDay p={first.deal_of_the_day} /> : null}
             <Text variant="h3" style={{ marginTop: 24, marginBottom: 12 }}>
@@ -84,7 +84,7 @@ export default function DealsScreen() {
               <CardSkeleton width={cardW} />
             </View>
           ) : (
-            <Empty icon="tag" title="No deals right now" body="Check back soon — sellers add new deals every day." />
+            <Empty icon="tag" title="No deals right now" body="Check back soon for new deals." />
           )
         }
         renderItem={({ item, index }) => (

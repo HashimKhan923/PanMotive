@@ -23,6 +23,17 @@ use Illuminate\Support\Facades\Cache;
 /** Browsing in the shopping app: home, categories, search + filters, product pages, deals. */
 class CatalogController extends Controller
 {
+    /** Which parts of the shop are switched on, so the app hides what would only lead to "not available". */
+    public function features(): JsonResponse
+    {
+        return response()->json([
+            'checkout' => \App\Services\Orders\CheckoutService::isOpen(),
+            'plus' => \App\Services\Membership\MembershipService::enabled(),
+            'guides' => \App\Models\Guide::published()->exists(),
+            'seller_signups' => (bool) config('marketplace.platform.seller_signups', true),
+        ]);
+    }
+
     /** Everything the home screen shows, in one call. */
     public function home(Request $request, \App\Services\Shop\HomeFeed $feed): JsonResponse
     {

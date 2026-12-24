@@ -249,7 +249,7 @@ export default function GarageScreen() {
 
 type VinMatch = { make: Item | null; model: Item | null };
 
-/** Point the camera at the VIN barcode (door jamb or windscreen), or type the 17 characters. */
+/** Point the camera at the VIN barcode (door jamb or windshield), or type the 17 characters. */
 function VinScanner({ onClose, onVehicle, onPartial }: { onClose: () => void; onVehicle: (v: Vehicle) => void; onPartial: (m: VinMatch) => void }) {
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
@@ -298,7 +298,7 @@ function VinScanner({ onClose, onVehicle, onPartial }: { onClose: () => void; on
             Scan your VIN
           </Text>
           <Text variant="small" style={{ color: 'rgba(255,255,255,0.75)' }} center>
-            Allow the camera to scan the barcode on the driver's door jamb or at the bottom of the windscreen.
+            Allow the camera to scan the barcode on the driver's door jamb or at the bottom of the windshield.
           </Text>
           <Button title="Allow camera" onPress={() => void requestPerm()} />
         </View>

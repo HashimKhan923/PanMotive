@@ -59,6 +59,7 @@ Route::prefix('shop/v1')->middleware([ShopApiContext::class, 'throttle:shop-api'
 
         // Browsing (guests welcome)
         Route::get('/home', [Shop\CatalogController::class, 'home'])->name('home');
+        Route::get('/features', [Shop\CatalogController::class, 'features'])->name('features');
         Route::get('/categories', [Shop\CatalogController::class, 'categories'])->name('categories');
         Route::get('/products', [Shop\CatalogController::class, 'products'])->name('products');
         Route::get('/products/by-ids', [Shop\CatalogController::class, 'byIds'])->name('products.ids');

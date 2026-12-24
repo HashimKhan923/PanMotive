@@ -56,6 +56,7 @@ class CartSummary
             'credits_available' => round((float) $q['credits_available'], 2),
             'blocked' => $q['blocked_titles'],
             'tax_note' => $q['tax_collecting'] ? 'Sales tax is added at checkout.' : null,
+            'checkout_open' => \App\Services\Orders\CheckoutService::isOpen(),
             'fit' => $q['fit'],
             'estimated_total' => $q['estimated_total'],
         ];

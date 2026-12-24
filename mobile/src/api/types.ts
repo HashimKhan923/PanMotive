@@ -188,6 +188,8 @@ export type Cart = {
   credits_available: number;
   blocked: string[];
   tax_note: string | null;
+  /** False while the admin has checkout switched off. */
+  checkout_open?: boolean;
   fit: { vehicle: string | null; covered: number; total: number; lines: Record<string, boolean> };
   estimated_total: number;
   message?: string;

@@ -13,6 +13,7 @@ import { FormScreen } from '@/ui/FormScreen';
 import { Icon } from '@/ui/Icon';
 import { Logo } from '@/ui/Logo';
 import { money } from '@/ui/Price';
+import { Empty } from '@/ui/Section';
 import { Text } from '@/ui/Text';
 import { toast } from '@/ui/Toast';
 import { useTheme } from '@/theme/theme';
@@ -20,9 +21,9 @@ import { radius } from '@/theme/tokens';
 import { useSoftLoading } from '@/ui/useSoftLoading';
 import { processing } from '@/motion/Processing';
 
-type Plus = { price: number; term_months: number; perks: string[]; active: boolean; until: string | null; auto_renew: boolean; wallet_balance: number | null; wallet_covers?: boolean; card?: { brand: string | null; last4: string } | null };
+type Plus = { enabled?: boolean; price: number; term_months: number; perks: string[]; active: boolean; until: string | null; auto_renew: boolean; wallet_balance: number | null; wallet_covers?: boolean; card?: { brand: string | null; last4: string } | null };
 
-/** Panmotive Plus: free shipping on every order and extra cashback. Paid by card (saved for renewal) or wallet credit. */
+/** Panmotive Plus: extra cashback on every order (shipping is always the seller's own price). Paid by card (saved for renewal) or wallet credit. Hidden while the admin has Plus switched off. */
 export default function PlusScreen() {
   const { c } = useTheme();
   const qc = useQueryClient();
@@ -68,7 +69,15 @@ export default function PlusScreen() {
     },
   });
 
-  const perks = p?.perks.length ? p.perks : ['Free shipping on every order, no minimum', '2% extra cashback on all purchases', 'Members-only pricing and early deal access', 'Priority support'];
+  const perks = p?.perks.length ? p.perks : ['2% extra cashback on all purchases'];
+
+  if (p && p.enabled === false && !p.active) {
+    return (
+      <FormScreen title="Panmotive Plus">
+        <Empty icon="sparkles" title="Panmotive Plus isn't available right now" body="Cashback on delivered orders still goes to your wallet." />
+      </FormScreen>
+    );
+  }
 
   return (
     <View style={{ flex: 1 }}>
@@ -96,7 +105,7 @@ export default function PlusScreen() {
           <View style={styles.cut} />
           <Logo variant="symbol" height={36} />
           <Text variant="h1" style={{ color: '#fff', marginTop: 14 }}>
-            {p?.active ? 'You\'re a Plus member' : 'Free shipping. Every order.'}
+            {p?.active ? 'You\'re a Plus member' : 'Extra cashback on every order.'}
           </Text>
           <Text variant="body" style={{ color: 'rgba(255,255,255,0.8)', marginTop: 4 }}>
             {p?.active && p.until

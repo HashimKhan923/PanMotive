@@ -5,7 +5,7 @@
     <div class="pa-gutter pt-3">
         <span class="pa-live"><span class="pa-live-dot"></span>LIVE DEALS</span>
         <h1 class="pa-h1 mt-2.5">Today's deals</h1>
-        <p class="pa-small pa-muted mt-0.5">Prices drop while stock lasts. {{ $deals->total() }} parts on sale right now.</p>
+        <p class="pa-small pa-muted mt-0.5">Sale prices while stock lasts. {{ $deals->total() }} parts on sale right now.</p>
 
         @if ($dotdCard && $deals->currentPage() === 1)
             @php($p = $dotdCard)
@@ -52,7 +52,7 @@
         <div class="pa-empty">
             <span class="pa-empty-icon"><x-ui.icon name="tag" class="h-7 w-7" /></span>
             <p class="pa-h3 mt-4">No deals right now</p>
-            <p class="pa-small pa-muted mt-1">Check back soon — sellers add new deals every day.</p>
+            <p class="pa-small pa-muted mt-1">Check back soon for new deals.</p>
         </div>
     @else
         <x-phone.grid :products="$cards" :next="$deals->nextPageUrl()" />

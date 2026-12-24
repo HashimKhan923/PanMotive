@@ -141,6 +141,16 @@ class StorefrontClarityTest extends TestCase
         $this->withToken($token)->getJson('/api/shop/v1/plus')->assertOk()->assertJsonPath('enabled', false);
     }
 
+    public function test_app_is_told_what_is_switched_off(): void
+    {
+        $this->getJson('/api/shop/v1/features')->assertOk()
+            ->assertJson(['checkout' => true, 'plus' => true, 'guides' => false]);
+
+        config(['marketplace.platform.checkout_enabled' => false, 'marketplace.plus.enabled' => false]);
+        $this->getJson('/api/shop/v1/features')->assertOk()->assertJson(['checkout' => false, 'plus' => false]);
+        $this->getJson('/api/shop/v1/cart')->assertOk()->assertJsonPath('checkout_open', false);
+    }
+
     public function test_account_loyalty_tile_says_what_the_tier_gives(): void
     {
         $buyer = User::factory()->create(['loyalty_tier' => 'bronze', 'lifetime_spend' => 100]);

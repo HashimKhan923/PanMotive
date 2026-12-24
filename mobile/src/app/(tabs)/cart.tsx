@@ -276,7 +276,16 @@ function Summary({ cart }: { cart: Cart }) {
           {cart.tax_note ? ' · tax at checkout' : ''}
         </Text>
       </View>
-      <Button title="Checkout" iconRight="arrow-right" size="lg" onPress={() => router.push('/checkout')} />
+      {cart.checkout_open === false ? (
+        <View style={{ alignItems: 'flex-end', maxWidth: 170 }}>
+          <Button title="Checkout closed" size="lg" disabled onPress={() => undefined} />
+          <Text variant="small" tone="muted" style={{ fontSize: 11, marginTop: 4, textAlign: 'right' }}>
+            Orders can't be placed yet. Your cart is saved.
+          </Text>
+        </View>
+      ) : (
+        <Button title="Checkout" iconRight="arrow-right" size="lg" onPress={() => router.push('/checkout')} />
+      )}
     </Animated.View>
   );
 }

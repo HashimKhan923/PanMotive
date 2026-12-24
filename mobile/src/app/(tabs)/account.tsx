@@ -7,6 +7,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { get, post } from '@/api/client';
+import { useFeatures } from '@/api/features';
 import type { User } from '@/api/types';
 import { usePrefs } from '@/state/prefs';
 import { useGarage, useSession } from '@/state/session';
@@ -28,6 +29,7 @@ export default function AccountScreen() {
   const { c, dark } = useTheme();
   const insets = useSafeAreaInsets();
   const qc = useQueryClient();
+  const features = useFeatures();
   const { token, user, setUser, signOut } = useSession();
   const vehicle = useGarage((s) => s.vehicle);
   const compare = usePrefs((s) => s.compare);
@@ -66,7 +68,7 @@ export default function AccountScreen() {
       title: 'Money',
       items: [
         { icon: 'dollar', label: 'Wallet & cashback', to: '/wallet' },
-        { icon: 'sparkles', label: 'Panmotive Plus', to: '/plus', guest: true },
+        ...(features.plus ? [{ icon: 'sparkles', label: 'Panmotive Plus', to: '/plus' as Href, guest: true }] : []),
         { icon: 'refresh', label: 'Subscribe & Save', to: '/subscriptions' },
         { icon: 'users', label: 'Affiliate links', to: '/affiliates' },
       ],
@@ -83,7 +85,7 @@ export default function AccountScreen() {
       title: 'Help',
       items: [
         { icon: 'shield', label: 'Fit Guarantee', to: '/fit-guarantee', guest: true },
-        { icon: 'list', label: 'Buying guides', to: '/guides', guest: true },
+        ...(features.guides ? [{ icon: 'list', label: 'Buying guides', to: '/guides' as Href, guest: true }] : []),
         { icon: 'help', label: 'Help & support chat', to: '/help', guest: true },
         { icon: 'mail', label: 'Email support', guest: true, onPress: () => void Linking.openURL('mailto:support@panmotive.com') },
         { icon: 'info', label: 'Privacy policy', web: 'https://panmotive.com/privacy', guest: true },

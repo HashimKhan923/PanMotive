@@ -15,7 +15,7 @@ import { Text } from '@/ui/Text';
 import { palette } from '@/theme/tokens';
 
 const SLIDES = [
-  { icon: 'vehicle', title: 'The right part,\nevery time.', body: 'Add your vehicle once. Every part then shows whether it fits.' },
+  { icon: 'vehicle', title: 'The right part,\nevery time.', body: 'Add your vehicle once. Parts then show whether the seller lists them for it.' },
   { icon: 'shield', title: 'Payment held\nuntil delivery.', body: 'Sellers are paid after your order arrives. Parts listed for your vehicle are covered by the Fit Guarantee.' },
   { icon: 'sparkles', title: 'Cashback on\nevery delivery.', body: 'Earn wallet credit on delivered orders and spend it at checkout.' },
 ];
