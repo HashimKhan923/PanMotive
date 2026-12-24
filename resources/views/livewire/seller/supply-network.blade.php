@@ -176,6 +176,7 @@
             <p class="font-semibold">Where shoppers see your resold parts</p>
             <ul class="mt-2 list-disc space-y-1 pl-5 text-muted">
                 <li>On <a href="{{ route('sellers.show', auth()->user()->sellerProfile) }}" target="_blank" class="font-medium text-accent hover:underline">your store page</a>, and on each part's own page (click a part above). Its page says "Sold by" your store and "Ships from" the supplier, because the supplier sends the parcel.</li>
+                <li>On the supplier's own page for that part, in the "Also sold by" box, with your store's name and a link to your listing.</li>
                 <li>Through links you share: social posts, ads, emails, your link-in-bio.</li>
                 <li>Not in Panmotive's search and category pages. There, each part shows once, from the store that owns it, so buyers don't see the same part twice.</li>
             </ul>

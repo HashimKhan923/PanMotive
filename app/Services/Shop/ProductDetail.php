@@ -94,6 +94,8 @@ class ProductDetail
                 'savings' => round($b->savings(), 2), 'products' => $present->cards($b->products),
             ])->values(),
             'seller' => $sp ? $present->seller($sp) + ['id' => $product->seller_id] : null,
+            // Other stores selling this part (resellers + same part listed by others), best first.
+            'other_offers' => app(OtherOffers::class)->for($product)->all(),
             'reviews' => [
                 'average' => round((float) $product->avg_rating, 1),
                 'count' => (int) $product->reviews_count,

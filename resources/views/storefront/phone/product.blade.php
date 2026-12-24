@@ -195,6 +195,27 @@
             </a>
         @endif
 
+        {{-- Other stores selling this part, best first (same box as the website's "Also sold by"). --}}
+        @if (! empty($d['other_offers']))
+            @php($offers = collect($d['other_offers']))
+            <div class="pa-box gap-1" x-data="{ all: false }">
+                <p class="pa-body-s">Also sold by {{ $offers->count() }} other {{ Str::plural('store', $offers->count()) }}</p>
+                @foreach ($offers as $o)
+                    <a href="{{ route('products.show', $o['slug']) }}" class="flex items-center gap-2 border-t border-line pt-2 first-of-type:border-0" @if ($loop->index >= 3) x-show="all" x-cloak @endif>
+                        <span class="min-w-0 flex-1">
+                            <span class="pa-small-s block">{{ $o['store'] }}@if ($o['rating_count']) <span class="pa-small pa-muted">· {{ number_format($o['rating'], 1) }}★</span>@endif</span>
+                            <span class="pa-small pa-muted block">{{ collect([$o['paused'] ? 'Away' : ($o['in_stock'] ? 'In stock' : 'Out of stock'), $o['shipping'] <= 0 ? 'Free shipping' : '+$' . number_format($o['shipping'], 2) . ' shipping', $o['ships_from'] ? 'Ships from ' . $o['ships_from'] : null])->filter()->join(' · ') }}</span>
+                        </span>
+                        <span class="pa-body-s tabular-nums">${{ number_format($o['price'], 2) }}</span>
+                        <x-ui.icon name="chevron-right" class="h-5 w-5 text-muted" />
+                    </a>
+                @endforeach
+                @if ($offers->count() > 3)
+                    <button type="button" x-show="!all" @click="all = true" class="pa-small-s pt-1 text-left text-accent">Show all {{ $offers->count() }}</button>
+                @endif
+            </div>
+        @endif
+
         <div class="pa-box grid grid-cols-2 gap-y-2.5">
             @foreach ([['shield', 'Payment held until delivery'], ['sparkles', 'Cashback on delivery'], ['refresh', $d['returns']['window_days'] . '-day returns'], ['check', 'Verified seller']] as [$icon, $label])
                 <span class="flex items-center gap-2"><x-ui.icon :name="$icon" class="h-4 w-4 shrink-0" /><span class="pa-small">{{ $label }}</span></span>

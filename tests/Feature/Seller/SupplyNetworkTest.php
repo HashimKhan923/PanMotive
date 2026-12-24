@@ -188,7 +188,36 @@ class SupplyNetworkTest extends TestCase
         \Livewire\Livewire::actingAs($this->withTwoFactor($this->reseller))->test(\App\Livewire\Seller\ProductList::class)
             ->assertSee('You also resell 1 part from other stores');
         \Livewire\Livewire::actingAs($this->reseller)->test(\App\Livewire\Seller\SupplyNetwork::class, ['tab' => 'listings'])
-            ->assertSee('Where shoppers see your resold parts')->assertSee(route('sellers.show', $this->reseller->sellerProfile));
+            ->assertSee('Where shoppers see your resold parts')->assertSee(route('sellers.show', $this->reseller->sellerProfile))
+            ->assertSee('Also sold by');
+    }
+
+    public function test_the_suppliers_page_lists_stores_that_resell_it_but_the_resellers_page_does_not_send_buyers_away(): void
+    {
+        $copy = $this->connectAndAdd();
+
+        // Supplier's page: the supplier is the seller, the reseller shows under "Also sold by".
+        $offers = app(\App\Services\Shop\OtherOffers::class)->for($this->part->fresh());
+        $this->assertCount(1, $offers);
+        $this->assertSame($copy->slug, $offers[0]['slug']);
+        $this->assertTrue($offers[0]['resold']);
+        $this->assertSame('AutoPro Warehouse', $offers[0]['ships_from']);
+        $this->assertEquals(round($this->part->effectivePrice(), 2), $offers[0]['price']);
+        $this->get(route('products.show', $this->part->slug))->assertOk()
+            ->assertSee('Also sold by 1 other store')->assertSee('Hirev Sports')->assertSee('Ships from AutoPro Warehouse')
+            ->assertSee(route('products.show', $copy->slug));
+
+        // Reseller's page: the reseller stays the seller; no list of other stores.
+        $this->get(route('products.show', $copy->slug))->assertOk()->assertDontSee('Also sold by');
+        $this->assertCount(0, app(\App\Services\Shop\OtherOffers::class)->for($copy->fresh()));
+
+        // Phone page + app data carry the same list.
+        $detail = app(\App\Services\Shop\ProductDetail::class)->detail($this->part->fresh()->load('media', 'seller.sellerProfile', 'activeVariants', 'volumeDiscounts', 'attributeValues', 'fitments'));
+        $this->assertSame('Hirev Sports', $detail['other_offers'][0]['store']);
+
+        // Partnership ended: the reseller is gone from the supplier's page.
+        $this->supply()->end(SupplyConnection::firstOrFail(), $this->supplier);
+        $this->assertCount(0, app(\App\Services\Shop\OtherOffers::class)->for($this->part->fresh()));
     }
 
     public function test_ending_the_partnership_or_switching_off_takes_copies_off_sale(): void

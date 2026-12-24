@@ -63,7 +63,7 @@ class DuplicatesRedirectsTest extends TestCase
 
         $this->get(route('products.show', $a->slug))->assertOk()
             ->assertSee('<link rel="canonical" href="'.route('products.show', $b->slug).'">', false)
-            ->assertSee('Also sold by 1 other seller')->assertSee('Bravo Motors')->assertSee('$280.00');
+            ->assertSee('Also sold by 1 other store')->assertSee('Bravo Motors')->assertSee('$280.00');
         $this->get(route('products.show', $b->slug))->assertOk()
             ->assertSee('<link rel="canonical" href="'.route('products.show', $b->slug).'">', false)
             ->assertSee('Alpha Parts');
