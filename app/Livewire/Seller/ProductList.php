@@ -328,6 +328,8 @@ class ProductList extends Component
             'total' => $counts->sum(),
             'templates' => auth()->user()->productTemplates()->latest()->get(),
             'canManage' => SellerContext::can('products.manage'),
+            // Parts resold from other stores live in Supply Network, not in this list.
+            'resold' => Product::where('seller_id', auth()->id())->whereNotNull('source_product_id')->count(),
             'notOnGoogle' => \App\Support\Seo\ListingSeo::hidden(auth()->id()),
         ]);
     }

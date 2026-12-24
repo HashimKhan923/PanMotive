@@ -3,6 +3,9 @@
         <div>
             <h1 class="text-2xl font-bold">Products</h1>
             <p class="mt-1 text-sm text-muted">{{ $total }} {{ Str::plural('listing', $total) }} total</p>
+            @if ($resold)
+                <p class="mt-1 text-sm text-muted">You also resell {{ $resold }} {{ Str::plural('part', $resold) }} from other stores. They aren't listed here: see <a href="{{ route('seller.supply.index', ['tab' => 'listings']) }}" class="font-medium text-accent hover:underline">Supply Network → My resold listings</a>.</p>
+            @endif
         </div>
         <div class="flex flex-wrap gap-2">
             <button wire:click="exportCsv" class="btn-ghost btn-sm"><x-ui.icon name="external" class="w-4 h-4" /> Export CSV</button>

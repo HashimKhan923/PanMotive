@@ -183,6 +183,12 @@ class SupplyNetworkTest extends TestCase
             ->assertSee('Sold by')->assertSee('Hirev Sports')
             ->assertSee('AutoPro Warehouse')
             ->assertSee('rel="canonical" href="'.route('products.show', $this->part->slug).'"', false);
+
+        // The reseller's own pages say where those parts are.
+        \Livewire\Livewire::actingAs($this->withTwoFactor($this->reseller))->test(\App\Livewire\Seller\ProductList::class)
+            ->assertSee('You also resell 1 part from other stores');
+        \Livewire\Livewire::actingAs($this->reseller)->test(\App\Livewire\Seller\SupplyNetwork::class, ['tab' => 'listings'])
+            ->assertSee('Where shoppers see your resold parts')->assertSee(route('sellers.show', $this->reseller->sellerProfile));
     }
 
     public function test_ending_the_partnership_or_switching_off_takes_copies_off_sale(): void
