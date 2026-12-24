@@ -60,7 +60,7 @@ class DashboardController extends Controller
                 ->where('created_at', '>=', now()->startOfMonth())
                 ->whereNotIn('status', [OrderStatus::Placed->value, OrderStatus::Cancelled->value, OrderStatus::Refunded->value])
                 ->distinct('order_id')->count('order_id'),
-            'supply_requests' => \App\Models\SupplyConnection::where('supplier_id', $sellerId)->where('status', 'pending')->count(),
+            'supply_requests' => ! \App\Models\Product::supplyNetworkOn() ? 0 : \App\Models\SupplyConnection::where('supplier_id', $sellerId)->where('status', 'pending')->count(),
             'rating' => $profile?->rating ? (float) $profile->rating : null,
             'rating_count' => (int) ($profile?->rating_count ?? 0),
         ];

@@ -76,6 +76,13 @@ class ProductController extends Controller
         $old = Product::withTrashed()->where('slug', $slug)->with('category')->first();
         abort_unless($old, 404);
 
+        // A resold listing that is off sale (partnership ended, Supply Network switched off): the
+        // same part is still on the supplier's own page, so a shared link lands there. Temporary,
+        // as the resold listing may come back.
+        if ($old->source_product_id && ($source = $old->source) && $source->isListed()) {
+            return redirect()->route('products.show', $source->slug, 302);
+        }
+
         // The closest page that still has listings: this part for the same vehicle, the vehicle,
         // then the category — and only then the whole shop.
         $pages = app(\App\Services\Seo\LandingPages::class);

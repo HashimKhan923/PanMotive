@@ -143,7 +143,7 @@
         <div class="card mt-6 p-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="font-bold">Supply Network</h2>
-                <a href="{{ route('seller.supply.index', ['tab' => 'sales']) }}" class="text-xs font-medium text-accent hover:underline">Details →</a>
+                @if (\App\Models\Product::supplyNetworkOn())<a href="{{ route('seller.supply.index', ['tab' => 'sales']) }}" class="text-xs font-medium text-accent hover:underline">Details →</a>@endif
             </div>
             <div class="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
                 <div><p class="text-muted">Resale orders</p><p class="text-lg font-bold">{{ $sc['resale_orders'] }}</p><p class="text-xs text-muted">other stores' parts you sold</p></div>

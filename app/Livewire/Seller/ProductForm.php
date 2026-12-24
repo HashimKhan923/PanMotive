@@ -131,7 +131,9 @@ class ProductForm extends Component
             // A Supply Network listing mirrors its supplier's product — nothing here to edit.
             if ($product->source_product_id) {
                 session()->flash('status', 'This listing is supplied by another store: price, stock, photos and details update by themselves. You can pause or remove it here.');
-                $this->redirectRoute('seller.supply.index', ['tab' => 'listings']);
+                Product::supplyNetworkOn()
+                    ? $this->redirectRoute('seller.supply.index', ['tab' => 'listings'])
+                    : $this->redirectRoute('seller.products.index');
 
                 return;
             }

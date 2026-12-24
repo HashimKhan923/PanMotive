@@ -227,6 +227,8 @@ return [
         'maintenance_message' => '',
         'checkout_enabled' => true,
         'seller_signups' => true,
+        // Supply Network (stores reselling other stores' parts). Off = resold listings off sale, menu hidden.
+        'supply_network' => true,
         'announcement' => '',
         'announcement_link' => '',
         'announcement_tone' => 'accent',

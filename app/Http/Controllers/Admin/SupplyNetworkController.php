@@ -35,7 +35,7 @@ class SupplyNetworkController extends Controller
             'stats' => [
                 'sales' => (float) (clone $sold)->sum('line_total'),
                 'margins' => (float) (clone $sold)->sum('reseller_margin'),
-                'listings' => Product::whereNotNull('source_product_id')->where('status', 'active')->count(),
+                'listings' => Product::listed()->whereNotNull('products.source_product_id')->count(),
             ],
         ]);
     }

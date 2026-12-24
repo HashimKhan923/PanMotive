@@ -62,6 +62,12 @@ class SupplyNetwork extends Component
 
     public function mount(): void
     {
+        if (! \App\Models\Product::supplyNetworkOn()) {
+            session()->flash('error', 'Supply Network is switched off on Panmotive right now. Resold listings are off sale; nothing was deleted.');
+            $this->redirectRoute('seller.dashboard');
+
+            return;
+        }
         $p = $this->me()->sellerProfile;
         $this->enabled = (bool) $p->supply_enabled;
         $this->margin = (float) $p->supply_margin_pct;
@@ -80,6 +86,12 @@ class SupplyNetwork extends Component
     private function supply(): SupplyNetworkService
     {
         return app(SupplyNetworkService::class);
+    }
+
+    /** A page left open when the admin switched the network off can't keep adding or requesting. */
+    public function hydrate(): void
+    {
+        abort_unless(\App\Models\Product::supplyNetworkOn(), 403, 'Supply Network is switched off.');
     }
 
     public function updatingQ(): void

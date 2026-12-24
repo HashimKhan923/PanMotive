@@ -366,6 +366,46 @@ class SupplyNetworkTest extends TestCase
         $this->assertSoftDeleted($copy);
     }
 
+    public function test_the_admin_switch_takes_the_whole_network_off_and_back_on_without_deleting(): void
+    {
+        $this->seed(\Database\Seeders\AdminPermissionSeeder::class);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $copy = $this->connectAndAdd();
+        $admin = $this->withTwoFactor(User::factory()->create());
+        $admin->assignRole('super_admin');
+        // Shop links made up front: after a seller-portal request, route() points at that host.
+        $copyUrl = route('products.show', $copy->slug);
+        $partUrl = route('products.show', $this->part->slug);
+
+        \App\Support\PlatformSettings::save(['marketplace.platform.supply_network' => false], $admin->id);
+
+        // Shoppers: the resold listing is gone everywhere; the supplier's own part still sells.
+        $this->assertFalse($copy->fresh()->isListed());
+        $this->assertSame(0, Product::listed()->whereKey($copy->id)->count());
+        $this->get($copyUrl)->assertRedirect($partUrl);
+        $this->get(route('sellers.show', $this->reseller->sellerProfile))->assertOk()->assertDontSee('Civic LED Tail Lights');
+        $this->get($partUrl)->assertOk()->assertDontSee('Also sold by');
+        $this->assertTrue($this->part->fresh()->isListed());
+
+        // Sellers: no menu, the page sends them back, nothing deleted.
+        $reseller = $this->withTwoFactor($this->reseller);
+        $this->actingAs($reseller)->get(route('seller.dashboard'))->assertOk()->assertDontSee(route('seller.supply.index'));
+        \Livewire\Livewire::actingAs($reseller)->test(\App\Livewire\Seller\SupplyNetwork::class)->assertRedirect(route('seller.dashboard'));
+        \Livewire\Livewire::actingAs($reseller)->test(\App\Livewire\Seller\ProductList::class)->assertDontSee('You also resell');
+        $this->assertTrue(Product::whereKey($copy->id)->exists());
+        $this->assertSame('approved', SupplyConnection::firstOrFail()->status);
+
+        // Back on: everything returns as it was.
+        \App\Support\PlatformSettings::save(['marketplace.platform.supply_network' => true], $admin->id);
+        $this->assertTrue($copy->fresh()->isListed());
+        $this->get($copyUrl)->assertOk()->assertSee('Sold by');
+        $this->get($partUrl)->assertSee('Also sold by 1 other store');
+
+        // The admin's Supply Network page says when it's off .
+        \App\Support\PlatformSettings::save(['marketplace.platform.supply_network' => false], $admin->id);
+        $this->actingAs($admin)->get(route('admin.supply.index'))->assertOk()->assertSee('switched off');
+    }
+
     public function test_admin_sees_the_network_and_can_end_a_partnership(): void
     {
         $this->seed(\Database\Seeders\AdminPermissionSeeder::class);

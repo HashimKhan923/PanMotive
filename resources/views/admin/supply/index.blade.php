@@ -5,6 +5,13 @@
 @section('content')
 <x-admin.header title="Supply Network" subtitle="Stores reselling other stores' parts. The supplier ships and is paid; the reseller earns its margin after delivery." />
 
+@unless (\App\Models\Product::supplyNetworkOn())
+    <div class="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+        Supply Network is <strong>switched off</strong>: resold listings are off sale and sellers don't see the menu. Nothing is deleted.
+        Turn it back on in <a href="{{ route('admin.settings.index') }}" class="font-semibold underline">Settings → Site switches</a>.
+    </div>
+@endunless
+
 <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3" data-enter>
     <x-admin.stat label="Resold sales" :value="$stats['sales']" prefix="$" :decimals="2" icon="dollar" />
     <x-admin.stat label="Reseller margins" :value="$stats['margins']" prefix="$" :decimals="2" icon="chart" />

@@ -431,6 +431,12 @@ class Product extends Model implements HasMedia
         return $this->hasMany(Question::class)->where('status', 'published')->latest();
     }
 
+    /** Admin switch (Platform → Settings): stores may resell other stores' parts. */
+    public static function supplyNetworkOn(): bool
+    {
+        return (bool) config('marketplace.platform.supply_network', true);
+    }
+
     /** What shoppers may see and buy: active listings, minus those of suspended, rejected or banned sellers. */
     public function scopeListed($query)
     {
@@ -438,6 +444,8 @@ class Product extends Model implements HasMedia
 
         return $query->where('products.status', 'active')
             ->when($blocked, fn ($q) => $q->whereNotIn('products.seller_id', $blocked))
+            // Supply Network switched off by the admin: no resold listings at all.
+            ->when(! self::supplyNetworkOn(), fn ($q) => $q->whereNull('products.source_product_id'))
             // A resold listing is only buyable while its supplier's product is, the supplier still
             // offers it, and the two stores are still connected.
             ->where(fn ($q) => $q->whereNull('products.source_product_id')->orWhereExists(fn ($s) => $s->selectRaw('1')
@@ -502,6 +510,9 @@ class Product extends Model implements HasMedia
             && ! in_array($this->seller?->sellerProfile?->status, ['suspended', 'rejected'], true);
         if (! $own || ! $this->source_product_id) {
             return $own;
+        }
+        if (! self::supplyNetworkOn()) {
+            return false;
         }
         $source = $this->source;
 

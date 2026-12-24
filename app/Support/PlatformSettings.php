@@ -23,6 +23,7 @@ class PlatformSettings
                 'marketplace.platform.maintenance_message' => ['label' => 'Maintenance message', 'type' => 'text', 'hint' => 'Shown on the "back soon" page.'],
                 'marketplace.platform.checkout_enabled' => ['label' => 'Checkout open', 'type' => 'bool', 'hint' => 'Turn off to stop new orders. Shoppers can still browse.', 'danger' => true],
                 'marketplace.platform.seller_signups' => ['label' => 'New seller sign-ups open', 'type' => 'bool', 'hint' => 'Turn off to stop new seller applications.'],
+                'marketplace.platform.supply_network' => ['label' => 'Supply Network open', 'type' => 'bool', 'hint' => 'Stores reselling other stores\' parts. Off: resold listings go off sale and sellers don\'t see the menu. Nothing is deleted; turn on to bring them back.'],
                 'marketplace.listings.review_required' => ['label' => 'Review listings before they go live', 'type' => 'bool', 'hint' => 'New listings wait in Products → Pending review.'],
                 'marketplace.kyc.enforce_payouts' => ['label' => 'Require verified identity for payouts', 'type' => 'bool', 'hint' => 'Sellers without approved documents are not paid.'],
                 'marketplace.offsite_ads.enabled' => ['label' => 'Offsite Ads program', 'type' => 'bool', 'hint' => 'Advertise listings off-site and charge the attribution fee.'],
@@ -125,6 +126,10 @@ class PlatformSettings
 
         if ($changes) {
             Cache::forget(self::CACHE_KEY);
+        }
+        // Which listings are for sale changed: refresh cached shop pages, counts and feeds.
+        if (isset($changes['marketplace.platform.supply_network'])) {
+            \App\Models\Product::bumpCatalogVersion();
         }
 
         return $changes;
