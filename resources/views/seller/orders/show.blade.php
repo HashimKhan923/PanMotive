@@ -42,6 +42,9 @@
                 @if ($shipBy)
                     · <span class="font-semibold {{ $item->isLate() ? 'text-rose-600' : 'text-amber-600' }}">{{ $item->isLate() ? 'Late: should have shipped by '.$shipBy->format('D, M j') : 'Ship by '.$shipBy->format('D, M j') }}</span>
                 @endif
+                @if ($item->speedLabel())
+                    · <span class="font-semibold text-accent">Buyer paid for {{ $item->speedLabel() }} — send it by that service</span>
+                @endif
             </p>
         </div>
         <div class="ml-auto flex shrink-0 gap-2">

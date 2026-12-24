@@ -51,6 +51,18 @@ class ReturnUpdated extends Notification implements ShouldQueue
             $mail->line('This return is covered by the Panmotive Fit Guarantee, so return shipping is free for you.');
         }
 
+        if ($this->step === 'approved' && $r->label_url) {
+            $mail->line('Pack the item securely, print the prepaid return label, stick it on the box and drop it off with '.$r->label_carrier.'.')
+                ->facts(['Return label' => $r->label_carrier.' · '.$r->label_tracking]
+                    + ($r->label_paid_by === 'buyer' ? ['Label cost' => PanmotiveMail::money((float) $r->label_cost).' — taken off your refund'] : ['Label cost' => 'Free — paid by the store']));
+            if ($r->resolution_note) {
+                $mail->quote($r->resolution_note, 'Return instructions from the seller');
+            }
+
+            return $mail->action('Print return label', $r->label_url)
+                ->reason('You’re getting this email because you asked to return an item on Panmotive.');
+        }
+
         if ($this->step === 'approved') {
             $mail->line('Pack the item securely and send it back to the seller. Keep the tracking number until your refund arrives.');
             if ($r->resolution_note) {

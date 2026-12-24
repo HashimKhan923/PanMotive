@@ -17,6 +17,7 @@
         'billingSame' => (string) old('billing_same', '1') !== '0',
         'signedIn' => (bool) $u,
         'quoteUrl' => route('checkout.quote'),
+        'speedUrl' => route('checkout.speed'),
         'couponUrl' => route('checkout.apply-coupon'),
     ];
     $fields = [
@@ -132,6 +133,16 @@
                     <span class="truncate">Sold by <b class="font-semibold text-fg" x-text="g.seller ? g.seller.name : 'Panmotive seller'"></b></span>
                     <span class="shrink-0" x-text="g.shipping > 0 ? `${money(g.shipping)} shipping` : 'Free shipping'"></span>
                 </p>
+                {{-- Delivery speed for this store's parcel (only when the store offers faster ones). --}}
+                <div class="mb-2 space-y-1.5" x-show="(g.speed_options || []).length > 1" role="radiogroup" :aria-label="`Delivery from ${g.seller ? g.seller.name : 'this store'}`">
+                    <template x-for="o in (g.speed_options || [])" :key="o.key">
+                        <button type="button" role="radio" :aria-checked="g.speed === o.key" @click="setSpeed(g.seller_id, o.key)"
+                                class="flex w-full items-center gap-2 rounded-[10px] border px-3 py-2 text-left" :class="g.speed === o.key ? 'border-accent' : 'border-line'">
+                            <span class="pa-small-s flex-1"><span x-text="o.label"></span> <span class="pa-muted font-normal" x-text="'· ' + o.days"></span></span>
+                            <span class="pa-small-s" x-text="o.price > 0 ? money(o.price) : 'Free'"></span>
+                        </button>
+                    </template>
+                </div>
                 <template x-for="l in g.lines" :key="`${l.product_id}-${l.variant_id || 0}`">
                     <div class="flex items-center gap-2.5 py-1">
                         <img :src="l.image" x-show="l.image" alt="" class="h-11 w-11 shrink-0 rounded-[10px] bg-surface-2 object-cover">

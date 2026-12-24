@@ -145,7 +145,7 @@ class CartController extends Controller
         }
         $user = $request->user();
         $data = $request->validate(
-            CheckoutService::addressRules(guest: ! $user) + CheckoutService::billingRules() + ['coupon' => 'nullable|string|max:64', 'use_credits' => 'nullable|boolean'],
+            CheckoutService::addressRules(guest: ! $user) + CheckoutService::billingRules() + ['coupon' => 'nullable|string|max:64', 'use_credits' => 'nullable|boolean'] + self::speedRules(),
             CheckoutService::addressMessages() + CheckoutService::billingMessages(),
         );
 
@@ -157,6 +157,7 @@ class CartController extends Controller
                 $user && (bool) ($data['use_credits'] ?? false),
                 [],
                 CheckoutService::billingFrom($data),
+                (array) ($data['speeds'] ?? []),
             );
         } catch (CheckoutProblem $problem) {
             return response()->json(['message' => $problem->getMessage(), 'errors' => [$problem->field => [$problem->getMessage()]]], 422);
@@ -189,7 +190,16 @@ class CartController extends Controller
     /** @return array<string, mixed> */
     private function summary(CartService $cart, CheckoutService $checkout, ?string $coupon = null, ?string $state = null): array
     {
-        return \App\Services\Shop\CartSummary::build($cart, $checkout, request()->user(), $coupon, $state);
+        // The app sends the delivery speed per store as speeds[<seller_id>]=expedited.
+        $speeds = request()->validate(self::speedRules())['speeds'] ?? [];
+
+        return \App\Services\Shop\CartSummary::build($cart, $checkout, request()->user(), $coupon, $state, (array) $speeds);
+    }
+
+    /** @return array<string, string> */
+    public static function speedRules(): array
+    {
+        return ['speeds' => 'nullable|array', 'speeds.*' => 'in:'.implode(',', array_keys(\App\Models\ShippingPolicy::SPEEDS))];
     }
 
     private function problem(string $message, string $code = 'cart', int $status = 422): JsonResponse

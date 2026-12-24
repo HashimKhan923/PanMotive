@@ -87,11 +87,17 @@ class OrderDetail
                         'note' => $h->note,
                         'at' => $h->created_at?->toIso8601String(),
                     ])->values(),
+                    'delivery' => $item->speedLabel(),
                     'fit' => $item->fit_vehicle_label ? ['vehicle' => $item->fit_vehicle_label, 'guaranteed' => (bool) $item->fit_confirmed] : null,
                     'return' => $return ? [
                         'id' => $return->id, 'rma' => $return->rma_number, 'status' => $return->status, 'reason' => $return->reason,
                         'resolution' => $return->resolution_note, 'fit_guarantee' => (bool) $return->fit_guarantee,
                         'escalated' => $return->escalated_at !== null,
+                        // Prepaid return label: print it, stick it on the box, drop it off.
+                        'label' => $return->label_url ? [
+                            'url' => $return->label_url, 'carrier' => $return->label_carrier, 'tracking' => $return->label_tracking,
+                            'paid_by' => $return->label_paid_by, 'cost' => round((float) $return->label_cost, 2),
+                        ] : null,
                         'can_escalate' => $return->escalated_at === null && in_array($return->status, ['requested', 'approved'], true),
                         'events' => $return->events->map(fn ($e) => [
                             'event' => $e->event, 'by' => $e->actor_role, 'note' => $e->note, 'at' => $e->created_at?->toIso8601String(),

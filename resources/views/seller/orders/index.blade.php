@@ -136,6 +136,9 @@
                             </span>
                         </td>
                         <td class="whitespace-nowrap px-4 py-3 text-xs">
+                            @if ($item->speedLabel())
+                                <span class="block text-xs font-semibold text-accent">{{ \App\Models\ShippingPolicy::SPEEDS[$item->shipping_speed]['label'] }}</span>
+                            @endif
                             @if ($shipBy = $item->shipBy())
                                 <span class="{{ $item->isLate() ? 'font-semibold text-rose-600' : ($shipBy->isToday() ? 'font-semibold text-amber-600' : 'text-muted') }}">
                                     {{ $item->isLate() ? 'Late — was '.$shipBy->format('M j') : ($shipBy->isToday() ? 'Today' : $shipBy->format('D, M j')) }}

@@ -18,7 +18,32 @@ class ShippingPolicy extends Model
     protected $fillable = [
         'seller_id', 'name', 'is_default', 'handling_days', 'flat_rate', 'additional_item_rate',
         'free_over', 'region_surcharges', 'excluded_states', 'no_ship_alaska_hawaii',
+        'expedited_extra', 'express_extra',
     ];
+
+    /**
+     * Delivery speeds a buyer can pick, like eBay and Etsy. Standard is the policy's own price;
+     * the faster ones cost the seller's extra on top, and are offered only when the seller sets one.
+     */
+    public const SPEEDS = [
+        'standard' => ['label' => 'Standard', 'days' => '3–5 business days'],
+        'expedited' => ['label' => 'Expedited', 'days' => '2–3 business days'],
+        'express' => ['label' => 'One-day', 'days' => '1 business day'],
+    ];
+
+    /** @return array<string, float> speed => extra on top of standard (standard = 0), only the ones offered */
+    public function speedExtras(): array
+    {
+        $extras = ['standard' => 0.0];
+        if ($this->expedited_extra !== null) {
+            $extras['expedited'] = (float) $this->expedited_extra;
+        }
+        if ($this->express_extra !== null) {
+            $extras['express'] = (float) $this->express_extra;
+        }
+
+        return $extras;
+    }
 
     protected $casts = [
         'is_default' => 'boolean',
@@ -26,6 +51,8 @@ class ShippingPolicy extends Model
         'flat_rate' => 'decimal:2',
         'additional_item_rate' => 'decimal:2',
         'free_over' => 'decimal:2',
+        'expedited_extra' => 'decimal:2',
+        'express_extra' => 'decimal:2',
         'region_surcharges' => 'array',
         'excluded_states' => 'array',
     ];

@@ -42,7 +42,7 @@ class SellerLedgerService
                     // Payout already has any Offsite Ads fee / affiliate commission taken out —
                     // add them back here and show each as its own line below, so every row adds up.
                     // Shipping is in the payout too; it gets its own row below.
-                    'net' => (float) $i->seller_payout_amount + (float) $i->offsite_ad_fee + (float) $i->affiliate_fee + (float) $i->label_fee + (float) $i->reseller_margin - (float) $i->shipping_amount,
+                    'net' => (float) $i->seller_payout_amount + (float) $i->offsite_ad_fee + (float) $i->affiliate_fee + (float) $i->label_fee + (float) $i->return_label_fee + (float) $i->reseller_margin - (float) $i->shipping_amount,
                 ]);
 
                 // What the buyer paid for shipping goes to the seller who ships it (no fee on it).
@@ -92,6 +92,18 @@ class SellerLedgerService
                         'gross' => 0.0,
                         'fee' => -1 * (float) $i->label_fee,
                         'net' => -1 * (float) $i->label_fee,
+                    ]);
+                }
+
+                if ((float) $i->return_label_fee > 0) {
+                    $rows->push([
+                        'date' => $i->updated_at ?? $i->created_at,
+                        'type' => 'shipping_label',
+                        'ref' => $i->order?->order_number ?? "#{$i->order_id}",
+                        'description' => "Return label — {$i->product_title}",
+                        'gross' => 0.0,
+                        'fee' => -1 * (float) $i->return_label_fee,
+                        'net' => -1 * (float) $i->return_label_fee,
                     ]);
                 }
 

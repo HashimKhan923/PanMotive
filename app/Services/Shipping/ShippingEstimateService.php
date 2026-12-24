@@ -15,9 +15,10 @@ class ShippingEstimateService
 {
     /**
      * @param  iterable  $lines  each: ['product' => Product, 'quantity' => int, 'line_total' => float]
-     * @return array{shipping: float, free: bool, threshold: float, per_seller: array<int, float>}
+     * @param  array<int|string, string>  $speeds  seller id => chosen speed (standard | expedited | express)
+     * @return array{shipping: float, free: bool, threshold: float, per_seller: array<int, float>, speeds: array<int, string>, options: array<int, list<array>>}
      */
-    public function estimate(iterable $lines, ?User $buyer = null, ?string $shipToState = null): array
+    public function estimate(iterable $lines, ?User $buyer = null, ?string $shipToState = null, array $speeds = []): array
     {
         $lines = collect($lines);
 
@@ -35,6 +36,8 @@ class ShippingEstimateService
         }
 
         $perSeller = [];
+        $chosen = [];
+        $options = [];
         $total = 0.0;
         foreach ($bySeller as $sid => $agg) {
             $policy = $this->policyFor($sid, $agg['items']);
@@ -58,6 +61,19 @@ class ShippingEstimateService
                 $rate = 0.0;
             }
 
+            // Faster delivery: the seller's extra on top of the standard price (even when standard
+            // is free), like eBay and Etsy. A speed the seller doesn't offer falls back to standard.
+            $extras = $policy?->speedExtras() ?? ['standard' => 0.0];
+            $options[$sid] = collect($extras)->map(fn ($extra, $key) => [
+                'key' => $key,
+                'label' => ShippingPolicy::SPEEDS[$key]['label'],
+                'days' => ShippingPolicy::SPEEDS[$key]['days'],
+                'price' => round($rate + $extra, 2),
+            ])->values()->all();
+            $speed = isset($extras[$speeds[$sid] ?? '']) ? $speeds[$sid] : 'standard';
+            $chosen[$sid] = $speed;
+            $rate += $extras[$speed];
+
             $perSeller[$sid] = round($rate, 2);
             $total += $rate;
         }
@@ -70,6 +86,8 @@ class ShippingEstimateService
             // Kept for the cart/app payload; the site no longer has its own free-shipping amount.
             'threshold' => 0.0,
             'per_seller' => $perSeller,
+            'speeds' => $chosen,
+            'options' => $options,
         ];
     }
 

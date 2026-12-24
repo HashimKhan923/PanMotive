@@ -74,8 +74,16 @@
                         @if ($rma->fit_guarantee)
                             <p class="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-500/10 p-2.5 text-xs text-amber-800 dark:text-amber-300">
                                 <x-ui.icon name="shield" class="mt-px h-4 w-4 shrink-0" />
-                                <span><strong>Fit Guarantee return.</strong> Your listing said this part fits the buyer's {{ $rma->orderItem->fit_vehicle_label }}. Please send the buyer a prepaid return label or refund without a return. If you believe it does fit, choose "Disagree" and Panmotive will decide.</span>
+                                <span><strong>Fit Guarantee return.</strong> Your listing said this part fits the buyer's {{ $rma->orderItem->fit_vehicle_label }}. Approve it (we send the buyer a prepaid return label, paid by you) or refund without a return. If you believe it does fit, choose "Disagree" and Panmotive will decide.</span>
                             </p>
+                        @endif
+                        @if ($rma->label_url)
+                            <p class="mt-1 text-xs text-muted">Return label: {{ $rma->label_carrier }} <a href="{{ $rma->label_url }}" target="_blank" rel="noopener" class="font-mono text-accent hover:underline">{{ $rma->label_tracking }}</a>
+                                · ${{ number_format((float) $rma->label_cost, 2) }} {{ $rma->label_paid_by === 'seller' ? 'paid by you (off this order\'s payout)' : 'paid by the buyer (off their refund)' }}</p>
+                        @elseif ($s === 'requested' && \App\Services\Fulfilment\LabelService::available())
+                            @php($payer = app(\App\Services\Fulfilment\ReturnLabelService::class)->payer($rma))
+                            <p class="mt-1 text-xs text-muted">When you approve, we send the buyer a prepaid return label to your ship-from address —
+                                {{ $payer === 'seller' ? ($rma->isSellerFault() ? 'paid by you, because the reason is the store\'s fault (like eBay)' : 'paid by you, as your return policy says') : 'paid by the buyer, taken off their refund' }}.</p>
                         @endif
                         @if ($rma->detail) <p class="mt-1 text-sm text-muted">"{{ $rma->detail }}"</p> @endif
                         @if ($rma->resolution_note) <p class="mt-1 text-xs text-muted">Your note: {{ $rma->resolution_note }}</p> @endif

@@ -59,6 +59,7 @@
                     @if ($it['variant'])<span class="pa-small block">{{ $it['variant'] }}</span>@endif
                     <span class="pa-small pa-muted block">Qty {{ $it['quantity'] }} × {{ $money($it['unit_price']) }} · {{ $money($it['line_total']) }}</span>
                     @if ($it['seller'])<span class="pa-small pa-muted block truncate">Sold by <b class="font-semibold text-fg">{{ $it['seller']['name'] }}</b></span>@endif
+                    @if (! empty($it['delivery']))<span class="pa-small pa-muted block truncate">Delivery: {{ $it['delivery'] }}</span>@endif
                     @if ($it['fit'])<span class="pa-small block truncate {{ $it['fit']['guaranteed'] ? 'text-success' : 'pa-muted' }}">{{ $it['fit']['guaranteed'] ? 'Fit Guarantee: fits your '.$it['fit']['vehicle'] : 'For your '.$it['fit']['vehicle'] }}</span>@endif
                     <span class="pa-pill mt-1.5">{{ $it['status_label'] }}</span>
                 </span>
@@ -94,6 +95,10 @@
                     <p class="pa-small pa-muted">{{ $r['reason'] }}{{ $r['resolution'] ? ': '.$r['resolution'] : '' }}</p>
                     @if ($r['fit_guarantee'])
                         <p class="pa-small text-success">Covered by the Fit Guarantee: full refund, free return shipping.</p>
+                    @endif
+                    @if (! empty($r['label']) && $r['status'] === 'approved')
+                        <p class="pa-small">Prepaid return label · {{ $r['label']['carrier'] }} · {{ $r['label']['paid_by'] === 'buyer' ? $money($r['label']['cost']).' off your refund' : 'free, paid by the store' }}</p>
+                        <a href="{{ $r['label']['url'] }}" target="_blank" rel="noopener" class="pa-btn pa-btn-primary pa-btn-sm">Print return label</a>
                     @endif
                     @if ($r['escalated'])
                         <p class="pa-small-s">Escalated. A Panmotive specialist is reviewing.</p>

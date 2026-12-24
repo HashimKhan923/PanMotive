@@ -477,6 +477,10 @@ window.addEventListener('alpine:init', () => {
             return fetch(`${s.quoteUrl}?state=${encodeURIComponent(state)}`, { headers: { Accept: 'application/json' } })
                 .then((r) => (r.ok ? r.json() : Promise.reject(r))).then((d) => { this.d = d; }).catch(() => {});
         },
+        setSpeed(sellerId, speed) {
+            const state = this.a.state.length === 2 ? this.a.state : '';
+            postJson(s.speedUrl, { seller_id: sellerId, speed, state }).then((d) => { this.d = d; }).catch(() => toast("Couldn't change the delivery speed. Try again.", 'error'));
+        },
         applyCoupon() {
             const code = this.coupon.trim();
             if (!code || this.busy) return;

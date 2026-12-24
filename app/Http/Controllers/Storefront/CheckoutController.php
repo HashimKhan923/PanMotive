@@ -27,7 +27,7 @@ class CheckoutController extends Controller
             $discount = $result['valid'] ? $result['discount'] : 0.0;
         }
 
-        $ship = $shipping->estimate($lines, auth()->user());
+        $ship = $shipping->estimate($lines, auth()->user(), null, (array) session('checkout.speeds', []));
         $bundle = $cart->bundleDiscount();
 
         return view('storefront.checkout.index', [
@@ -40,6 +40,9 @@ class CheckoutController extends Controller
             'bundlesApplied' => $bundle['applied'],
             'shipping' => $ship['shipping'],
             'shippingFree' => $ship['free'],
+            'shipOptions' => $ship['options'],
+            'shipSpeeds' => $ship['speeds'],
+            'shipPer' => $ship['per_seller'],
             'couponCode' => session('checkout.coupon_code'),
             'taxCollecting' => app(SalesTaxService::class)->enabled(),
             'fit' => app(\App\Services\FitGuarantee::class)->check($lines),
@@ -78,6 +81,19 @@ class CheckoutController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** The buyer picks a delivery speed for one store's parcel; remembered for this checkout. */
+    public function speed(Request $request, CartService $cart, CheckoutService $checkout)
+    {
+        $data = $request->validate([
+            'seller_id' => 'required|integer',
+            'speed' => 'required|in:'.implode(',', array_keys(\App\Models\ShippingPolicy::SPEEDS)),
+            'state' => 'nullable|string|max:2',
+        ]);
+        session(['checkout.speeds' => [(int) $data['seller_id'] => $data['speed']] + (array) session('checkout.speeds', [])]);
+
+        return response()->json(CartSummary::build($cart, $checkout, auth()->user(), session('checkout.coupon_code'), $data['state'] ?? null));
+    }
+
     /** The phone checkout re-prices as the state or coupon changes, like the app. */
     public function quote(Request $request, CartService $cart, CheckoutService $checkout)
     {
@@ -103,6 +119,7 @@ class CheckoutController extends Controller
                 auth()->check() && $request->boolean('use_credits'),
                 CheckoutAttribution::cookiesFrom($request),
                 CheckoutService::billingFrom($data),
+                (array) session('checkout.speeds', []),
             );
         } catch (CheckoutProblem $problem) {
             return $problem->field === 'cart'
@@ -110,7 +127,7 @@ class CheckoutController extends Controller
                 : back()->withInput()->withErrors([$problem->field => $problem->getMessage()]);
         }
 
-        session()->forget('checkout.coupon_code');
+        session()->forget(['checkout.coupon_code', 'checkout.speeds']);
 
         $paymentIntent = $checkout->pay($order);
         if (! $paymentIntent) {

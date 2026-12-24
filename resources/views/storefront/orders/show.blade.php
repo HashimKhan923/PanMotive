@@ -143,6 +143,9 @@
                                                 <a @if ($it['slug']) href="{{ route('products.show', $it['slug']) }}" @endif class="font-semibold leading-snug hover:text-accent">{{ $it['title'] }}</a>
                                                 @if ($it['variant'])<p class="mt-0.5 text-sm">{{ $it['variant'] }}</p>@endif
                                                 <p class="mt-0.5 text-sm text-muted">Qty {{ $it['quantity'] }} × {{ $money($it['unit_price']) }}</p>
+                                                @if (! empty($it['delivery']))
+                                                    <p class="mt-0.5 text-xs font-medium text-muted">Delivery: {{ $it['delivery'] }}</p>
+                                                @endif
                                                 @if ($m->reseller_id)
                                                     <p class="mt-0.5 text-xs text-muted">Bought through {{ $m->reseller?->sellerProfile?->business_name ?? 'a Panmotive store' }}</p>
                                                 @endif
@@ -185,6 +188,13 @@
                                                 <p class="mt-0.5 text-muted">{{ $r['reason'] }}{{ $r['resolution'] ? ': '.$r['resolution'] : '' }}</p>
                                                 @if ($r['fit_guarantee'])
                                                     <p class="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400"><x-ui.icon name="shield" class="h-4 w-4" /> Covered by the Fit Guarantee: full refund, free return shipping.</p>
+                                                @endif
+                                                @if (! empty($r['label']) && in_array($r['status'], ['approved'], true))
+                                                    <div class="mt-3 flex flex-wrap items-center gap-3 rounded-lg bg-surface-2 p-3">
+                                                        <p class="min-w-0 flex-1 text-xs"><span class="font-semibold text-fg">Prepaid return label</span> · {{ $r['label']['carrier'] }} <span class="font-mono">{{ $r['label']['tracking'] }}</span><br>
+                                                            {{ $r['label']['paid_by'] === 'buyer' ? $money($r['label']['cost']).' — taken off your refund' : 'Free — paid by the store' }}</p>
+                                                        <a href="{{ $r['label']['url'] }}" target="_blank" rel="noopener" class="btn-accent btn-sm">Print label</a>
+                                                    </div>
                                                 @endif
                                                 @if (count($r['events']))
                                                     <ol class="mt-2 space-y-1 border-t border-line pt-2 text-xs text-muted">

@@ -107,6 +107,7 @@ Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout.in
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:checkout')->name('checkout.store');
 Route::post('/checkout/apply-coupon', [CheckoutController::class, 'applyCoupon'])->middleware('throttle:checkout')->name('checkout.apply-coupon');
 Route::delete('/checkout/apply-coupon', [CheckoutController::class, 'removeCoupon'])->name('checkout.remove-coupon');
+Route::post('/checkout/speed', [CheckoutController::class, 'speed'])->middleware('throttle:60,1')->name('checkout.speed');
 Route::get('/checkout/quote', [CheckoutController::class, 'quote'])->middleware('throttle:60,1')->name('checkout.quote');
 Route::get('/checkout/confirmation/{orderNumber}', [CheckoutController::class, 'confirmation'])->name('checkout.confirmation');
 

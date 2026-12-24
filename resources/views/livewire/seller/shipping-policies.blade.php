@@ -18,6 +18,11 @@
                             @if ($p->method() !== 'free' && $p->free_over !== null) · free over ${{ number_format($p->free_over, 2) }} @endif
                             · {{ $p->products_count }} {{ Str::plural('listing', $p->products_count) }}{{ $p->is_default ? ' + all unassigned' : '' }}
                         </p>
+                        @if (count($p->speedExtras()) > 1)
+                            <p class="mt-1 text-xs text-muted">Faster delivery:
+                                @foreach (array_slice($p->speedExtras(), 1, null, true) as $speed => $extra) {{ \App\Models\ShippingPolicy::SPEEDS[$speed]['label'] }} +${{ number_format($extra, 2) }}@if (!$loop->last), @endif @endforeach
+                            </p>
+                        @endif
                         @if ($p->region_surcharges)
                             <p class="mt-1 text-xs text-muted">Surcharges:
                                 @foreach ($p->region_surcharges as $st => $amt) {{ $st }} +${{ number_format($amt, 2) }}@if (!$loop->last), @endif @endforeach
@@ -147,6 +152,23 @@
                 <button type="button" wire:click="addExcluded" class="btn-ghost btn-sm">Add</button>
             </div>
             @error('stateToAdd') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+        </div>
+
+        <div>
+            <span class="label mb-0">Faster delivery <span class="text-muted">— optional</span></span>
+            <p class="mt-0.5 text-xs text-muted">Let buyers pay more to get it sooner, like on eBay and Etsy. Enter how much extra you charge on top of this policy's price for the whole parcel. Leave blank to not offer it. Buyers who pick it expect it shipped within your handling time and sent by that service.</p>
+            <div class="mt-2 grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label class="label" for="sp-exp">Expedited (2–3 business days) — extra $</label>
+                    <input id="sp-exp" type="number" step="0.01" min="0" wire:model="expeditedExtra" class="input" placeholder="Not offered">
+                    @error('expeditedExtra') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="label" for="sp-express">One-day (1 business day) — extra $</label>
+                    <input id="sp-express" type="number" step="0.01" min="0" wire:model="expressExtra" class="input" placeholder="Not offered">
+                    @error('expressExtra') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
+                </div>
+            </div>
         </div>
 
         <label class="flex items-center gap-2 text-sm">

@@ -13,9 +13,11 @@ use Illuminate\Support\Collection;
  */
 class CartSummary
 {
-    public static function build(CartService $cart, CheckoutService $checkout, ?User $user = null, ?string $coupon = null, ?string $state = null): array
+    /** @param  array<int|string, string>|null  $speeds  seller id => delivery speed; null = the website's saved choice */
+    public static function build(CartService $cart, CheckoutService $checkout, ?User $user = null, ?string $coupon = null, ?string $state = null, ?array $speeds = null): array
     {
-        $q = $checkout->quote($cart, $user, $coupon, $state);
+        $speeds ??= (array) session('checkout.speeds', []);
+        $q = $checkout->quote($cart, $user, $coupon, $state, $speeds);
         /** @var Collection $lines */
         $lines = $q['lines'];
 
@@ -24,8 +26,12 @@ class CartSummary
 
             return [
                 'seller' => $sp ? ['name' => $sp->business_name, 'slug' => $sp->slug, 'logo' => $sp->logoUrl(), 'away' => $sp->salesPaused()] : null,
+                'seller_id' => (int) $sellerId,
                 'subtotal' => round($group->sum('line_total'), 2),
                 'shipping' => round((float) ($q['shipping_per_seller'][$sellerId] ?? 0), 2),
+                // Delivery speeds this store offers (Standard always; Expedited / One-day if set).
+                'speed' => $q['shipping_speeds'][$sellerId] ?? 'standard',
+                'speed_options' => $q['shipping_options'][$sellerId] ?? [],
                 'lines' => $group->map(fn ($l) => [
                     'product_id' => $l['cart_product_id'] ?? $l['product']->id,
                     'variant_id' => $l['cart_variant_id'] ?? $l['variant']?->id,

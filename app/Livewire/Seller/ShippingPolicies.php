@@ -24,6 +24,11 @@ class ShippingPolicies extends Component
     public ?float $flatRate = null;
     public ?float $additionalRate = null;
     public ?float $freeOver = null;
+
+    /** Faster delivery the buyer can pay extra for (blank = not offered). */
+    public ?float $expeditedExtra = null;
+
+    public ?float $expressExtra = null;
     public bool $isDefault = false;
     /** @var array<int,array{state:string,amount:float}> */
     public array $surcharges = [];
@@ -40,6 +45,8 @@ class ShippingPolicies extends Component
             'flatRate' => $this->method === 'flat' ? 'required|numeric|min:0.01|max:1000' : 'nullable',
             'additionalRate' => $this->method === 'flat' ? 'nullable|numeric|min:0|max:1000' : 'nullable',
             'freeOver' => $this->method === 'free' ? 'nullable' : 'nullable|numeric|min:0.01|max:100000',
+            'expeditedExtra' => 'nullable|numeric|min:0|max:1000',
+            'expressExtra' => 'nullable|numeric|min:0|max:1000',
             'surcharges.*.state' => 'required|string|size:2|in:'.implode(',', self::US_STATES),
             'surcharges.*.amount' => 'required|numeric|min:0|max:1000',
             'excludedStates.*' => 'in:'.implode(',', self::US_STATES),
@@ -57,7 +64,7 @@ class ShippingPolicies extends Component
 
     public function newPolicy(): void
     {
-        $this->reset('editingId', 'name', 'flatRate', 'additionalRate', 'freeOver', 'isDefault', 'surcharges', 'excludedStates', 'stateToAdd');
+        $this->reset('editingId', 'name', 'flatRate', 'additionalRate', 'freeOver', 'expeditedExtra', 'expressExtra', 'isDefault', 'surcharges', 'excludedStates', 'stateToAdd');
         $this->handlingDays = 2;
         $this->method = 'weight';
         $this->resetErrorBag();
@@ -73,6 +80,8 @@ class ShippingPolicies extends Component
         $this->flatRate = $p->method() === 'flat' ? (float) $p->flat_rate : null;
         $this->additionalRate = $p->additional_item_rate !== null ? (float) $p->additional_item_rate : null;
         $this->freeOver = $p->free_over !== null ? (float) $p->free_over : null;
+        $this->expeditedExtra = $p->expedited_extra !== null ? (float) $p->expedited_extra : null;
+        $this->expressExtra = $p->express_extra !== null ? (float) $p->express_extra : null;
         $this->isDefault = $p->is_default;
         $this->surcharges = collect($p->region_surcharges ?? [])
             ->map(fn ($amt, $state) => ['state' => $state, 'amount' => (float) $amt])->values()->all();
@@ -134,6 +143,8 @@ class ShippingPolicies extends Component
             'flat_rate' => match ($this->method) { 'free' => 0, 'flat' => $this->flatRate, default => null },
             'additional_item_rate' => $this->method === 'flat' ? $this->additionalRate : null,
             'free_over' => $this->method === 'free' ? null : $this->freeOver,
+            'expedited_extra' => $this->expeditedExtra,
+            'express_extra' => $this->expressExtra,
             'is_default' => $this->isDefault,
             'region_surcharges' => $regions ?: null,
             'excluded_states' => $this->excludedStates ?: null,

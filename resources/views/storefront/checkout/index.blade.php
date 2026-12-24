@@ -110,7 +110,18 @@
             {{-- summary --}}
             <div class="space-y-4">
                 @include('storefront.checkout.partials.fit-check')
-                <div class="card p-6">
+                <div class="card p-6" x-data="{
+                        ship: @js((float) $shipping),
+                        base: @js(round($subtotal - $discount - $bundleSavings, 2)),
+                        per: @js((object) $shipPer),
+                        money(n) { return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); },
+                        choose(seller, speed) {
+                            fetch(@js(route('checkout.speed')), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+                                body: JSON.stringify({ seller_id: seller, speed }) })
+                                .then((r) => r.ok ? r.json() : Promise.reject(r))
+                                .then((d) => { this.ship = d.shipping; (d.groups || []).forEach((g) => { this.per[g.seller_id] = g.shipping; }); });
+                        },
+                    }">
                     <h2 class="font-bold">Order summary</h2>
 
                     <div class="mt-4 space-y-4">
@@ -135,6 +146,22 @@
                                         </li>
                                     @endforeach
                                 </ul>
+                                @php($sid = $group['seller']?->id)
+                                @php($opts = $shipOptions[$sid] ?? [])
+                                @if (count($opts) > 1)
+                                    {{-- Delivery speed for this store's parcel, like eBay and Etsy. --}}
+                                    <fieldset class="mt-3 space-y-1.5">
+                                        <legend class="text-xs font-semibold text-muted">Delivery</legend>
+                                        @foreach ($opts as $o)
+                                            <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm has-[:checked]:border-accent">
+                                                <input type="radio" name="speed-{{ $sid }}" value="{{ $o['key'] }}" @checked(($shipSpeeds[$sid] ?? 'standard') === $o['key'])
+                                                       @change="choose({{ $sid }}, '{{ $o['key'] }}')" class="text-accent focus:ring-accent">
+                                                <span class="flex-1">{{ $o['label'] }} <span class="text-xs text-muted">· {{ $o['days'] }}</span></span>
+                                                <span class="font-medium">{{ $o['price'] > 0 ? '$'.number_format($o['price'], 2) : 'Free' }}</span>
+                                            </label>
+                                        @endforeach
+                                    </fieldset>
+                                @endif
                             </div>
                         @endforeach
                     </div>
@@ -142,7 +169,7 @@
                     <hr class="my-4 border-line">
                     <dl class="space-y-2 text-sm">
                         <div class="flex justify-between"><dt class="text-muted">Subtotal</dt><dd>${{ number_format($subtotal, 2) }}</dd></div>
-                        <div class="flex justify-between"><dt class="text-muted">Shipping</dt><dd>{{ $shippingFree ? 'FREE' : '$' . number_format($shipping, 2) }}</dd></div>
+                        <div class="flex justify-between"><dt class="text-muted">Shipping</dt><dd x-text="ship > 0 ? money(ship) : 'FREE'">{{ $shippingFree ? 'FREE' : '$' . number_format($shipping, 2) }}</dd></div>
                         @if ($discount > 0)
                             <div class="flex justify-between text-emerald-600"><dt>Coupon ({{ $couponCode }})</dt><dd>−${{ number_format($discount, 2) }}</dd></div>
                         @endif
@@ -154,7 +181,7 @@
                         @endif
                         <div class="flex justify-between border-t border-line pt-2 text-base font-bold">
                             <dt>Estimated total</dt>
-                            <dd>${{ number_format(max(0, $subtotal + $shipping - $discount - $bundleSavings), 2) }}</dd>
+                            <dd x-text="money(Math.max(0, base + ship))">${{ number_format(max(0, $subtotal + $shipping - $discount - $bundleSavings), 2) }}</dd>
                         </div>
                     </dl>
                     <p class="mt-2 text-xs text-muted">Credits, if applied, are deducted on the payment step.</p>

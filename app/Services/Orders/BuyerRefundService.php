@@ -53,7 +53,8 @@ class BuyerRefundService
      *
      * @return float amount refunded
      */
-    public function refundLine(OrderItem $item, string $kind, string $description, bool $includeShipping = false): float
+    /** @param  float  $deduct  taken off the refund (a buyer-paid return label, like eBay) */
+    public function refundLine(OrderItem $item, string $kind, string $description, bool $includeShipping = false, float $deduct = 0.0): float
     {
         $order = $item->order;
 
@@ -62,7 +63,7 @@ class BuyerRefundService
             throw new RuntimeException('You took an instant payout on this order — contact Panmotive support to refund it.');
         }
 
-        $amount = $this->paidForLine($item, $includeShipping);
+        $amount = round(max(0, $this->paidForLine($item, $includeShipping) - $deduct), 2);
 
         // Split the same way they paid: card (order total) vs store credit (credits_used).
         $paidPool = (float) $order->total + (float) $order->credits_used;
@@ -107,7 +108,7 @@ class BuyerRefundService
         // Not paid yet, and it never will be now that the line is refunded: send the seller the
         // shipping they keep (less their label) on its own.
         if (! $item->payout_released_at && $shippingKept > 0) {
-            $this->payShippingKept($item, round($shippingKept - (float) $item->label_fee, 2));
+            $this->payShippingKept($item, round($shippingKept - (float) $item->label_fee - (float) $item->return_label_fee, 2));
         }
 
         $this->reverseCashback($item);
@@ -130,7 +131,9 @@ class BuyerRefundService
 
     public static function payoutToReverse(OrderItem $item, float $shippingKept): float
     {
-        return round(max(0, (float) $item->seller_payout_amount + (float) $item->label_fee - $shippingKept), 2);
+        // A store-paid return label was already taken off the payout (and off the transfer), so it's
+        // added back here to find what's still to come back.
+        return round(max(0, (float) $item->seller_payout_amount + (float) $item->label_fee + (float) $item->return_label_fee - $shippingKept), 2);
     }
 
     private function payShippingKept(OrderItem $item, float $amount): void

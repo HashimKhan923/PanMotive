@@ -12,7 +12,7 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id', 'seller_id', 'product_id', 'product_variant_id', 'product_title',
         'variant_label', 'product_sku',
-        'quantity', 'unit_price', 'discount_amount', 'line_total', 'tax_amount', 'shipping_amount', 'shipping_tax_amount', 'shipping_refunded', 'shipping_kept_paid_at', 'commission_rate',
+        'quantity', 'unit_price', 'discount_amount', 'line_total', 'tax_amount', 'shipping_amount', 'shipping_tax_amount', 'shipping_refunded', 'shipping_kept_paid_at', 'shipping_speed', 'return_label_fee', 'commission_rate',
         'platform_fee_amount', 'offsite_ad_fee', 'affiliate_fee', 'label_fee', 'seller_payout_amount', 'cashback_amount', 'status',
         'carrier', 'tracking_number', 'shipped_at', 'delivered_at',
         'payout_released_at', 'cashback_credited_at',
@@ -41,6 +41,7 @@ class OrderItem extends Model
         'affiliate_fee' => 'decimal:2',
         'label_fee' => 'decimal:2',
         'shipping_amount' => 'decimal:2',
+        'return_label_fee' => 'decimal:2',
         'shipping_tax_amount' => 'decimal:2',
         'shipping_refunded' => 'boolean',
         'shipping_kept_paid_at' => 'datetime',
@@ -202,6 +203,14 @@ class OrderItem extends Model
         }
 
         return $shares;
+    }
+
+    /** "Expedited (2–3 business days)" when the buyer paid for faster delivery, else null. */
+    public function speedLabel(): ?string
+    {
+        $speed = ShippingPolicy::SPEEDS[$this->shipping_speed ?? 'standard'] ?? null;
+
+        return $speed && ($this->shipping_speed ?? 'standard') !== 'standard' ? "{$speed['label']} ({$speed['days']})" : null;
     }
 
     /** The part of the platform fee charged on this line's shipping (the fee is on item + shipping, like eBay and Etsy). */

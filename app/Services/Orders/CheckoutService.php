@@ -167,7 +167,8 @@ class CheckoutService
      *
      * @return array<string, mixed>
      */
-    public function quote(CartService $cart, ?User $user, ?string $couponCode, ?string $state = null): array
+    /** @param  array<int|string, string>  $speeds  seller id => delivery speed the buyer picked */
+    public function quote(CartService $cart, ?User $user, ?string $couponCode, ?string $state = null, array $speeds = []): array
     {
         $lines = $cart->lines();
         $subtotal = (float) $lines->sum('line_total');
@@ -181,7 +182,7 @@ class CheckoutService
         }
 
         $state = $state ? ShippingEstimateService::normalizeState($state) : null;
-        $ship = $this->shipping->estimate($lines, $user, $state);
+        $ship = $this->shipping->estimate($lines, $user, $state, $speeds);
         $bundle = $cart->bundleDiscount($lines);
         $discountTotal = round($discount + $bundle['total'], 2);
 
@@ -192,6 +193,8 @@ class CheckoutService
             'shipping_free' => (bool) $ship['free'],
             'free_threshold' => (float) $ship['threshold'],
             'shipping_per_seller' => $ship['per_seller'],
+            'shipping_speeds' => $ship['speeds'],
+            'shipping_options' => $ship['options'],
             'coupon_discount' => round($discount, 2),
             'coupon_message' => $couponMessage,
             'bundle_savings' => (float) $bundle['total'],
@@ -213,7 +216,7 @@ class CheckoutService
      *
      * @throws CheckoutProblem when the order can't be placed as it is
      */
-    public function place(CartService $cart, ?User $user, array $address, ?string $couponCode, bool $useCredits, array $attribution = [], ?array $billing = null): Order
+    public function place(CartService $cart, ?User $user, array $address, ?string $couponCode, bool $useCredits, array $attribution = [], ?array $billing = null, array $speeds = []): Order
     {
         if ($cart->isEmpty()) {
             throw new CheckoutProblem('cart', 'Your cart is empty.');
@@ -265,7 +268,7 @@ class CheckoutService
         }
 
         $subtotal = (float) $lines->sum('line_total');
-        $shippingQuote = $this->shipping->estimate($lines, $user, $address['state'] ?? null);
+        $shippingQuote = $this->shipping->estimate($lines, $user, $address['state'] ?? null, $speeds);
         $shippingTotal = $shippingQuote['shipping'];
 
         $appliedCoupon = null;
@@ -312,7 +315,7 @@ class CheckoutService
         }
         $lineShippingTax = OrderItem::shareByValue($lineShipping, (float) $tax->shipping);
 
-        $order = DB::transaction(function () use ($lines, $lineDiscounts, $couponDiscount, $address, $billing, $email, $user, $subtotal, $shippingTotal, $discountTotal, $creditsToUse, $total, $tax, $appliedCoupon, $lineShipping, $lineShippingTax) {
+        $order = DB::transaction(function () use ($lines, $lineDiscounts, $couponDiscount, $address, $billing, $email, $user, $subtotal, $shippingTotal, $discountTotal, $creditsToUse, $total, $tax, $appliedCoupon, $lineShipping, $lineShippingTax, $shippingQuote) {
             $order = Order::create([
                 'order_number' => 'PM-'.strtoupper(Str::random(10)),
                 'buyer_id' => $user?->id,
@@ -377,6 +380,7 @@ class CheckoutService
                     'tax_amount' => $tax->byLine[$i] ?? 0,
                     'shipping_amount' => $lineShip,
                     'shipping_tax_amount' => (float) ($lineShippingTax[$i] ?? 0),
+                    'shipping_speed' => $shippingQuote['speeds'][$product->seller_id] ?? 'standard',
                     'commission_rate' => $rate,
                     'platform_fee_amount' => $split['platform_fee_amount'],
                     'seller_payout_amount' => $split['seller_payout_amount'],

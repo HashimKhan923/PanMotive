@@ -25,6 +25,7 @@ class ReturnRequest extends Model
         'rma_number', 'order_item_id', 'user_id', 'reason', 'detail',
         'status', 'respond_by', 'escalated_at', 'escalated_by',
         'resolution_note', 'resolved_by', 'resolved_at', 'fit_guarantee',
+        'label_paid_by', 'label_cost', 'label_carrier', 'label_tracking', 'label_url', 'label_shipment_id',
     ];
 
     protected $casts = [
