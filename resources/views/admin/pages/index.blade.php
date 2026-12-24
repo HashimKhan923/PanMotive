@@ -9,7 +9,7 @@
 
 <x-admin.card flush>
     @if ($pages->isEmpty())
-        <x-admin.empty icon="list" title="No extra pages yet" text="Terms, Privacy, Returns &amp; shipping, Contact and About are already built into the site. Add a page here only for something else, like a buying guide or warranty policy." />
+        <x-admin.empty icon="list" title="No extra pages yet" text="Terms, Privacy, Returns and shipping, Contact and About are already built into the site. Add a page here only for something else, like a buying guide or warranty policy." />
     @else
         <table class="adm-table">
             <thead><tr><th>Page</th><th>Status</th><th>In footer</th><th>Updated</th><th></th></tr></thead>
