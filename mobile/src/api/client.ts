@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 import type { ApiErrorBody } from '@/api/types';
+import { useMaintenance } from '@/state/maintenance';
 import { useGarage, useSession } from '@/state/session';
 
 /**
@@ -88,6 +89,14 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
     json = text ? JSON.parse(text) : null;
   } catch {
     json = null;
+  }
+
+  // Shop closed for maintenance: show the "back soon" screen instead of an error on every screen.
+  const body = (json ?? {}) as ApiErrorBody;
+  if (res.status === 503 && body.code === 'maintenance') {
+    useMaintenance.getState().set(body.message || 'Coming soon');
+  } else if (useMaintenance.getState().message) {
+    useMaintenance.getState().set(null);
   }
 
   if (!res.ok) {

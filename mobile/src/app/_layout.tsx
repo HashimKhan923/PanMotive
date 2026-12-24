@@ -17,6 +17,7 @@ import { usePushBridge } from '@/notify/push';
 import { usePrefs } from '@/state/prefs';
 import { useSession } from '@/state/session';
 import { useTheme } from '@/theme/theme';
+import { MaintenanceScreen } from '@/ui/MaintenanceScreen';
 import { Toasts } from '@/ui/Toast';
 
 void SplashScreen.preventAutoHideAsync();
@@ -53,6 +54,7 @@ export default function RootLayout() {
           <MorphOverlay />
           <ProcessingOverlay />
           <ForwardCutOverlay />
+          {ready && <MaintenanceScreen />}
           <Toasts />
           <Splash ready={ready} />
         </QueryClientProvider>
