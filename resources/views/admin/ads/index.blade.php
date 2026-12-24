@@ -3,13 +3,11 @@
 @section('title', 'Seller ads')
 
 @section('content')
-<x-admin.header title="Seller ads" subtitle="Campaigns and boosts sellers are running on Panmotive. Stop anything that breaks policy." />
+<x-admin.header title="Seller ads" subtitle="Ad manager campaigns sellers are running on Panmotive. Stop anything that breaks policy." />
 
-<div class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4" data-enter>
+<div class="mb-4 grid grid-cols-2 gap-3" data-enter>
     <x-admin.stat label="Live campaigns" :value="$stats['live']" icon="sparkles" />
     <x-admin.stat label="Campaign spend, all time" :value="$stats['spend']" prefix="$" :decimals="2" icon="dollar" />
-    <x-admin.stat label="Live boosts" :value="$stats['boosts']" icon="chart" />
-    <x-admin.stat label="Boost fees, all time" :value="$stats['boostFees']" prefix="$" :decimals="2" icon="dollar" />
 </div>
 
 <x-admin.filters :search="request('q', '')" placeholder="Campaign name" />
@@ -42,25 +40,4 @@
 </x-admin.card>
 <div class="mb-4">{{ $campaigns->links() }}</div>
 
-<x-admin.card title="Live boosts" flush>
-    @if ($boosts->isEmpty())
-        <x-admin.empty icon="chart" title="No live boosts" />
-    @else
-        <table class="adm-table">
-            <thead><tr><th>Listing</th><th>Store</th><th>Placement</th><th>Ends</th><th class="num">Fee</th><th></th></tr></thead>
-            <tbody>
-                @foreach ($boosts as $b)
-                    <tr>
-                        <td class="max-w-[300px] truncate font-medium">{{ $b->product?->title }}</td>
-                        <td class="whitespace-nowrap text-muted">{{ $b->seller?->sellerProfile?->business_name ?? '—' }}</td>
-                        <td class="capitalize text-muted">{{ $b->placement }}</td>
-                        <td class="whitespace-nowrap text-muted">{{ $b->ends_at?->format('M j, Y') }}</td>
-                        <td class="num">${{ number_format((float) $b->fee, 2) }}</td>
-                        <td class="text-right"><x-admin.action :url="route('admin.ads.boosts.end', $b)" label="End" tone="danger" size="xs" reason title="End this boost" body="It stops showing now. The fee is not refunded automatically." /></td>
-                    </tr>
-                @endforeach
-            </tbody>
-        </table>
-    @endif
-</x-admin.card>
 @endsection

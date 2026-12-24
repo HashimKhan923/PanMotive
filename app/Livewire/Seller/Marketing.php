@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Seller;
 
-use App\Models\Boost;
 use App\Models\Product;
 use App\Models\PromoLink;
 use App\Models\User;
@@ -17,12 +16,7 @@ use Livewire\Component;
 class Marketing extends Component
 {
     #[Url]
-    public string $tab = 'boost';
-
-    // Boost form
-    public ?int $boostProductId = null;
-    public string $boostPlacement = 'search';
-    public int $boostDays = 7;
+    public string $tab = 'announce';
 
     // Announcement
     #[Validate('required|string|max:180')]
@@ -36,29 +30,10 @@ class Marketing extends Component
     public function mount(): void
     {
         $this->announcement = auth()->user()->sellerProfile->announcement ?? '';
-    }
-
-    public function getQuoteProperty(BoostService $boosts): float
-    {
-        return $boosts->quote($this->boostPlacement, $this->boostDays);
-    }
-
-    public function startBoost(BoostService $boosts): void
-    {
-        $this->validate(['boostProductId' => 'required|integer', 'boostDays' => 'integer|min:1|max:30']);
-        $product = Product::where('seller_id', auth()->id())->findOrFail($this->boostProductId);
-
-        $boosts->start(auth()->user(), $product, $this->boostPlacement, $this->boostDays);
-        $this->reset('boostProductId');
-        $this->dispatch('toast', message: 'Boost started — your listing now gets priority placement.');
-        $this->dispatch('celebrate');
-    }
-
-    public function cancelBoost(int $id, BoostService $boosts): void
-    {
-        $boost = Boost::where('seller_id', auth()->id())->findOrFail($id);
-        $boosts->cancel($boost);
-        $this->dispatch('toast', message: 'Boost cancelled — unused days refunded to ad credit.');
+        // Boost listings was removed (Ad manager does paid placement); old links land on the first tab.
+        if (! in_array($this->tab, ['announce', 'links', 'refer'], true)) {
+            $this->tab = 'announce';
+        }
     }
 
     public function grantTestCredit(BoostService $boosts): void
@@ -133,13 +108,11 @@ class Marketing extends Component
         return view('livewire.seller.marketing', [
             'profile' => auth()->user()->sellerProfile,
             'products' => Product::where('seller_id', $sellerId)->where('status', 'active')->orderBy('title')->get(['id', 'title']),
-            'boosts' => Boost::where('seller_id', $sellerId)->with('product:id,title,slug,deleted_at,source_product_id')->latest()->get(),
             // Social studio makes its own per-post links; they're reported there, not here.
             'links' => PromoLink::where('seller_id', $sellerId)
                 ->whereNotIn('id', \App\Models\SocialPostTarget::whereNotNull('promo_link_id')->select('promo_link_id'))
                 ->with('product:id,title,source_product_id')->latest()->get(),
             'followerCount' => User::whereHas('followedSellers', fn ($q) => $q->where('seller_id', $sellerId))->count(),
-            'rates' => BoostService::RATES,
             'referralLink' => $referralService->linkFor(auth()->user()),
             'referrals' => \App\Models\SellerReferral::where('referrer_id', $sellerId)->whereNotNull('referred_id')
                 ->with('referred:id,name')->latest()->get(),

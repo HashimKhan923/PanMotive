@@ -1,6 +1,6 @@
 <div class="w-full">
     <h1 class="text-2xl font-bold">Ad credit</h1>
-    <p class="mt-1 text-sm text-muted">Your prepaid advertising wallet. Ad clicks and boosts are paid from this balance — you're never charged more than you've loaded.</p>
+    <p class="mt-1 text-sm text-muted">Your prepaid advertising wallet. Ad manager clicks are paid from this balance — you're never charged more than you've loaded.</p>
 
     @if (request('cancelled'))
         <div class="mt-4 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-muted">Payment cancelled — you weren't charged.</div>
@@ -19,7 +19,7 @@
         <div class="card p-5">
             <p class="text-xs uppercase tracking-wide text-muted">Spent last 30 days</p>
             <p class="mt-1 text-3xl font-bold">${{ number_format($totals['spent_30'], 2) }}</p>
-            <p class="text-xs text-muted">clicks + boosts</p>
+            <p class="text-xs text-muted">ad clicks</p>
         </div>
         <div class="card p-5">
             <p class="text-xs uppercase tracking-wide text-muted">Bought all-time</p>

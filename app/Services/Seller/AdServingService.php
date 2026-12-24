@@ -17,8 +17,8 @@ class AdServingService
     public const LOW_CREDIT = 5.0;
 
     /**
-     * Sponsored products for a placement, blending legacy quick-boosts with
-     * targeted ad-campaign creatives that still have budget today.
+     * Sponsored products for a placement: Ad manager campaign creatives that still
+     * have budget today.
      *
      * @param  array{category_id?:int, vehicle_make_id?:int, q?:string}  $context
      * @return Collection<int, array{product: Product, source: string, ref_id: int, headline: ?string, text: ?string}>
@@ -27,17 +27,7 @@ class AdServingService
     {
         $out = collect();
 
-        // 1. Quick boosts (flat daily fee, already paid).
-        Boost::live()->where('placement', $placement)
-            ->with('product.brand')
-            ->get()
-            ->filter(fn ($b) => $b->product && $b->product->status === 'active')
-            ->each(fn ($b) => $out->push([
-                'product' => $b->product, 'source' => 'boost', 'ref_id' => $b->id,
-                'headline' => null, 'text' => null,
-            ]));
-
-        // 2. Targeted campaign creatives.
+        // Targeted campaign creatives (Ad manager). The old flat-fee boosts were removed 2026-12-24.
         $creatives = AdCreative::where('is_active', true)
             ->whereHas('campaign', fn ($q) => $q->servable()->whereJsonContains('targeting->placements', $placement))
             ->with(['campaign.seller.sellerProfile', 'product.brand'])

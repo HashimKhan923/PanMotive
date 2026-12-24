@@ -12,99 +12,14 @@
     </div>
 
     <div class="mt-6 flex gap-1 border-b border-line text-sm">
-        @foreach (['boost' => 'Boost listings', 'announce' => 'Announcements', 'links' => 'Tracked links', 'refer' => 'Refer a seller'] as $key => $label)
+        @foreach (['announce' => 'Announcements', 'links' => 'Tracked links', 'refer' => 'Refer a seller'] as $key => $label)
             <button wire:click="$set('tab', '{{ $key }}')"
                     class="-mb-px border-b-2 px-3 py-2 font-medium transition {{ $tab === $key ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg' }}">{{ $label }}</button>
         @endforeach
     </div>
 
     {{-- ================= BOOST ================= --}}
-    @if ($tab === 'boost')
-        <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_300px]" data-reveal>
-            <form wire:submit="startBoost" class="card space-y-4 p-6">
-                <h2 class="font-bold">New boost</h2>
-                <div>
-                    <label class="label" for="b-prod">Listing</label>
-                    <select id="b-prod" wire:model="boostProductId" class="input">
-                        <option value="">Choose a listing…</option>
-                        @foreach ($products as $p)
-                            <option value="{{ $p->id }}">{{ $p->title }}</option>
-                        @endforeach
-                    </select>
-                    @error('boostProductId') <p class="mt-1 text-xs text-rose-500">{{ $message }}</p> @enderror
-                </div>
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <div>
-                        <label class="label" for="b-place">Placement</label>
-                        <select id="b-place" wire:model.live="boostPlacement" class="input">
-                            <option value="search">Search results — ${{ number_format($rates['search'], 2) }}/day</option>
-                            <option value="category">Category pages — ${{ number_format($rates['category'], 2) }}/day</option>
-                            <option value="home">Homepage feature — ${{ number_format($rates['home'], 2) }}/day</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="label" for="b-days">Duration (days)</label>
-                        <input id="b-days" type="number" min="1" max="30" wire:model.live="boostDays" class="input">
-                    </div>
-                </div>
-                <div class="flex items-center justify-between rounded-xl bg-surface-2 px-4 py-3">
-                    <span class="text-sm text-muted">Total cost</span>
-                    <span class="text-xl font-bold">${{ number_format($this->quote, 2) }}</span>
-                </div>
-                @error('boost') <p class="text-xs text-rose-500">{{ $message }}</p> @enderror
-                <button class="btn-accent w-full" @disabled($profile->ad_credit < $this->quote)>
-                    <x-ui.icon name="sparkles" class="w-4 h-4" /> Start boost
-                </button>
-            </form>
-
-            <div class="space-y-4">
-                <div class="card p-5">
-                    <p class="text-sm font-semibold">How boosts work</p>
-                    <ul class="mt-2 space-y-1.5 text-xs text-muted">
-                        <li>• Boosted listings appear first with a "Sponsored" tag.</li>
-                        <li>• Flat daily fee from ad credit — no bidding.</li>
-                        <li>• Cancel anytime; unused full days are refunded.</li>
-                        <li>• Impressions, clicks and attributed sales are tracked below.</li>
-                    </ul>
-                    <a href="{{ route('seller.ad-credit.index') }}" class="btn-outline btn-sm mt-3 w-full">Add ad credit</a>
-                </div>
-            </div>
-        </div>
-
-        <h2 class="mt-8 font-bold">Your campaigns</h2>
-        <div class="mt-3 overflow-x-auto rounded-xl border border-line">
-            <table class="w-full min-w-[640px] text-sm">
-                <thead class="bg-surface-2 text-left text-xs uppercase text-muted">
-                    <tr><th class="px-4 py-3">Listing</th><th class="px-4 py-3">Placement</th><th class="px-4 py-3">Spend</th><th class="px-4 py-3">Impr.</th><th class="px-4 py-3">Clicks</th><th class="px-4 py-3">CTR</th><th class="px-4 py-3">Sales</th><th class="px-4 py-3">Status</th><th class="px-4 py-3"></th></tr>
-                </thead>
-                <tbody class="divide-y divide-line">
-                    @forelse ($boosts as $b)
-                        <tr class="bg-surface" wire:key="boost-{{ $b->id }}">
-                            <td class="px-4 py-3">{{ $b->product?->title ?? 'Deleted listing' }}@if ($b->product?->trashed())<span class="ml-1 text-xs text-muted">(deleted)</span>@endif</td>
-                            <td class="px-4 py-3 capitalize">{{ $b->placement }}</td>
-                            <td class="px-4 py-3">${{ number_format($b->fee, 2) }}</td>
-                            <td class="px-4 py-3 text-muted">{{ number_format($b->impressions) }}</td>
-                            <td class="px-4 py-3 text-muted">{{ number_format($b->clicks) }}</td>
-                            <td class="px-4 py-3 text-muted">{{ $b->ctr() }}%</td>
-                            <td class="px-4 py-3">{{ $b->attributed_orders }} · ${{ number_format($b->attributed_revenue, 0) }}</td>
-                            <td class="px-4 py-3">
-                                <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $b->status === 'active' ? 'bg-emerald-500/10 text-emerald-600' : 'bg-surface-2 text-muted' }}">{{ $b->status }}</span>
-                            </td>
-                            <td class="px-4 py-3 text-right">
-                                @if ($b->status === 'active')
-                                    <button wire:click="cancelBoost({{ $b->id }})" wire:confirm="Cancel this boost?" class="text-xs text-muted hover:text-rose-500">Cancel</button>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr><td colspan="9" class="px-4 py-10 text-center text-sm text-muted">No campaigns yet.</td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-    {{-- ================= ANNOUNCE ================= --}}
-    @elseif ($tab === 'announce')
+    @if ($tab === 'announce')
         <div class="mt-6 grid gap-6 lg:grid-cols-[1fr_260px]" data-reveal>
             <form wire:submit="publishAnnouncement" class="card space-y-4 p-6">
                 <h2 class="font-bold">Store announcement</h2>

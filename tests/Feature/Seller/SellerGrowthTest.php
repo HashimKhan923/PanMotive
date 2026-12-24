@@ -133,61 +133,22 @@ class SellerGrowthTest extends TestCase
 
     /* ---------- Boosts / ad credit ---------- */
 
-    public function test_boost_debits_ad_credit_and_prioritises_product(): void
+    public function test_boost_listings_is_gone_and_old_links_open_the_marketing_page(): void
     {
         $seller = $this->seller();
         $product = $this->product($seller);
 
-        $c = Livewire::actingAs($seller)->test(Marketing::class)
-            ->call('grantTestCredit')
-            ->set('boostProductId', $product->id)
-            ->set('boostPlacement', 'search')
-            ->set('boostDays', 5)
-            ->call('startBoost')
-            ->assertHasNoErrors();
+        // Paid placement is Ad manager only now (owner's choice 2026-12-24).
+        Livewire::actingAs($seller)->withQueryParams(['tab' => 'boost'])->test(Marketing::class)
+            ->assertOk()->assertSet('tab', 'announce')
+            ->assertDontSee('Boost listings')->assertDontSee('Start boost');
+        $this->assertFalse(method_exists(Marketing::class, 'startBoost'));
 
-        $profile = $seller->sellerProfile->fresh();
-        $this->assertEquals(25.00 - (3.00 * 5), (float) $profile->ad_credit); // $15 spent
-        $this->assertDatabaseHas('boosts', ['product_id' => $product->id, 'status' => 'active', 'placement' => 'search']);
-        $this->assertDatabaseHas('ad_transactions', ['seller_id' => $seller->id, 'type' => 'boost_spend']);
-
-        $this->assertTrue(Product::boosted('search')->where('id', $product->id)->exists());
-    }
-
-    public function test_marketing_page_still_opens_after_a_boosted_listing_is_deleted(): void
-    {
-        $seller = $this->seller();
-        $product = $this->product($seller);
-
-        Livewire::actingAs($seller)->test(Marketing::class)
-            ->call('grantTestCredit')
-            ->set('boostProductId', $product->id)
-            ->set('boostPlacement', 'search')
-            ->set('boostDays', 2)
-            ->call('startBoost');
-
-        $this->assertDatabaseHas('boosts', ['product_id' => $product->id]);
-        $product->delete();
-        $this->assertDatabaseHas('boosts', ['product_id' => $product->id]);
-
-        Livewire::actingAs($seller)->test(Marketing::class)
-            ->assertOk()
-            ->assertSee($product->title)
-            ->assertSee('(deleted)');
-    }
-
-    public function test_boost_blocked_without_credit(): void
-    {
-        $seller = $this->seller();
-        $product = $this->product($seller);
-
-        Livewire::actingAs($seller)->test(Marketing::class)
-            ->set('boostProductId', $product->id)
-            ->set('boostDays', 10)
-            ->call('startBoost')
-            ->assertHasErrors('boost');
-
-        $this->assertDatabaseCount('boosts', 0);
+        // A boost row left over from before is never shown to shoppers.
+        \App\Models\Boost::create(['product_id' => $product->id, 'seller_id' => $seller->id, 'placement' => 'search', 'days' => 7,
+            'fee' => 21, 'starts_at' => now(), 'ends_at' => now()->addDays(7), 'status' => 'active']);
+        $this->assertTrue(app(\App\Services\Seller\AdServingService::class)->forPlacement('search')
+            ->where('source', 'boost')->isEmpty());
     }
 
     /* ---------- Follow store ---------- */
