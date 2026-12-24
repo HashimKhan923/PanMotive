@@ -61,14 +61,23 @@ class ReturnLabelService
                 'parcel' => ['weight' => max(1, round((float) (($item->product?->weight_lbs ?: 2) * $item->quantity) * 16, 1))],
                 'is_return' => true,
             ]]);
-            $rate = collect($shipment->json('rates', []))->sortBy(fn ($r) => (float) $r['rate'])->first();
-            if (! $shipment->successful() || ! $rate) {
+            $rates = collect($shipment->json('rates', []))->sortBy(fn ($r) => (float) $r['rate'])->values();
+            if (! $shipment->successful() || $rates->isEmpty()) {
                 throw new \RuntimeException($shipment->json('error.message') ?? 'no carrier rates');
             }
 
-            $bought = $http->post(self::API.'/shipments/'.$shipment->json('id').'/buy', ['rate' => ['id' => $rate['id']]]);
-            if (! $bought->successful() || ! $bought->json('tracking_code')) {
-                throw new \RuntimeException($bought->json('error.message') ?? 'the carrier didn\'t sell the label');
+            // Cheapest first; if that carrier is down, the next cheapest (up to 3 tries).
+            $bought = null;
+            foreach ($rates->take(3) as $rate) {
+                $try = $http->post(self::API.'/shipments/'.$shipment->json('id').'/buy', ['rate' => ['id' => $rate['id']]]);
+                if ($try->successful() && $try->json('tracking_code')) {
+                    $bought = $try;
+                    break;
+                }
+                $error = $try->json('error.message') ?? 'the carrier didn\'t sell the label';
+            }
+            if (! $bought) {
+                throw new \RuntimeException($error ?? 'the carrier didn\'t sell the label');
             }
         } catch (Throwable $e) {
             AdminAlert::create([

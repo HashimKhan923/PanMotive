@@ -113,10 +113,10 @@ class ShippingSpeedAndReturnLabelTest extends TestCase
         $this->assertSame(['speeds' => 'nullable|array', 'speeds.*' => 'in:standard,expedited,express'], \App\Http\Controllers\Api\Shop\CartController::speedRules());
     }
 
-    private function returnFor(string $reason): ReturnRequest
+    private function returnFor(string $reason, ?array $fake = null): ReturnRequest
     {
         config()->set('services.easypost.key', 'EZTK_test');
-        Http::fake([
+        Http::fake($fake ?? [
             'api.easypost.com/v2/shipments' => Http::response(['id' => 'shp_r', 'rates' => [
                 ['id' => 'rate_b', 'carrier' => 'UPS', 'service' => 'Ground', 'rate' => '11.00'],
                 ['id' => 'rate_a', 'carrier' => 'USPS', 'service' => 'GroundAdvantage', 'rate' => '7.25'],
@@ -175,6 +175,22 @@ class ShippingSpeedAndReturnLabelTest extends TestCase
         app(ReturnService::class)->act($rma->fresh(), 'refund', $this->seller);
         // Store's fault: everything back — the item and the original $8 shipping, nothing off for the label.
         $this->assertEqualsWithDelta(100 + 8 + (float) $item->tax_amount + (float) $item->shipping_tax_amount, $refunded, 0.001);
+    }
+
+    public function test_if_the_cheapest_carrier_is_down_the_next_cheapest_label_is_bought(): void
+    {
+        $rma = $this->returnFor('No longer needed', [
+            'api.easypost.com/v2/shipments' => Http::response(['id' => 'shp_x', 'rates' => [
+                ['id' => 'rate_fedex', 'carrier' => 'FedEx', 'service' => 'SmartPost', 'rate' => '6.00'],
+                ['id' => 'rate_usps', 'carrier' => 'USPS', 'service' => 'GroundAdvantage', 'rate' => '7.25'],
+            ]]),
+            'api.easypost.com/v2/shipments/shp_x/buy' => fn ($request) => $request['rate']['id'] === 'rate_fedex'
+                ? Http::response(['error' => ['message' => 'The service is currently unavailable']], 422)
+                : Http::response(['tracking_code' => '9400', 'postage_label' => ['label_url' => 'https://x/l.png'], 'selected_rate' => ['carrier' => 'USPS', 'service' => 'GroundAdvantage', 'rate' => '7.25']]),
+        ]);
+        app(ReturnService::class)->act($rma, 'approve', $this->seller);
+        $this->assertSame('https://x/l.png', $rma->fresh()->label_url);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'shp_x/buy') && $r['rate']['id'] === 'rate_fedex');
     }
 
     public function test_without_easypost_no_label_is_bought_and_the_buyer_ships_it_themselves(): void
