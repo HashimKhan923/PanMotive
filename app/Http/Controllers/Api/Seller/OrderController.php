@@ -53,6 +53,7 @@ class OrderController extends Controller
 
         app(\App\Services\Integrations\WebhookDispatcher::class)->fire('order.shipped', $orderItem->seller_id, $this->transform($orderItem->fresh()->load('order')));
         app(\App\Services\Orders\ShipmentNotifier::class)->notify(collect([$orderItem->fresh()->load('order')]));
+        \App\Jobs\StartTracking::dispatch([$orderItem->id]);
 
         return response()->json($this->transform($orderItem->fresh()->load('order')));
     }

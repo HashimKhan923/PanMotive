@@ -239,6 +239,8 @@ class OrderController extends Controller
         }
 
         app(\App\Services\Orders\ShipmentNotifier::class)->notify($targets);
+        // Follow the parcel, so it moves to "delivered" by itself like a Panmotive label.
+        \App\Jobs\StartTracking::dispatch($targets->pluck('id')->all());
 
         $n = $targets->count();
 

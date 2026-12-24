@@ -14,7 +14,7 @@ class OrderItem extends Model
         'variant_label', 'product_sku',
         'quantity', 'unit_price', 'discount_amount', 'line_total', 'tax_amount', 'shipping_amount', 'shipping_tax_amount', 'shipping_refunded', 'shipping_kept_paid_at', 'shipping_speed', 'return_label_fee', 'commission_rate',
         'platform_fee_amount', 'offsite_ad_fee', 'affiliate_fee', 'label_fee', 'seller_payout_amount', 'cashback_amount', 'status',
-        'carrier', 'tracking_number', 'shipped_at', 'delivered_at',
+        'carrier', 'tracking_number', 'tracker_id', 'shipped_at', 'delivered_at',
         'payout_released_at', 'cashback_credited_at',
         'stock_committed_at', 'cancelled_at', 'cancel_reason', 'cancel_note',
         'fit_vehicle_id', 'fit_vehicle_label', 'fit_confirmed',

@@ -2,10 +2,7 @@
 
 namespace App\Http\Controllers\Webhooks;
 
-use App\Enums\OrderStatus;
 use App\Http\Controllers\Controller;
-use App\Jobs\ReleaseSellerPayout;
-use App\Models\OrderItem;
 use App\Support\Heartbeat;
 use Illuminate\Http\Request;
 
@@ -22,53 +19,10 @@ class EasyPostWebhookController extends Controller
 
         $payload = $request->all();
 
-        if (($payload['description'] ?? null) !== 'tracker.updated') {
-            return response()->json(['ok' => true]);
-        }
-
-        $tracker = $payload['result'] ?? [];
-        $trackingNumber = $tracker['tracking_code'] ?? null;
-        $status = $tracker['status'] ?? null;
-
-        if (! $trackingNumber) {
-            return response()->json(['ok' => true]);
-        }
-
-        // Only lines on their way move. A late carrier update must never bring back a line that was
-        // refunded, cancelled or returned, because "delivered" would then pay the seller for it.
-        // One tracking number can cover several lines of a combined shipment.
-        $items = OrderItem::where('tracking_number', $trackingNumber)
-            ->whereIn('status', [OrderStatus::Shipped, OrderStatus::OutForDelivery])
-            ->get();
-
-        foreach ($items as $orderItem) {
-            if ($status === 'delivered') {
-                $orderItem->update([
-                    'status' => OrderStatus::Delivered,
-                    'delivered_at' => now(),
-                ]);
-                app(\App\Services\Integrations\WebhookDispatcher::class)->orderEvent('order.delivered', [$orderItem->fresh('order')]);
-                ReleaseSellerPayout::dispatch($orderItem->id);
-            } elseif ($status === 'out_for_delivery') {
-                $orderItem->update(['status' => OrderStatus::OutForDelivery]);
-            }
-        }
-
-        // One "delivered" email per package (a tracking number can cover several lines).
-        if ($status === 'delivered' && $items->isNotEmpty()) {
-            foreach ($items->groupBy('order_id') as $package) {
-                $order = $package->first()->order;
-                try {
-                    $mail = new \App\Notifications\OrderDelivered($order, $package->values());
-                    if ($order->buyer) {
-                        $order->buyer->notify($mail);
-                    } elseif ($order->guest_email) {
-                        \Illuminate\Support\Facades\Notification::route('mail', $order->guest_email)->notify($mail);
-                    }
-                } catch (\Throwable $e) {
-                    report($e);
-                }
-            }
+        // A tracker's first answer (created) can already say delivered, e.g. a seller adding
+        // tracking late; later changes come as updated.
+        if (in_array($payload['description'] ?? null, ['tracker.created', 'tracker.updated'], true)) {
+            app(\App\Services\Fulfilment\TrackingUpdater::class)->apply((array) ($payload['result'] ?? []));
         }
 
         return response()->json(['ok' => true]);
