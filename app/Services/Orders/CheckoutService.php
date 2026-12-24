@@ -265,7 +265,8 @@ class CheckoutService
         }
 
         $subtotal = (float) $lines->sum('line_total');
-        $shippingTotal = $this->shipping->estimate($lines, $user, $address['state'] ?? null)['shipping'];
+        $shippingQuote = $this->shipping->estimate($lines, $user, $address['state'] ?? null);
+        $shippingTotal = $shippingQuote['shipping'];
 
         $appliedCoupon = null;
         $couponDiscount = 0.0;
@@ -300,7 +301,18 @@ class CheckoutService
 
         $total = round(max(0, $subtotal + $shippingTotal + $tax->total - $discountTotal - $creditsToUse), 2);
 
-        $order = DB::transaction(function () use ($lines, $lineDiscounts, $couponDiscount, $address, $billing, $email, $user, $subtotal, $shippingTotal, $discountTotal, $creditsToUse, $total, $tax, $appliedCoupon) {
+        // Each seller's shipping charge belongs to that seller (they ship the parcel): share it
+        // across their lines by value so payouts and refunds use each line's own part.
+        $lineShipping = [];
+        foreach ($lines->groupBy(fn ($l) => $l['product']->seller_id, true) as $sellerId => $sellerLines) {
+            $lineShipping += OrderItem::shareByValue(
+                $sellerLines->map(fn ($l) => (float) $l['line_total'])->all(),
+                (float) ($shippingQuote['per_seller'][$sellerId] ?? 0)
+            );
+        }
+        $lineShippingTax = OrderItem::shareByValue($lineShipping, (float) $tax->shipping);
+
+        $order = DB::transaction(function () use ($lines, $lineDiscounts, $couponDiscount, $address, $billing, $email, $user, $subtotal, $shippingTotal, $discountTotal, $creditsToUse, $total, $tax, $appliedCoupon, $lineShipping, $lineShippingTax) {
             $order = Order::create([
                 'order_number' => 'PM-'.strtoupper(Str::random(10)),
                 'buyer_id' => $user?->id,
@@ -329,6 +341,9 @@ class CheckoutService
                 $lineDiscount = (float) ($lineDiscounts[$i] ?? 0);
                 $netLine = round((float) $line['line_total'] - $lineDiscount, 2);
                 $split = OrderItem::calculateCommission($netLine, $rate);
+                // The buyer's shipping for this line goes to the seller in full (no fee on shipping).
+                $lineShip = (float) ($lineShipping[$i] ?? 0);
+                $split['seller_payout_amount'] = round($split['seller_payout_amount'] + $lineShip, 2);
 
                 // Supply Network: bought from a reseller's listing. The supplier (seller of record)
                 // ships and is paid; the reseller's agreed margin comes out of the supplier's share.
@@ -360,6 +375,8 @@ class CheckoutService
                     'discount_amount' => $lineDiscount,
                     'line_total' => $netLine,
                     'tax_amount' => $tax->byLine[$i] ?? 0,
+                    'shipping_amount' => $lineShip,
+                    'shipping_tax_amount' => (float) ($lineShippingTax[$i] ?? 0),
                     'commission_rate' => $rate,
                     'platform_fee_amount' => $split['platform_fee_amount'],
                     'seller_payout_amount' => $split['seller_payout_amount'],
@@ -372,7 +389,7 @@ class CheckoutService
             // Take the ordered quantity out of stock now, so the next buyer can't oversell it.
             app(OrderStockService::class)->commit($order);
 
-            if ($appliedCoupon && $user) {
+            if ($appliedCoupon) {
                 // Record only what the coupon itself took off — not bundle savings too.
                 $this->coupons->redeem($appliedCoupon, $user, $order, $couponDiscount);
             }

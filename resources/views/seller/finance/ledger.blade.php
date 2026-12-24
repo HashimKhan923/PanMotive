@@ -32,6 +32,9 @@
             <div class="flex justify-between py-2"><span>Gross sales <span class="text-muted">({{ $pnl['orders'] }} orders)</span></span><span class="font-semibold">${{ number_format($pnl['gross_sales'], 2) }}</span></div>
             <div class="flex justify-between py-2 text-muted"><span>Less refunds</span><span>−${{ number_format($pnl['refunds'], 2) }}</span></div>
             <div class="flex justify-between py-2"><span>Net sales</span><span class="font-semibold">${{ number_format($pnl['net_sales'], 2) }}</span></div>
+            @if (($pnl['shipping_income'] ?? 0) > 0)
+                <div class="flex justify-between py-2"><span>Plus shipping paid by buyers</span><span>+${{ number_format($pnl['shipping_income'], 2) }}</span></div>
+            @endif
             <div class="flex justify-between py-2 text-muted"><span>Less platform fees</span><span>−${{ number_format($pnl['platform_fees'], 2) }}</span></div>
             <div class="flex justify-between py-2 text-muted"><span>Less advertising</span><span>−${{ number_format($pnl['ad_spend'], 2) }}</span></div>
             @if (($pnl['offsite_ad_fees'] ?? 0) > 0)

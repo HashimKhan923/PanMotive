@@ -41,8 +41,22 @@ class SellerLedgerService
                     'fee' => -1 * (float) $i->platform_fee_amount,
                     // Payout already has any Offsite Ads fee / affiliate commission taken out —
                     // add them back here and show each as its own line below, so every row adds up.
-                    'net' => (float) $i->seller_payout_amount + (float) $i->offsite_ad_fee + (float) $i->affiliate_fee + (float) $i->label_fee + (float) $i->reseller_margin,
+                    // Shipping is in the payout too; it gets its own row below.
+                    'net' => (float) $i->seller_payout_amount + (float) $i->offsite_ad_fee + (float) $i->affiliate_fee + (float) $i->label_fee + (float) $i->reseller_margin - (float) $i->shipping_amount,
                 ]);
+
+                // What the buyer paid for shipping goes to the seller who ships it (no fee on it).
+                if ((float) $i->shipping_amount > 0) {
+                    $rows->push([
+                        'date' => $i->created_at,
+                        'type' => 'shipping_income',
+                        'ref' => $i->order?->order_number ?? "#{$i->order_id}",
+                        'description' => "Shipping paid by buyer — {$i->product_title}",
+                        'gross' => (float) $i->shipping_amount,
+                        'fee' => 0.0,
+                        'net' => (float) $i->shipping_amount,
+                    ]);
+                }
 
                 // Supply Network: this line was sold through a reseller, who earns its margin.
                 if ((float) $i->reseller_margin > 0) {
@@ -114,7 +128,9 @@ class SellerLedgerService
                     'description' => "Refund — {$i->product_title}",
                     'gross' => -1 * (float) $i->line_total,
                     'fee' => (float) $i->platform_fee_amount,       // fee returned to seller
-                    'net' => -1 * (float) $i->seller_payout_amount,
+                    // Item money and any shipping given back to the buyer go back; the label stays the
+                    // seller's cost; shipping the buyer didn't get back stays with the seller.
+                    'net' => -1 * \App\Services\Orders\BuyerRefundService::payoutToReverse($i, $i->shipping_refunded ? 0.0 : (float) $i->shipping_amount),
                 ]);
             });
 
@@ -210,6 +226,7 @@ class SellerLedgerService
         $entries = $this->entries($sellerId, $from, $to);
 
         $grossSales = (float) $entries->where('type', 'sale')->sum('gross');
+        $shippingIncome = (float) $entries->where('type', 'shipping_income')->sum('net');
         $refunds = (float) abs($entries->where('type', 'refund')->sum('gross'));
         // Net fee = fees charged on sales, less fees handed back on refunds.
         $platformFees = (float) abs($entries->where('type', 'sale')->sum('fee'))
@@ -232,6 +249,7 @@ class SellerLedgerService
             'instant_payout_fees' => round($instantFees, 2),
             'offsite_ad_fees' => round($offsiteFees, 2),
             'affiliate_fees' => round($affiliateFees, 2),
+            'shipping_income' => round($shippingIncome, 2),
             'label_fees' => round($labelFees, 2),
             'reseller_margins' => round($resellerMargins, 2),
             'resale_earnings' => round($resaleEarnings, 2),

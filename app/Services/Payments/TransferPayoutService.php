@@ -49,6 +49,17 @@ class TransferPayoutService
     }
 
     /**
+     * A line was refunded without its shipping before the seller was paid: the seller still shipped
+     * it, so they keep that shipping (less any label they bought through us). Sent once per line.
+     */
+    public function transferShippingKept(OrderItem $orderItem, string $connectedAccountId, float $amount): Transfer
+    {
+        return $this->send($orderItem, $connectedAccountId, (int) round($amount * 100), "shipping-kept-order-item-{$orderItem->id}", [
+            'kind' => 'shipping_kept',
+        ]);
+    }
+
+    /**
      * Card money takes days to become available on Stripe. Tying the transfer to the buyer's own payment
      * lets it go through now and land when that payment clears, whatever our balance is. When that can't
      * work (paid with store credit, or the payment is smaller than the payouts), it comes from our balance.

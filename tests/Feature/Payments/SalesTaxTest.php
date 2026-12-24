@@ -228,7 +228,7 @@ class SalesTaxTest extends TestCase
         ]);
         $o->items()->create($item + [
             'seller_id' => $seller->id, 'product_id' => $this->product()->id, 'product_title' => 'Part',
-            'quantity' => 1, 'unit_price' => 100, 'line_total' => 100, 'tax_amount' => 6.00, 'commission_rate' => 10,
+            'quantity' => 1, 'unit_price' => 100, 'line_total' => 100, 'tax_amount' => 6.00, 'shipping_amount' => 10, 'shipping_tax_amount' => 0.60, 'commission_rate' => 10,
             'platform_fee_amount' => 10, 'seller_payout_amount' => 90, 'status' => OrderStatus::Paid,
         ]);
 

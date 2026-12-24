@@ -207,9 +207,13 @@ class SubscriptionService
                 'unit_price' => $unit,
                 'line_total' => $lineTotal,
                 'tax_amount' => $tax->byLine[0] ?? 0,
+                // One line, one seller: all of the shipping (and its tax) is this line's, and the
+                // seller who ships it is paid it in full.
+                'shipping_amount' => $shipping,
+                'shipping_tax_amount' => $tax->shipping,
                 'commission_rate' => $rate,
                 'platform_fee_amount' => $split['platform_fee_amount'],
-                'seller_payout_amount' => $split['seller_payout_amount'],
+                'seller_payout_amount' => round($split['seller_payout_amount'] + $shipping, 2),
                 'status' => OrderStatus::Placed,
             ]);
 

@@ -67,8 +67,9 @@ class OrderCancellationService
                 ->reject(fn ($i) => $i->id === $item->id)
                 ->every(fn ($i) => in_array($i->status, [OrderStatus::Cancelled, OrderStatus::Refunded], true));
 
+            // It never shipped, so the buyer gets this line's shipping back with it.
             $refunded = $wasPaid
-                ? $this->refunds->refundLine($item, 'seller_cancellation', "Refund for cancelled item on order {$order->order_number}", includeShipping: $lastLiveLine)
+                ? $this->refunds->refundLine($item, 'seller_cancellation', "Refund for cancelled item on order {$order->order_number}", includeShipping: true)
                 : 0.0;
 
             $item->update([

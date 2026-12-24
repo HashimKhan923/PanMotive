@@ -12,7 +12,7 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id', 'seller_id', 'product_id', 'product_variant_id', 'product_title',
         'variant_label', 'product_sku',
-        'quantity', 'unit_price', 'discount_amount', 'line_total', 'tax_amount', 'commission_rate',
+        'quantity', 'unit_price', 'discount_amount', 'line_total', 'tax_amount', 'shipping_amount', 'shipping_tax_amount', 'shipping_refunded', 'shipping_kept_paid_at', 'commission_rate',
         'platform_fee_amount', 'offsite_ad_fee', 'affiliate_fee', 'label_fee', 'seller_payout_amount', 'cashback_amount', 'status',
         'carrier', 'tracking_number', 'shipped_at', 'delivered_at',
         'payout_released_at', 'cashback_credited_at',
@@ -40,6 +40,10 @@ class OrderItem extends Model
         'offsite_ad_fee' => 'decimal:2',
         'affiliate_fee' => 'decimal:2',
         'label_fee' => 'decimal:2',
+        'shipping_amount' => 'decimal:2',
+        'shipping_tax_amount' => 'decimal:2',
+        'shipping_refunded' => 'boolean',
+        'shipping_kept_paid_at' => 'datetime',
         'seller_payout_amount' => 'decimal:2',
         'fit_confirmed' => 'boolean',
     ];
@@ -166,6 +170,38 @@ class OrderItem extends Model
         return $this->returnRequests()
             ->whereIn('status', ['requested', 'approved', 'received', 'refunded'])
             ->first();
+    }
+
+    /**
+     * Share an amount (a seller's shipping, or the tax on shipping) across lines by their value,
+     * to the cent: the last line takes the rounding so the shares always add up exactly.
+     *
+     * @param  array<int|string, float>  $weights
+     * @return array<int|string, float>
+     */
+    public static function shareByValue(array $weights, float $amount): array
+    {
+        $amount = round($amount, 2);
+        $keys = array_keys($weights);
+        if ($keys === [] || $amount == 0.0) {
+            return array_fill_keys($keys, 0.0);
+        }
+        $sum = array_sum(array_map(fn ($w) => max(0, (float) $w), $weights));
+        $shares = [];
+        $left = $amount;
+        foreach ($keys as $n => $key) {
+            if ($n === count($keys) - 1) {
+                $shares[$key] = round($left, 2);
+                break;
+            }
+            $share = $sum > 0
+                ? round($amount * max(0, (float) $weights[$key]) / $sum, 2)
+                : round($amount / count($keys), 2);
+            $shares[$key] = $share;
+            $left -= $share;
+        }
+
+        return $shares;
     }
 
     /** Computed once at creation — this is what Phase 4's payout job reads */

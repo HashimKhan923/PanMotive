@@ -70,6 +70,11 @@ class CouponService
             return ['valid' => false, 'message' => "Minimum order of \${$coupon->min_order_total} required."];
         }
 
+        // A "once per shopper" code needs to know who the shopper is.
+        if (! $user && $coupon->usage_limit_per_user) {
+            return ['valid' => false, 'message' => 'Sign in to use this code — it can only be used once per shopper.'];
+        }
+
         if ($user && $coupon->usage_limit_per_user) {
             $userUsage = $coupon->usages()->where('user_id', $user->id)->count();
             if ($userUsage >= $coupon->usage_limit_per_user) {
@@ -98,11 +103,12 @@ class CouponService
         return round(min($discount, $subtotal), 2);
     }
 
-    public function redeem(Coupon $coupon, User $user, Order $order, float $discountAmount): void
+    public function redeem(Coupon $coupon, ?User $user, Order $order, float $discountAmount): void
     {
+        // Guest orders count toward the code's usage limit too.
         $coupon->increment('times_used');
         $coupon->usages()->create([
-            'user_id' => $user->id,
+            'user_id' => $user?->id,
             'order_id' => $order->id,
             'discount_amount' => $discountAmount,
         ]);

@@ -36,7 +36,8 @@ class FinanceController extends Controller
         $revenue = [
             'Commission' => (float) (clone $earned)->sum('platform_fee_amount'),
             'Offsite Ads fees' => (float) (clone $earned)->sum('offsite_ad_fee'),
-            'Shipping label fees' => (float) (clone $earned)->sum('label_fee'),
+            // Not here: shipping label fees. The seller pays them and we pass every cent to the
+            // carrier (EasyPost), so they're not income.
             'Instant payout fees' => (float) PayoutAdvance::whereBetween('created_at', [$from, $to])->sum('fee'),
             'Boost fees' => (float) Boost::whereBetween('created_at', [$from, $to])->where('status', '!=', 'cancelled')->sum('fee'),
             'Ad credit bought' => (float) AdCreditPurchase::where('status', 'paid')->whereBetween('paid_at', [$from, $to])->sum('amount'),

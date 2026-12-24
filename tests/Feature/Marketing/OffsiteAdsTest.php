@@ -43,6 +43,8 @@ class OffsiteAdsTest extends TestCase
         $u->assignRole('seller');
         SellerProfile::create(['user_id' => $u->id, 'business_name' => 'Shop '.uniqid(), 'business_type' => 'llc',
             'status' => 'approved', 'slug' => 's-'.uniqid(), 'offsite_ads_opt_out' => $optOut]);
+        // Free shipping, so these money checks are about the item only.
+        \App\Models\ShippingPolicy::create(['seller_id' => $u->id, 'name' => 'Free', 'is_default' => true, 'handling_days' => 1, 'flat_rate' => 0]);
 
         return $this->withTwoFactor($u);
     }

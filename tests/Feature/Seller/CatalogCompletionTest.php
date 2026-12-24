@@ -195,7 +195,8 @@ class CatalogCompletionTest extends TestCase
         $this->assertEquals(20, (float) $order->discount_total);
         $this->assertEquals(20, (float) $order->items()->sum('discount_amount'));
         $this->assertEquals(180, (float) $order->items()->sum('line_total'));          // net of the bundle saving
-        $this->assertEquals(162, (float) $order->items()->sum('seller_payout_amount')); // 10% commission on $180
+        // 10% commission on $180, plus the shipping the buyer paid (it goes to the seller).
+        $this->assertEquals(round(162 + (float) $order->shipping_total, 2), (float) $order->items()->sum('seller_payout_amount'));
         $this->assertEquals(5, (float) $order->items()->where('product_id', $pads->id)->value('discount_amount'));  // 50/200 of $20
     }
 
@@ -218,14 +219,15 @@ class CatalogCompletionTest extends TestCase
         $order2 = Order::latest('id')->first();
         $this->assertEquals(5, (float) $order2->discount_total);
         $this->assertEquals(0, (float) $order2->items()->sum('discount_amount')); // our promo, our cost
-        $this->assertEquals(90, (float) $order2->items()->value('seller_payout_amount'));
+        $this->assertEquals(round(90 + (float) $order2->shipping_total, 2), (float) $order2->items()->value('seller_payout_amount'));
     }
 
     public function test_cancelling_a_bundle_line_refunds_what_the_buyer_actually_paid(): void
     {
         Notification::fake();
         $refunds = $this->mock(RefundService::class);
-        $refunds->shouldReceive('refundAmount')->once()->withArgs(fn ($o, $amount) => abs($amount - 45) < 0.01);
+        $refunded = null;
+        $refunds->shouldReceive('refundAmount')->once()->andReturnUsing(function ($o, $amount) use (&$refunded) { $refunded = $amount; });
 
         $seller = $this->seller();
         $pads = $this->product($seller, 50);
@@ -237,7 +239,10 @@ class CatalogCompletionTest extends TestCase
         $order->items()->update(['status' => OrderStatus::Paid]);
 
         $padsLine = $order->items()->where('product_id', $pads->id)->first();
-        app(OrderCancellationService::class)->cancel($padsLine, 'out_of_stock', null, $seller); // paid $50 − $5 = $45
+        app(OrderCancellationService::class)->cancel($padsLine, 'out_of_stock', null, $seller);
+        // Paid $50 − $5 bundle saving = $45, plus that line's share of the shipping (it never shipped).
+        $this->assertEqualsWithDelta(45 + (float) $padsLine->shipping_amount, $refunded, 0.01);
+        $this->assertGreaterThan(0, (float) $padsLine->shipping_amount);
     }
 
     // ================= inventory & variants =================

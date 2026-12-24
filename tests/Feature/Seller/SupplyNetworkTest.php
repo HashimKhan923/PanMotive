@@ -82,6 +82,8 @@ class SupplyNetworkTest extends TestCase
             'user_id' => $u->id, 'business_name' => $name, 'business_type' => 'llc', 'status' => 'approved',
             'slug' => Str::slug($name).'-'.Str::random(4), 'stripe_account_id' => 'acct_'.Str::random(6), 'stripe_onboarding_complete' => true,
         ]);
+        // Free shipping, so these money checks are about the item only.
+        \App\Models\ShippingPolicy::create(['seller_id' => $u->id, 'name' => 'Free', 'is_default' => true, 'handling_days' => 1, 'flat_rate' => 0]);
 
         return $u->fresh();
     }

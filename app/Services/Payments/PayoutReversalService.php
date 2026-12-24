@@ -25,7 +25,7 @@ class PayoutReversalService
     }
 
     /** Pull a released payout back from the seller's connected account (no buyer refund). */
-    public function reverseTransfer(OrderItem $orderItem): void
+    public function reverseTransfer(OrderItem $orderItem, ?float $amount = null): void
     {
         // Find the original transfer via the transfer_group set in TransferPayoutService.
         $transfers = $this->stripe->transfers->all([
@@ -34,12 +34,12 @@ class PayoutReversalService
 
         // The seller's own transfer, not a Supply Network reseller margin paid for the same line.
         $transfer = collect($transfers->data)->first(fn ($t) => (string) data_get($t, 'metadata.order_item_id') === (string) $orderItem->id
-            && data_get($t, 'metadata.kind') !== 'reseller_margin');
+            && ! in_array(data_get($t, 'metadata.kind'), ['reseller_margin', 'shipping_kept'], true));
 
         if ($transfer) {
             // An instant payout sent less than the full payout (the fee was kept), and Stripe
             // refuses to reverse more than the transfer has left.
-            $wanted = (int) round($orderItem->seller_payout_amount * 100);
+            $wanted = (int) round(($amount ?? (float) $orderItem->seller_payout_amount) * 100);
             $left = (int) ($transfer->amount ?? $wanted) - (int) ($transfer->amount_reversed ?? 0);
             $amount = min($wanted, $left);
 

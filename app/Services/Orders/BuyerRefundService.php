@@ -38,8 +38,10 @@ class BuyerRefundService
 
         $amount = (float) $item->line_total * max(0, $netSubtotal - $platformDiscount) / $netSubtotal;
         $amount += (float) $item->tax_amount;
-        if ($includeShipping) {
-            $amount += (float) $order->shipping_total + (float) $order->shipping_tax;
+        if ($includeShipping && ! $item->shipping_refunded) {
+            // Only this line's own share of the shipping, never the whole order's (other
+            // sellers' parcels, other lines), and never twice.
+            $amount += (float) $item->shipping_amount + (float) $item->shipping_tax_amount;
         }
 
         return round($amount, 2);
@@ -69,10 +71,15 @@ class BuyerRefundService
             : $amount; // no card payment at all — wallet/credit-covered order
         $cardShare = round($amount - $creditShare, 2);
 
-        // The seller was already paid for this line → take that payout back first.
+        $refundsShipping = $includeShipping && ! $item->shipping_refunded && (float) $item->shipping_amount > 0;
+        // The seller shipped it; when the buyer isn't given the shipping back, the seller keeps it.
+        $shippingKept = $item->shipping_refunded || $refundsShipping ? 0.0 : (float) $item->shipping_amount;
+
+        // The seller was already paid for this line → take that payout back first: the item part
+        // and any refunded shipping, plus the label they bought through us (that postage is theirs).
         if ($item->payout_released_at) {
             try {
-                $this->reversals->reverseTransfer($item);
+                $this->reversals->reverseTransfer($item, self::payoutToReverse($item, $shippingKept));
             } catch (\Stripe\Exception\ApiErrorException $e) {
                 throw new RuntimeException('The seller payout could not be pulled back: '.$e->getMessage(), 0, $e);
             }
@@ -92,11 +99,59 @@ class BuyerRefundService
             $this->wallet->credit($order->buyer, $creditShare, 'admin_adjustment', $description, $item);
         }
 
+        if ($refundsShipping) {
+            $item->forceFill(['shipping_refunded' => true])->save();
+        }
+
+        // Not paid yet, and it never will be now that the line is refunded: send the seller the
+        // shipping they keep (less their label) on its own.
+        if (! $item->payout_released_at && $shippingKept > 0) {
+            $this->payShippingKept($item, round($shippingKept - (float) $item->label_fee, 2));
+        }
+
         $this->reverseCashback($item);
 
         $this->salesTax->recordRefund($order, $item, $amount);
 
         return $amount;
+    }
+
+    /**
+     * How much of a released payout to take back when a line is refunded. The payout was
+     * line − fees − label + shipping; the seller ends up keeping only the shipping they keep,
+     * less the label they bought (Stripe never reverses more than the transfer has left).
+     */
+    public static function payoutToReverse(OrderItem $item, float $shippingKept): float
+    {
+        return round(max(0, (float) $item->seller_payout_amount + (float) $item->label_fee - $shippingKept), 2);
+    }
+
+    private function payShippingKept(OrderItem $item, float $amount): void
+    {
+        if ($amount <= 0 || $item->shipping_kept_paid_at) {
+            return;
+        }
+        $profile = $item->seller?->sellerProfile;
+        if (! $profile?->stripe_account_id || ! $profile->stripe_onboarding_complete) {
+            \App\Models\AdminAlert::create([
+                'type' => 'payout_held',
+                'related_order_item_id' => $item->id,
+                'message' => "Order item #{$item->id} was refunded without its shipping: the seller keeps \$".number_format($amount, 2).' for shipping, but has no payout account yet — pay it when they connect one.',
+            ]);
+
+            return;
+        }
+        try {
+            app(\App\Services\Payments\TransferPayoutService::class)->transferShippingKept($item, $profile->stripe_account_id, $amount);
+            $item->forceFill(['shipping_kept_paid_at' => now()])->save();
+        } catch (\Throwable $e) {
+            // The buyer's refund already went through; don't undo it over the seller's part.
+            \App\Models\AdminAlert::create([
+                'type' => 'payout_failed',
+                'related_order_item_id' => $item->id,
+                'message' => "Order item #{$item->id}: couldn't send the seller the \$".number_format($amount, 2)." shipping they keep after a refund: {$e->getMessage()}",
+            ]);
+        }
     }
 
     /** Cashback paid on a purchase that's now refunded is taken back (as far as the balance allows). */

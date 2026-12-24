@@ -28,16 +28,17 @@ class TaxController extends Controller
         $from = Carbon::create($year, 1, 1)->startOfDay();
         $to = $year === now()->year ? now() : $from->copy()->endOfYear();
 
-        // 1099-K reports gross payments processed in the year — before fees and refunds.
+        // 1099-K reports gross payments processed in the year — before fees and refunds, and
+        // including the shipping the buyer paid (it's paid to the seller).
         $paid = OrderItem::where('seller_id', $sellerId)
             ->whereNotIn('status', collect(self::NOT_PAID)->map->value)
             ->whereBetween('created_at', [$from, $to]);
-        $gross = (float) (clone $paid)->sum('line_total');
+        $gross = (float) (clone $paid)->sum(\Illuminate\Support\Facades\DB::raw('line_total + shipping_amount'));
         $txns = (clone $paid)->distinct('order_id')->count('order_id');
 
-        $byMonth = (clone $paid)->get(['line_total', 'created_at'])
+        $byMonth = (clone $paid)->get(['line_total', 'shipping_amount', 'created_at'])
             ->groupBy(fn ($i) => (int) $i->created_at->format('n'))
-            ->map(fn ($rows) => (float) $rows->sum('line_total'));
+            ->map(fn ($rows) => (float) $rows->sum(fn ($i) => (float) $i->line_total + (float) $i->shipping_amount));
         $months = collect(range(1, 12))->map(fn ($m) => [
             'month' => Carbon::create($year, $m, 1)->format('F'),
             'num' => $m,
