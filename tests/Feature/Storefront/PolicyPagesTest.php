@@ -16,7 +16,7 @@ class PolicyPagesTest extends TestCase
             ->assertSee('at least 30 days after delivery')
             ->assertSee('Up to 1 lb')->assertSee('$4.99')
             ->assertSee('Over 20 to 50 lb')->assertSee('Over 50 lb')->assertSee('$49.99')
-            ->assertSee('$75 or more')
+            ->assertSee('Each seller sets their own shipping price')->assertDontSee('$75 or more')
             ->assertSee('United States only');
         $this->assertStringNotContainsString('noindex', (string) $res->headers->get('X-Robots-Tag'));
     }

@@ -7,7 +7,7 @@
     <div class="text-center" data-reveal>
         <span class="pill !bg-surface-2 !text-fg">Yearly membership</span>
         <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Panmotive <span class="text-accent">Plus</span></h1>
-        <p class="mx-auto mt-3 max-w-xl text-muted">Free shipping on every order and extra cashback, for people who buy parts all year.</p>
+        <p class="mx-auto mt-3 max-w-xl text-muted">Extra cashback on every delivered order, for people who buy parts all year. Shipping is set by each seller.</p>
     </div>
 
     <div class="card mt-8 overflow-hidden" data-reveal>
@@ -72,6 +72,6 @@
         </div>
     </div>
 
-    <p class="mt-4 text-center text-xs text-muted">Membership fees are non-refundable. Free-shipping applies to standard delivery on eligible items.</p>
+    <p class="mt-4 text-center text-xs text-muted">Membership fees are non-refundable. Shipping is set by each seller and is not included.</p>
 </div>
 @endsection

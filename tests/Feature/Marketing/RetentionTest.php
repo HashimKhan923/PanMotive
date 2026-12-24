@@ -278,8 +278,12 @@ class RetentionTest extends TestCase
 
     private function product(float $price = 50): Product
     {
+        // The seller ships free, so the order sums are easy to read.
+        $seller = User::factory()->create();
+        $free = \App\Models\ShippingPolicy::create(['seller_id' => $seller->id, 'name' => 'Free', 'is_default' => true, 'handling_days' => 1, 'flat_rate' => 0]);
+
         return Product::create([
-            'seller_id' => User::factory()->create()->id,
+            'seller_id' => $seller->id, 'shipping_policy_id' => $free->id,
             'category_id' => Category::create(['name' => 'C', 'slug' => 'c-'.Str::random(5)])->id,
             'title' => 'Widget', 'slug' => 'w-'.Str::random(5),
             'price' => $price, 'quantity' => 10, 'status' => 'active',

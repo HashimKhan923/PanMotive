@@ -49,9 +49,9 @@ return [
     */
 
     'loyalty_tiers' => [
-        'bronze' => ['min_spend' => 0, 'cashback_rate' => 1.0, 'free_shipping_threshold' => 75],
-        'silver' => ['min_spend' => 500, 'cashback_rate' => 2.0, 'free_shipping_threshold' => 50],
-        'gold' => ['min_spend' => 2000, 'cashback_rate' => 3.5, 'free_shipping_threshold' => 0],
+        'bronze' => ['min_spend' => 0, 'cashback_rate' => 1.0],
+        'silver' => ['min_spend' => 500, 'cashback_rate' => 2.0],
+        'gold' => ['min_spend' => 2000, 'cashback_rate' => 3.5],
     ],
 
     'referral_reward_amount' => 10.00,
@@ -173,7 +173,6 @@ return [
         'term_months' => 12,
         'cashback_bonus_rate' => 2.0,   // extra wallet cashback % on top of loyalty tier
         'perks' => [
-            'Free shipping on every order, no minimum',
             '2% extra cashback on all purchases',
         ],
     ],

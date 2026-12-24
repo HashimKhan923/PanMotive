@@ -5,7 +5,6 @@
 @php
     $support = \App\Support\MailSettings::supportEmail();
     $days = (int) config('marketplace.returns.window_days', 30);
-    $freeOver = (float) config('marketplace.loyalty_tiers.bronze.free_shipping_threshold', 75);
     $from = 0;
 @endphp
 
@@ -69,7 +68,7 @@
         </ul>
 
         <h3 class="mt-8 font-semibold">Standard shipping cost</h3>
-        <p class="mt-2 text-sm text-muted">Per seller, by total weight. Free when you spend ${{ number_format($freeOver, 0) }} or more with the same seller. A seller can set their own shipping price; the listing and checkout show the one you pay.</p>
+        <p class="mt-2 text-sm text-muted">Each seller sets their own shipping price, including any free shipping they offer. If a seller hasn't set one, shipping is priced by the total weight of what you buy from them, as below. The listing and checkout always show the price you pay.</p>
         <div class="mt-4 overflow-hidden rounded-xl border border-line">
             <table class="w-full text-sm">
                 <thead class="bg-surface-2 text-left text-xs text-muted"><tr><th class="px-4 py-2 font-medium">Weight</th><th class="px-4 py-2 text-right font-medium">Shipping</th></tr></thead>

@@ -65,7 +65,7 @@ class MembershipController extends Controller
 
         return view('storefront.card-pay', [
             'title' => 'Panmotive Plus',
-            'subtitle' => '$'.number_format($this->membership->price(), 2).' for '.$this->membership->termMonths().' months of free shipping and extra cashback.',
+            'subtitle' => '$'.number_format($this->membership->price(), 2).' for '.$this->membership->termMonths().' months of extra cashback on every order.',
             'button' => 'Pay $'.number_format($this->membership->price(), 2),
             'note' => $request->boolean('auto_renew', true) ? 'Your card is saved to renew next year. Turn auto-renew off anytime.' : '',
             'clientSecret' => $intent->client_secret,

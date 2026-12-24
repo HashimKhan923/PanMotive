@@ -2,7 +2,7 @@
 @php
     $u = auth()->user();
     $money = fn ($v) => '$'.number_format((float) $v, 2);
-    $perkList = count($perks) ? $perks : ['Free shipping on every order, no minimum', '2% extra cashback on all purchases'];
+    $perkList = count($perks) ? $perks : ['2% extra cashback on all purchases'];
     $showBar = ! $active || ($u && $u->plus_auto_renew);
 @endphp
 <div class="pa-flow md:hidden">
@@ -17,7 +17,7 @@
         <span class="pa-phero-cut" aria-hidden="true"></span>
         <div class="relative">
             <x-ui.logo variant="symbol" class="h-9" />
-            <p class="pa-h1 mt-3.5">{{ $active ? 'You\'re a Plus member' : 'Free shipping. Every order.' }}</p>
+            <p class="pa-h1 mt-3.5">{{ $active ? 'You\'re a Plus member' : 'Extra cashback on every order.' }}</p>
             <p class="pa-body mt-1" style="color: rgba(255,255,255,.8)">
                 @if ($active && $u?->plus_until)
                     Active through {{ $u->plus_until->format('F j, Y') }}{{ $u->plus_auto_renew ? ', renews automatically' : '' }}.

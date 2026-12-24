@@ -142,9 +142,10 @@ class ShopApiOrdersTest extends TestCase
     public function test_store_credit_pays_up_to_half_and_the_rest_goes_to_the_card(): void
     {
         $this->fakeStripe();
-        $p = $this->product(['price' => 10]);
-        // A Plus member ships free, so the sums are easy to read.
-        $buyer = User::factory()->create(['wallet_balance' => 500, 'plus_until' => now()->addMonth()]);
+        // The seller ships this part free, so the sums are easy to read.
+        $free = \App\Models\ShippingPolicy::create(['seller_id' => $this->seller()->id, 'name' => 'Free', 'handling_days' => 1, 'flat_rate' => 0]);
+        $p = $this->product(['price' => 10, 'shipping_policy_id' => $free->id]);
+        $buyer = User::factory()->create(['wallet_balance' => 500]);
         $auth = ['Authorization' => 'Bearer '.$buyer->createToken('phone')->plainTextToken];
 
         $this->app_($auth)->postJson('/api/shop/v1/cart/items', ['product_id' => $p->id])->assertOk()->assertJsonPath('credits_available', 5);

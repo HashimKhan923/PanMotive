@@ -41,8 +41,4 @@ class LoyaltyService
         return null;
     }
 
-    public function freeShippingThreshold(User $user): float
-    {
-        return (float) config("marketplace.loyalty_tiers.{$user->loyalty_tier}.free_shipping_threshold", 75);
-    }
 }

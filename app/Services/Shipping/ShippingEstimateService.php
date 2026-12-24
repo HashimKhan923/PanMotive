@@ -21,21 +21,8 @@ class ShippingEstimateService
     {
         $lines = collect($lines);
 
-        // Panmotive Plus — free shipping on everything, no minimum.
-        if ($buyer && $buyer->isPlusMember()) {
-            $perSellerFree = [];
-            $grand = 0.0;
-            foreach ($lines as $line) {
-                $grand += $line['line_total'];
-                $perSellerFree[$line['product']->seller_id] = 0.0;
-            }
-
-            return ['shipping' => 0.0, 'free' => $grand > 0, 'threshold' => 0.0, 'per_seller' => $perSellerFree];
-        }
-
-        $loyaltyThreshold = $buyer
-            ? app(\App\Services\Marketing\LoyaltyService::class)->freeShippingThreshold($buyer)
-            : (float) config('marketplace.loyalty_tiers.bronze.free_shipping_threshold', 75);
+        // Shipping is the seller's call only: their policy (free, flat, by weight, "free over $X").
+        // Panmotive adds no free-shipping rule of its own (not for Plus, not for loyalty tiers).
 
         $bySeller = [];
         foreach ($lines as $line) {
@@ -63,9 +50,9 @@ class ShippingEstimateService
                 $rate += $policy->surchargeFor($shipToState);
             }
 
-            $threshold = $policy?->free_over !== null && $policy?->free_over > 0
+            $threshold = $policy && $policy->method() !== 'free' && $policy->free_over !== null && $policy->free_over > 0
                 ? (float) $policy->free_over
-                : $loyaltyThreshold;
+                : 0.0;
 
             if ($threshold > 0 && $agg['subtotal'] >= $threshold) {
                 $rate = 0.0;
@@ -80,7 +67,8 @@ class ShippingEstimateService
         return [
             'shipping' => round($total, 2),
             'free' => $total <= 0 && $grandSubtotal > 0,
-            'threshold' => $loyaltyThreshold,
+            // Kept for the cart/app payload; the site no longer has its own free-shipping amount.
+            'threshold' => 0.0,
             'per_seller' => $perSeller,
         ];
     }

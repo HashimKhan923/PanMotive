@@ -76,17 +76,24 @@ class BuyerGrowthTest extends TestCase
         $this->assertFalse($user->fresh()->isPlusMember());
     }
 
-    public function test_plus_member_gets_free_shipping(): void
+    public function test_shipping_is_the_sellers_price_for_everyone_plus_and_big_orders_included(): void
     {
         $seller = $this->seller();
-        $product = $this->product($seller, 20); // heavy-ish, well under any threshold
+        $product = $this->product($seller, 20);
         $member = User::factory()->create(['plus_until' => now()->addYear()]);
-        $guestlike = User::factory()->create();
+        $gold = User::factory()->create(['loyalty_tier' => 'gold']);
+        $svc = app(ShippingEstimateService::class);
 
-        $lines = collect([['product' => $product, 'quantity' => 1, 'line_total' => 20.0]]);
+        $small = collect([['product' => $product, 'quantity' => 1, 'line_total' => 20.0]]);
+        $big = collect([['product' => $product, 'quantity' => 10, 'line_total' => 200.0]]);
 
-        $this->assertSame(0.0, app(ShippingEstimateService::class)->estimate($lines, $member)['shipping']);
-        $this->assertGreaterThan(0, app(ShippingEstimateService::class)->estimate($lines, $guestlike)['shipping']);
+        $this->assertGreaterThan(0, $svc->estimate($small, $member)['shipping']);
+        $this->assertGreaterThan(0, $svc->estimate($big)['shipping']); // no site-wide "free over $75"
+        $this->assertSame($svc->estimate($big)['shipping'], $svc->estimate($big, $gold)['shipping']);
+
+        // Free only when the seller says so.
+        $product->update(['shipping_policy_id' => \App\Models\ShippingPolicy::create(['seller_id' => $seller->id, 'name' => 'Free', 'handling_days' => 1, 'flat_rate' => 0])->id]);
+        $this->assertSame(0.0, $svc->estimate(collect([['product' => $product->fresh(), 'quantity' => 1, 'line_total' => 20.0]]), $member)['shipping']);
     }
 
     public function test_membership_auto_renew_extends_from_current_expiry(): void

@@ -94,7 +94,8 @@ class DuplicatesRedirectsTest extends TestCase
         $this->assertStringContainsString('<g:brand>Yofer</g:brand>', $xml);
         $this->assertStringContainsString('utm_medium=free_listings', $xml);
         $this->assertStringNotContainsString('oa=', $xml);                                // never an Offsite Ads (paid) link
-        $this->assertStringContainsString('<g:shipping><g:country>US</g:country><g:price>0.00 USD</g:price></g:shipping>', $xml);   // $250 ≥ $75 → free, as at checkout
+        // The seller's own shipping price, as at checkout (the site adds no "free over $75" of its own).
+        $this->assertMatchesRegularExpression('#<g:shipping><g:country>US</g:country><g:price>[1-9][0-9]*\.[0-9]{2} USD</g:price></g:shipping>#', $xml);
     }
 
     public function test_one_store_listing_a_part_twice_is_not_grouped(): void

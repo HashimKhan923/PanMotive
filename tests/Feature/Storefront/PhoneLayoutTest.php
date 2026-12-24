@@ -206,7 +206,7 @@ class PhoneLayoutTest extends TestCase
         $this->actingAs($buyer)->get(route('wallet.index'))->assertOk()
             ->assertSee('pa-wcard', false)->assertSee('Invite a friend')->assertSee('Cashback from delivered orders shows up here.');
 
-        $this->get(route('plus.show'))->assertOk()->assertSee('pa-phero', false)->assertSee('Free shipping. Every order.')->assertSee('/year');
+        $this->get(route('plus.show'))->assertOk()->assertSee('pa-phero', false)->assertSee('Extra cashback on every order.')->assertSee('/year');
         auth()->logout();
         $this->get(route('plus.show'))->assertOk()->assertSee('Sign in to join');
 
