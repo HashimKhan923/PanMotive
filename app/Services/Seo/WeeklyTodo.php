@@ -45,6 +45,11 @@ class WeeklyTodo
             });
         }
 
+        // "The shop is closed for maintenance" is done the moment maintenance is switched off.
+        if (! config('marketplace.platform.maintenance')) {
+            SeoTask::where('week', $week)->where('key', 'health:maintenance')->whereNull('done_at')->update(['done_at' => now()]);
+        }
+
         return SeoTask::where('week', $week)->orderByRaw('done_at IS NOT NULL')->orderByDesc('priority')->get();
     }
 

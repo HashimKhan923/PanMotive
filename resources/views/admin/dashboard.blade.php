@@ -12,6 +12,29 @@
     </div>
 </x-admin.header>
 
+{{-- Site switches that are not in their normal position, so an empty dashboard never looks like a fault. --}}
+@php
+    $switchNotes = array_values(array_filter([
+        config('marketplace.platform.maintenance') ? 'Maintenance mode is on: shoppers and sellers see a "back soon" page.' : null,
+        ! config('marketplace.platform.checkout_enabled', true) ? 'Checkout is closed: shoppers can browse but can\'t place orders.' : null,
+        ! config('marketplace.platform.seller_signups', true) ? 'New seller sign-ups are closed.' : null,
+        ! config('marketplace.platform.supply_network', true) ? 'Supply Network is off.' : null,
+        ! config('marketplace.offsite_ads.enabled', true) ? 'Offsite Ads is off.' : null,
+        ! str_starts_with((string) config('services.stripe.secret'), 'sk_live_') ? 'Stripe is in test mode: no real money moves.' : null,
+    ]));
+@endphp
+@if ($switchNotes)
+    <div class="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+        <p class="font-semibold">Switched off right now</p>
+        <ul class="mt-1 list-disc space-y-0.5 pl-5">
+            @foreach ($switchNotes as $note)<li>{{ $note }}</li>@endforeach
+        </ul>
+        @if (auth()->user()->can('settings.manage') || auth()->user()->hasRole('super_admin'))
+            <a href="{{ route('admin.settings.index') }}" class="mt-1 inline-block font-semibold underline">Change in Settings → Site switches</a>
+        @endif
+    </div>
+@endif
+
 <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-enter>
     @if ($canFinance)
         <x-admin.stat label="Gross sales" :value="$stats['sales']" prefix="$" :decimals="2" :delta="$stats['sales_delta']" icon="dollar" hint="Paid orders, before refunds" />

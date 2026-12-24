@@ -216,7 +216,11 @@ class SystemController extends Controller
     {
         return [
             ['Debug mode off', ! config('app.debug'), 'Debug pages show secrets to visitors.'],
-            ['Real email sending', ! in_array(config('mail.default'), ['log', 'array'], true), 'Emails are only written to a log file right now.'],
+            ['Emails leave the server (not just a log file)', ! in_array(config('mail.default'), ['log', 'array'], true), 'Emails are only written to a log file right now.'],
+            ['Live Stripe keys', str_starts_with((string) config('services.stripe.secret'), 'sk_live_'), 'Payments run in Stripe test mode: no real money moves. Put the live secret key, publishable key and live webhook secrets in the server settings.'],
+            ['Checkout open', (bool) config('marketplace.platform.checkout_enabled', true), 'Shoppers can\'t place orders. Turn it on in Settings → Site switches once live Stripe keys are in.'],
+            ['No demo accounts left', ($demo = \App\Models\User::where('email', 'like', '%@panmotive.test')->count()) === 0, $demo.' '.\Illuminate\Support\Str::plural('account', $demo).' still use made-up @panmotive.test emails (see Buyers and Sellers), so emails to them never arrive.'],
+            ['Real seller payout accounts', ($fake = \App\Models\SellerProfile::where('stripe_account_id', 'like', 'acct_demo%')->count()) === 0, $fake.' '.\Illuminate\Support\Str::plural('store', $fake).' have a demo payout account, so their money can\'t reach a bank.'],
             ['Connect Postmark for site emails', $this->postmarkConnected(), 'In Postmark: add panmotive.com under Sender Signatures and put its 2 DNS records (DKIM, Return-Path) on the domain, then request account approval. Then the server token goes in the server settings.'],
             ['Sales tax collected', app(\App\Services\Tax\SalesTaxService::class)->ready(), 'US marketplaces must normally collect it. Needs Stripe Tax active, your state registrations, and SALES_TAX_COLLECTING=true.'],
             ['Terms and Privacy pages published', \Illuminate\Support\Facades\Route::has('terms') && \Illuminate\Support\Facades\Route::has('privacy') && view()->exists('storefront.legal.terms') && view()->exists('storefront.legal.privacy'), 'They are built into the site at /terms and /privacy.'],

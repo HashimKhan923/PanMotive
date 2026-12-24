@@ -34,6 +34,12 @@
         $issues = collect($latest->issues);
         $bySeverity = $issues->groupBy('severity');
     @endphp
+    {{-- The last check ran while the shop was closed, so it only read the "back soon" page. --}}
+    @if ($issues->contains('key', 'maintenance') && ! config('marketplace.platform.maintenance'))
+        <div class="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-400">
+            This check ran while Maintenance mode was on, so it couldn't read the shop. Maintenance is off now: click <strong>Run check now</strong> for real results.
+        </div>
+    @endif
 
     <div class="mb-6 grid gap-4 lg:grid-cols-4">
         <div class="adm-card p-5 lg:col-span-1">

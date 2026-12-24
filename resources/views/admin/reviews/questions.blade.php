@@ -18,7 +18,7 @@
                         <p class="text-sm font-semibold">{{ $q->body }}</p>
                         <p class="mt-1 text-xs text-muted">
                             {{ $q->author_name ?? 'Shopper' }} on
-                            @can('catalog.manage')<a href="{{ route('admin.products.show', $q->product_id) }}" class="hover:text-accent">{{ $q->product?->title }}</a>@else{{ $q->product?->title }}@endcan
+                            @if (! $q->product)<span class="italic">a deleted listing</span>@elseif (auth()->user()->can('catalog.manage'))<a href="{{ route('admin.products.show', $q->product_id) }}" class="hover:text-accent">{{ $q->product->title }}</a>@else{{ $q->product->title }}@endif
                             · {{ $q->created_at->format('M j, Y') }}
                         </p>
                         @foreach ($q->answers as $a)
