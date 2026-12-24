@@ -143,4 +143,13 @@ class PortalClarityTest extends TestCase
             $this->assertSame('Enter a US state, like TX or Texas.', $v->errors()->first('state'));
         }
     }
+
+    public function test_the_offsite_ads_menu_item_hides_while_the_program_is_off(): void
+    {
+        $seller = $this->seller();
+        config(['marketplace.offsite_ads.enabled' => true]);
+        $this->actingAs($seller)->get(route('seller.dashboard'))->assertSee(route('seller.offsite-ads.index'));
+        config(['marketplace.offsite_ads.enabled' => false]);
+        $this->actingAs($seller)->get(route('seller.dashboard'))->assertDontSee(route('seller.offsite-ads.index'));
+    }
 }

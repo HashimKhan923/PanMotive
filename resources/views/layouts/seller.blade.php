@@ -61,7 +61,7 @@
             ['seller.social.index', 'Social studio', 'chart', 0, 'marketing'],
             ['seller.ads.index', 'Ad manager', 'dollar', 0, 'marketing'],
             ['seller.ad-credit.index', 'Ad credit', 'dollar', 0, 'marketing'],
-            ['seller.offsite-ads.index', 'Offsite Ads', 'external', 0, 'marketing'],
+            ...(config('marketplace.offsite_ads.enabled') ? [['seller.offsite-ads.index', 'Offsite Ads', 'external', 0, 'marketing']] : []),
             ['seller.affiliates.index', 'Affiliates', 'user', 0, 'marketing'],
             ['seller.promotions.index', 'Promotions', 'tag', 0, 'marketing'],
             ['seller.storefront.edit', 'Storefront builder', 'store', 0, 'settings.manage'],
