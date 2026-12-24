@@ -174,9 +174,21 @@ export type CartLine = {
   max: number;
 };
 
+/** A delivery speed a store offers (Standard always; Expedited / One-day when the store sets a price). */
+export type SpeedOption = { key: 'standard' | 'expedited' | 'express'; label: string; days: string; price: number };
+
 export type Cart = {
   count: number;
-  groups: { seller: { name: string; slug: string; logo: string | null; away: boolean } | null; subtotal: number; shipping: number; lines: CartLine[] }[];
+  groups: {
+    seller: { name: string; slug: string; logo: string | null; away: boolean } | null;
+    seller_id?: number;
+    subtotal: number;
+    shipping: number;
+    /** The speed this store's parcel will be sent at, and the speeds it offers. */
+    speed?: SpeedOption['key'];
+    speed_options?: SpeedOption[];
+    lines: CartLine[];
+  }[];
   subtotal: number;
   shipping: number;
   shipping_free: boolean;

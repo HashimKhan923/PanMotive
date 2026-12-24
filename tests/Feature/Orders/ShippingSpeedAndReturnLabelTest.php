@@ -108,9 +108,30 @@ class ShippingSpeedAndReturnLabelTest extends TestCase
         $this->assertNull(session('checkout.speeds'));
     }
 
-    public function test_the_app_api_takes_the_speed_too(): void
+    public function test_the_app_prices_the_cart_with_a_speed_and_places_the_order_with_it(): void
     {
-        $this->assertSame(['speeds' => 'nullable|array', 'speeds.*' => 'in:standard,expedited,express'], \App\Http\Controllers\Api\Shop\CartController::speedRules());
+        $app = fn () => $this->withHeaders(['Accept' => 'application/json', 'X-Device-Id' => 'speed-test-device']);
+        $app()->postJson('/api/shop/v1/cart/items', ['product_id' => $this->product->id, 'quantity' => 1])->assertOk();
+
+        // What the app sends: GET /cart?speeds[<seller id>]=expedited
+        $app()->getJson('/api/shop/v1/cart?'.http_build_query(['speeds' => [$this->seller->id => 'expedited']]))->assertOk()
+            ->assertJsonPath('groups.0.seller_id', $this->seller->id)
+            ->assertJsonPath('groups.0.speed', 'expedited')
+            ->assertJsonPath('groups.0.speed_options.1.label', 'Expedited')
+            ->assertJsonPath('shipping', 18);
+        $app()->getJson('/api/shop/v1/cart?'.http_build_query(['speeds' => [$this->seller->id => 'warp']]))->assertStatus(422);
+
+        $this->mock(\App\Services\Payments\CheckoutPaymentService::class)->shouldReceive('createPaymentIntent')
+            ->andReturn(PaymentIntent::constructFrom(['id' => 'pi_app', 'client_secret' => 'pi_app_secret']));
+        $app()->postJson('/api/shop/v1/checkout', [
+            'name' => 'Sam Driver', 'line1' => '1 Main St', 'city' => 'Austin', 'state' => 'TX', 'postal_code' => '78701',
+            'country' => 'US', 'phone' => '(512) 555-0100', 'email' => 'guest@example.com',
+            'speeds' => [(string) $this->seller->id => 'expedited'],
+        ])->assertCreated();
+
+        $item = Order::latest('id')->first()->items->first();
+        $this->assertSame('expedited', $item->shipping_speed);
+        $this->assertEquals(18.0, (float) $item->shipping_amount);
     }
 
     private function returnFor(string $reason, ?array $fake = null): ReturnRequest

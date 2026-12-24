@@ -59,7 +59,9 @@ export default function CheckoutScreen() {
   const [paying, setPaying] = useState(false);
 
   // The cart re-prices for the state (shipping restrictions) and the coupon as they change.
-  const cart = useCart({ coupon: applied, state: a.state.length === 2 ? a.state : null });
+  // Delivery speed the buyer picked per store (only stores that offer faster ones show a choice).
+  const [speeds, setSpeeds] = useState<Record<number, string>>({});
+  const cart = useCart({ coupon: applied, state: a.state.length === 2 ? a.state : null, speeds });
   const d = cart.data;
   const loading = useSoftLoading(cart.isLoading);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -115,6 +117,7 @@ export default function CheckoutScreen() {
         name: a.name, line1: a.line1, line2: a.line2 || undefined, city: a.city, state: a.state, postal_code: a.postal_code,
         country: 'US', phone: a.phone, email: user ? undefined : a.email, coupon: applied ?? undefined, use_credits: useCredits,
         billing_same: same ? 1 : 0, billing: same ? undefined : { ...b, line2: b.line2 || undefined, country: 'US' },
+        speeds: Object.keys(speeds).length ? speeds : undefined,
       });
       if (res.order.access) remember(res.order.number, res.order.access);
 
@@ -297,6 +300,33 @@ export default function CheckoutScreen() {
                     {g.shipping > 0 ? `${money(g.shipping)} shipping` : 'Free shipping'}
                   </Text>
                 </View>
+                {(g.speed_options?.length ?? 0) > 1 && g.seller_id ? (
+                  <View accessibilityRole="radiogroup" accessibilityLabel={`Delivery from ${g.seller?.name ?? 'this store'}`} style={{ gap: 6, marginBottom: 8 }}>
+                    {g.speed_options!.map((o) => {
+                      const on = (g.speed ?? 'standard') === o.key;
+                      return (
+                        <Press
+                          key={o.key}
+                          accessibilityRole="radio"
+                          accessibilityState={{ checked: on }}
+                          accessibilityLabel={`${o.label}, ${o.days}, ${o.price > 0 ? money(o.price) : 'free'}`}
+                          onPress={() => {
+                            if (on) return;
+                            haptic('selection');
+                            setSpeeds((old) => ({ ...old, [g.seller_id!]: o.key }));
+                          }}
+                          style={[styles.speed, { borderColor: on ? c.fg : c.line, backgroundColor: c.surface }]}
+                        >
+                          <View style={[styles.radio, { borderColor: on ? c.fg : c.line }]}>{on ? <View style={[styles.radioDot, { backgroundColor: c.fg }]} /> : null}</View>
+                          <Text variant="smallStrong" style={{ flex: 1 }}>
+                            {o.label} <Text variant="small" tone="muted">· {o.days}</Text>
+                          </Text>
+                          <Text variant="smallStrong">{o.price > 0 ? money(o.price) : 'Free'}</Text>
+                        </Press>
+                      );
+                    })}
+                  </View>
+                ) : null}
                 {g.lines.map((l) => (
                   <View key={`${l.product_id}-${l.variant_id ?? 0}`} style={styles.line}>
                     {l.image ? (
@@ -445,6 +475,9 @@ const styles = StyleSheet.create({
   check: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   thumb: { width: 44, height: 44, borderRadius: 10 },
+  speed: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: 12, paddingVertical: 10 },
+  radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  radioDot: { width: 8, height: 8, borderRadius: 4 },
   divider: { height: StyleSheet.hairlineWidth, marginVertical: 8 },
   payBar: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: GUTTER, paddingTop: 12 },
 });
