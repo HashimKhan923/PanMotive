@@ -41,7 +41,8 @@ class PlatformSettings
                 'marketplace.seller_tiers.top_rated.commission_rate' => ['label' => 'Top Rated commission', 'type' => 'number', 'suffix' => '%', 'min' => 0, 'max' => 50],
                 'marketplace.seller_tiers.powerseller.commission_rate' => ['label' => 'Powerseller commission', 'type' => 'number', 'suffix' => '%', 'min' => 0, 'max' => 50],
             ]],
-            'rewards' => ['label' => 'Buyer rewards', 'hint' => 'Cashback, referrals and Panmotive Membership.', 'icon' => 'sparkles', 'fields' => [
+            'rewards' => ['label' => 'Buyer rewards', 'hint' => 'Cashback, referrals and Panmotive Plus.', 'icon' => 'sparkles', 'fields' => [
+                'marketplace.plus.enabled' => ['label' => 'Panmotive Plus open', 'type' => 'bool', 'hint' => 'Off: Plus is hidden from shoppers, nobody can join, and memberships are not renewed or charged. Current members keep their cashback until their year ends.'],
                 'marketplace.loyalty_tiers.bronze.cashback_rate' => ['label' => 'Bronze cashback', 'type' => 'number', 'suffix' => '%', 'min' => 0, 'max' => 25],
                 'marketplace.loyalty_tiers.silver.cashback_rate' => ['label' => 'Silver cashback', 'type' => 'number', 'suffix' => '%', 'min' => 0, 'max' => 25],
                 'marketplace.loyalty_tiers.gold.cashback_rate' => ['label' => 'Gold cashback', 'type' => 'number', 'suffix' => '%', 'min' => 0, 'max' => 25],
@@ -128,7 +129,7 @@ class PlatformSettings
             Cache::forget(self::CACHE_KEY);
         }
         // Which listings are for sale changed: refresh cached shop pages, counts and feeds.
-        if (isset($changes['marketplace.platform.supply_network'])) {
+        if (isset($changes['marketplace.platform.supply_network']) || isset($changes['marketplace.plus.enabled'])) {
             \App\Models\Product::bumpCatalogVersion();
         }
 

@@ -129,6 +129,7 @@ class AccountController extends Controller
         $user = $request->user();
 
         return response()->json([
+            'enabled' => MembershipService::enabled(),
             'price' => $membership->price(),
             'term_months' => $membership->termMonths(),
             'perks' => config('marketplace.plus.perks', []),
@@ -143,6 +144,9 @@ class AccountController extends Controller
 
     public function joinPlus(Request $request, MembershipService $membership): JsonResponse
     {
+        if (! MembershipService::enabled()) {
+            return response()->json(['message' => "Panmotive Plus isn't available right now.", 'code' => 'plus_off'], 503);
+        }
         if (! \App\Services\Orders\CheckoutService::isOpen()) {
             return response()->json(['message' => "Checkout is closed for now, so this can't be started yet.", 'code' => 'checkout_paused'], 503);
         }
@@ -159,6 +163,9 @@ class AccountController extends Controller
     /** Card payment for membership: the app opens Stripe's pay sheet with this. */
     public function plusPayment(Request $request, MembershipService $membership): JsonResponse
     {
+        if (! MembershipService::enabled()) {
+            return response()->json(['message' => "Panmotive Plus isn't available right now.", 'code' => 'plus_off'], 503);
+        }
         if (! \App\Services\Orders\CheckoutService::isOpen()) {
             return response()->json(['message' => "Checkout is closed for now, so this can't be started yet.", 'code' => 'checkout_paused'], 503);
         }

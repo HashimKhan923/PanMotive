@@ -11,7 +11,7 @@
         ],
         'Money' => [
             ['icon' => 'dollar', 'label' => 'Wallet & cashback', 'href' => route('wallet.index')],
-            ['icon' => 'sparkles', 'label' => 'Panmotive Plus', 'href' => route('plus.show'), 'guest' => true],
+            ...(\App\Services\Membership\MembershipService::enabled() ? [['icon' => 'sparkles', 'label' => 'Panmotive Plus', 'href' => route('plus.show'), 'guest' => true]] : []),
             ['icon' => 'refresh', 'label' => 'Subscribe & Save', 'href' => route('subscriptions.index')],
             ['icon' => 'users', 'label' => 'Affiliate links', 'href' => route('affiliate.dashboard')],
         ],

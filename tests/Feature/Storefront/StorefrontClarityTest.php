@@ -118,6 +118,29 @@ class StorefrontClarityTest extends TestCase
             ->assertDontSee('Panmotive Membership');
     }
 
+    public function test_plus_switched_off_is_hidden_and_cannot_be_joined_or_renewed(): void
+    {
+        Banner::create(['placement' => 'below_listings', 'title' => 'Plus', 'style' => 'charcoal', 'is_active' => true, 'button_label' => 'Join Plus', 'button_url' => '/plus']);
+        $member = User::factory()->create(['wallet_balance' => 500, 'plus_until' => now()->addHours(2), 'plus_auto_renew' => true]);
+        $buyer = User::factory()->create(['wallet_balance' => 500]);
+        $this->assertNotEmpty(collect(Banner::forHome())->flatten());
+
+        config(['marketplace.plus.enabled' => false]);
+
+        $this->assertEmpty(collect(Banner::forHome())->flatten());
+        $this->get(route('plus.show'))->assertRedirect(route('home'));
+        $this->actingAs($buyer)->post(route('plus.join'), ['method' => 'wallet'])->assertRedirect(route('home'));
+        $this->assertFalse($buyer->fresh()->isPlusMember());
+        $this->actingAs($buyer)->get(route('dashboard'))->assertOk()->assertDontSee('href="'.route('plus.show').'"', false);
+        $this->get('/sitemap.xml');
+        $this->assertSame(0, app(\App\Services\Membership\MembershipService::class)->renewDue());
+        $this->assertEquals(500, (float) $member->fresh()->wallet_balance); // not charged
+
+        $token = $buyer->createToken('app')->plainTextToken;
+        $this->withToken($token)->postJson('/api/shop/v1/plus/join')->assertStatus(503)->assertJsonPath('code', 'plus_off');
+        $this->withToken($token)->getJson('/api/shop/v1/plus')->assertOk()->assertJsonPath('enabled', false);
+    }
+
     public function test_account_loyalty_tile_says_what_the_tier_gives(): void
     {
         $buyer = User::factory()->create(['loyalty_tier' => 'bronze', 'lifetime_spend' => 100]);

@@ -169,6 +169,7 @@ return [
     ],
 
     'plus' => [
+        'enabled' => true,         // admin switch (Settings → Buyer rewards): off = Plus hidden, no joins, no renewals
         'price' => 59.00,          // annual
         'term_months' => 12,
         'cashback_bonus_rate' => 2.0,   // extra wallet cashback % on top of loyalty tier

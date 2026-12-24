@@ -46,6 +46,11 @@ class EnforcePlatformAccess
             return redirect()->route('cart.index')->with('error', 'Checkout is paused for a short time. Your cart is saved.');
         }
 
+        // Panmotive Plus switched off by the admin: its pages and joining are gone (members can still turn off auto-renew).
+        if ($request->routeIs('plus.*') && ! $request->routeIs('plus.cancel') && ! config('marketplace.plus.enabled', true)) {
+            return redirect()->route('home')->with('error', "Panmotive Plus isn't available right now.");
+        }
+
         // Starting a Subscribe & Save or paying for Plus is also buying: closed while checkout is.
         if ($request->routeIs('subscriptions.store', 'plus.join', 'plus.pay') && ! config('marketplace.platform.checkout_enabled', true)) {
             return redirect()->back(fallback: route('plus.show'))->with('error', "Checkout is closed for now, so this can't be started yet.");

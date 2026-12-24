@@ -20,6 +20,7 @@
         ! config('marketplace.platform.seller_signups', true) ? 'New seller sign-ups are closed.' : null,
         ! config('marketplace.platform.supply_network', true) ? 'Supply Network is off.' : null,
         ! config('marketplace.offsite_ads.enabled', true) ? 'Offsite Ads is off.' : null,
+        ! config('marketplace.plus.enabled', true) ? 'Panmotive Plus is off: hidden from shoppers, no joins or renewals.' : null,
         ! str_starts_with((string) config('services.stripe.secret'), 'sk_live_') ? 'Stripe is in test mode: no real money moves.' : null,
     ]));
 @endphp

@@ -23,6 +23,12 @@ class MembershipService
         return (float) config('marketplace.plus.price', 59);
     }
 
+    /** The admin's "Panmotive Plus open" switch. */
+    public static function enabled(): bool
+    {
+        return (bool) config('marketplace.plus.enabled', true);
+    }
+
     public function termMonths(): int
     {
         return (int) config('marketplace.plus.term_months', 12);
@@ -111,6 +117,11 @@ class MembershipService
      */
     public function renewDue(): int
     {
+        // Plus switched off: nobody is charged again; memberships simply run to their end date.
+        if (! self::enabled()) {
+            return 0;
+        }
+
         $count = 0;
 
         User::whereNotNull('plus_until')
