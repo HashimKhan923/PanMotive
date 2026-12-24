@@ -2,7 +2,7 @@
 @php
     $u = auth()->user();
     $money = fn ($v) => '$'.number_format((float) $v, 2);
-    $perkList = count($perks) ? $perks : ['Free shipping on every order, no minimum', '2% extra cashback on all purchases', 'Members-only pricing and early deal access', 'Priority support'];
+    $perkList = count($perks) ? $perks : ['Free shipping on every order, no minimum', '2% extra cashback on all purchases'];
     $showBar = ! $active || ($u && $u->plus_auto_renew);
 @endphp
 <div class="pa-flow md:hidden">
@@ -52,6 +52,8 @@
                     @csrf
                     <button class="pa-btn pa-btn-outline w-full">Turn off auto-renew</button>
                 </form>
+            @elseif ($u && ! \App\Services\Orders\CheckoutService::isOpen())
+                <p class="pa-small pa-muted text-center">Checkout is closed for now, so you can't join yet.</p>
             @elseif ($u)
                 <form method="POST" action="{{ route('plus.join') }}" class="flex flex-col gap-2">
                     @csrf

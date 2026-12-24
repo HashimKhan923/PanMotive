@@ -69,7 +69,7 @@
     {{-- VIN: type the 17 characters (the app can also scan it with the camera) --}}
     <x-phone.sheet open="vin" close="vin = false" title="Find your vehicle by VIN">
         <form class="grid gap-3 px-4 pb-4" @submit.prevent="findVin()">
-            <p class="pa-small pa-muted">It's on the driver's door jamb, at the bottom of the windscreen, and on your registration.</p>
+            <p class="pa-small pa-muted">It's on the driver's door jamb, at the bottom of the windshield, and on your registration.</p>
             <input x-model="vinText" @input="vinText = vinText.toUpperCase()" maxlength="17" placeholder="17-character VIN" aria-label="VIN"
                    autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" class="pa-input font-mono tracking-widest">
             <div class="flex gap-2.5">

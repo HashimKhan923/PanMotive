@@ -1,7 +1,7 @@
 @extends('layouts.storefront')
 
 @section('title', "Today's deals — " . config('app.name'))
-@section('meta_description', 'Live discounts on brake kits, filters, sensors and more — verified sellers, escrow-protected checkout, cashback on delivery.')
+@section('meta_description', 'Live discounts on brake kits, filters, sensors and more — verified sellers, payment held until delivery, cashback on delivered orders.')
 
 @section('content')
 @include('storefront.phone.deals')

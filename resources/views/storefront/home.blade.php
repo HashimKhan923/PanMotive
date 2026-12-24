@@ -279,7 +279,8 @@
     </div>
 </section>
 
-{{-- ================= CTA ================= --}}
+{{-- ================= CTA (only while new sellers can sign up) ================= --}}
+@if (\App\Models\Banner::sellerSignupsOpen())
 <section class="container-x py-16">
     <div class="pm-grain relative isolate overflow-hidden rounded-3xl bg-brand p-10 text-brand-fg sm:p-16" data-reveal="scale">
         <div class="pm-cut-field hidden md:block" aria-hidden="true"></div>
@@ -287,10 +288,11 @@
         <div class="pm-aurora -z-10 opacity-60" aria-hidden="true"><span></span><span></span><span></span></div>
         <h2 class="relative max-w-md text-2xl font-bold sm:text-3xl">Sell on Panmotive</h2>
         <p class="relative mt-3 max-w-md text-white/70">
-            List your parts and reach buyers searching for them. 10% commission. Payouts are released after delivery.
+            List your parts and reach buyers searching for them. Payouts are released after delivery.
         </p>
         <a href="{{ route('seller.onboarding.start') }}" data-magnetic class="btn-accent relative mt-6">Start selling <x-ui.icon name="arrow-right" class="w-4 h-4" /></a>
     </div>
 </section>
+@endif
 </div>
 @endsection

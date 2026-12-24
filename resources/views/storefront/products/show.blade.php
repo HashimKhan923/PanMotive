@@ -247,7 +247,7 @@
                     @livewire('storefront.make-offer', ['product' => $product], key('offer-'.$product->id))
                 @endif
 
-                @if ($product->quantity > 0 && $pv->isEmpty() && $product->subscription_enabled)
+                @if ($product->quantity > 0 && $pv->isEmpty() && $product->subscription_enabled && \App\Services\Orders\CheckoutService::isOpen())
                     @php($snsPct = rtrim(rtrim(number_format((float) $product->subscription_discount_pct, 2), '0'), '.'))
                     <div class="mt-3 rounded-2xl border border-line bg-surface p-4" x-data="{ open: false }">
                         <button type="button" @click="open = !open" class="flex w-full items-center justify-between text-sm font-semibold">
@@ -357,7 +357,7 @@
                 @endif
 
                 <div class="mt-6 grid grid-cols-2 gap-3 rounded-2xl border border-line bg-surface p-4 text-xs text-muted">
-                    <span class="inline-flex items-center gap-2"><x-ui.icon name="shield" class="w-4 h-4 text-fg" /> Escrow-protected payment</span>
+                    <span class="inline-flex items-center gap-2"><x-ui.icon name="shield" class="w-4 h-4 text-fg" /> Payment held until delivery</span>
                     <span class="inline-flex items-center gap-2"><x-ui.icon name="sparkles" class="w-4 h-4 text-fg" /> Cashback on delivery</span>
                     <span class="inline-flex items-center gap-2"><x-ui.icon name="check" class="w-4 h-4 text-fg" /> {{ max((int) config('marketplace.returns.window_days', 30), (int) ($sp?->return_window_days ?? 30)) }}-day returns{{ $sp?->return_shipping === 'seller' ? ' · free' : '' }}</span>
                     <span class="inline-flex items-center gap-2"><x-ui.icon name="check" class="w-4 h-4 text-fg" /> Verified seller</span>

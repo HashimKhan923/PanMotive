@@ -46,6 +46,11 @@ class EnforcePlatformAccess
             return redirect()->route('cart.index')->with('error', 'Checkout is paused for a short time. Your cart is saved.');
         }
 
+        // Starting a Subscribe & Save or paying for Plus is also buying: closed while checkout is.
+        if ($request->routeIs('subscriptions.store', 'plus.join', 'plus.pay') && ! config('marketplace.platform.checkout_enabled', true)) {
+            return redirect()->back(fallback: route('plus.show'))->with('error', "Checkout is closed for now, so this can't be started yet.");
+        }
+
         if ($request->routeIs('seller.onboarding.start') && ! config('marketplace.platform.seller_signups', true)
             && ! $user?->sellerProfile) {
             return redirect()->route('home')->with('error', 'New seller sign-ups are closed right now. Please check back soon.');

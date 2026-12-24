@@ -46,7 +46,7 @@ class MembershipController extends Controller
         }
 
         return redirect()->route('plus.show')
-            ->with('success', 'Welcome to Panmotive Membership! Active through '.$until->format('M j, Y').'.');
+            ->with('success', 'Welcome to Panmotive Plus! Active through '.$until->format('M j, Y').'.');
     }
 
     public function pay(Request $request)
@@ -64,7 +64,7 @@ class MembershipController extends Controller
         }
 
         return view('storefront.card-pay', [
-            'title' => 'Panmotive Membership',
+            'title' => 'Panmotive Plus',
             'subtitle' => '$'.number_format($this->membership->price(), 2).' for '.$this->membership->termMonths().' months of free shipping and extra cashback.',
             'button' => 'Pay $'.number_format($this->membership->price(), 2),
             'note' => $request->boolean('auto_renew', true) ? 'Your card is saved to renew next year. Turn auto-renew off anytime.' : '',
@@ -94,7 +94,7 @@ class MembershipController extends Controller
             $this->membership->recordCardPayment($id);
 
             return redirect()->route('plus.show')
-                ->with('success', 'Welcome to Panmotive Membership! Active through '.auth()->user()->fresh()->plus_until->format('M j, Y').'.');
+                ->with('success', 'Welcome to Panmotive Plus! Active through '.auth()->user()->fresh()->plus_until->format('M j, Y').'.');
         }
 
         if ($intent->status === 'processing') {

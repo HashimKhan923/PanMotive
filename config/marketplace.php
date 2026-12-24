@@ -175,8 +175,6 @@ return [
         'perks' => [
             'Free shipping on every order, no minimum',
             '2% extra cashback on all purchases',
-            'Members-only pricing and early deal access',
-            'Priority support',
         ],
     ],
 

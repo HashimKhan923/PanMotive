@@ -126,7 +126,11 @@
                 <p class="text-[20px] font-bold leading-[26px]">{{ $money($cart['estimated_total']) }}</p>
                 <p class="pa-small pa-muted text-[11px]">{{ $cart['shipping'] > 0 ? 'incl. ' . $money($cart['shipping']) . ' shipping' : 'Free shipping' }}{{ $cart['tax_note'] ? ' · tax at checkout' : '' }}</p>
             </div>
-            <a href="{{ route('checkout.index') }}" class="pa-btn pa-btn-primary h-[54px] gap-2">Checkout <x-ui.icon name="arrow-right" class="h-4 w-4" /></a>
+            @if (\App\Services\Orders\CheckoutService::isOpen())
+                <a href="{{ route('checkout.index') }}" class="pa-btn pa-btn-primary h-[54px] gap-2">Checkout <x-ui.icon name="arrow-right" class="h-4 w-4" /></a>
+            @else
+                <span class="pa-btn pa-btn-primary h-[54px] gap-2 opacity-50" aria-disabled="true">Checkout closed</span>
+            @endif
         </div>
     @endif
 </div>

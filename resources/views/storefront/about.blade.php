@@ -60,7 +60,11 @@
         <div class="card p-6">
             <h2 class="text-lg font-bold">For sellers</h2>
             <p class="mt-3 text-sm leading-relaxed text-muted">Shops, parts specialists and dismantlers can open a store on Panmotive, list their catalog with vehicle fitment, and get paid after delivery.</p>
-            <a href="{{ route('seller.onboarding.start') }}" class="btn-outline btn-sm mt-4">Become a seller</a>
+            @if (\App\Models\Banner::sellerSignupsOpen())
+                <a href="{{ route('seller.onboarding.start') }}" class="btn-outline btn-sm mt-4">Become a seller</a>
+            @else
+                <p class="mt-4 text-sm text-muted">New seller sign-ups are closed for now.</p>
+            @endif
         </div>
         <div class="card p-6">
             <h2 class="text-lg font-bold">Contact us</h2>

@@ -106,7 +106,7 @@ new #[Layout('layouts.guest')] class extends Component
         <p class="mt-1 text-sm text-muted">Free to join. Next you'll set up your store and get approved.</p>
     @else
         <h1 class="text-2xl font-bold">Create your account</h1>
-        <p class="mt-1 text-sm text-muted">Free to join. Escrow protection and cashback on every order.</p>
+        <p class="mt-1 text-sm text-muted">Free to join. Your payment is held until the part arrives, and you earn cashback on delivered orders.</p>
     @endif
 
     <form wire:submit="register" class="mt-6 space-y-4">

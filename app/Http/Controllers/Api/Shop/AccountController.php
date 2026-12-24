@@ -143,6 +143,9 @@ class AccountController extends Controller
 
     public function joinPlus(Request $request, MembershipService $membership): JsonResponse
     {
+        if (! \App\Services\Orders\CheckoutService::isOpen()) {
+            return response()->json(['message' => "Checkout is closed for now, so this can't be started yet.", 'code' => 'checkout_paused'], 503);
+        }
         $request->validate(['auto_renew' => 'sometimes|boolean']);
         try {
             $until = $membership->join($request->user(), $request->boolean('auto_renew', true));
@@ -150,12 +153,15 @@ class AccountController extends Controller
             return response()->json(['message' => 'Not enough Panmotive credit to start membership. Top up your wallet first.'], 422);
         }
 
-        return response()->json(['message' => 'Welcome to Panmotive Membership! Active through '.$until->format('M j, Y').'.', 'until' => $until->toIso8601String()]);
+        return response()->json(['message' => 'Welcome to Panmotive Plus! Active through '.$until->format('M j, Y').'.', 'until' => $until->toIso8601String()]);
     }
 
     /** Card payment for membership: the app opens Stripe's pay sheet with this. */
     public function plusPayment(Request $request, MembershipService $membership): JsonResponse
     {
+        if (! \App\Services\Orders\CheckoutService::isOpen()) {
+            return response()->json(['message' => "Checkout is closed for now, so this can't be started yet.", 'code' => 'checkout_paused'], 503);
+        }
         $request->validate(['auto_renew' => 'sometimes|boolean']);
         if ($membership->isActive($request->user())) {
             return response()->json(['message' => 'You\'re already a member.'], 422);
@@ -194,7 +200,7 @@ class AccountController extends Controller
 
         $until = $request->user()->fresh()->plus_until;
 
-        return response()->json(['message' => 'Welcome to Panmotive Membership! Active through '.$until->format('M j, Y').'.', 'active' => true, 'until' => $until->toIso8601String()]);
+        return response()->json(['message' => 'Welcome to Panmotive Plus! Active through '.$until->format('M j, Y').'.', 'active' => true, 'until' => $until->toIso8601String()]);
     }
 
     public function cancelPlus(Request $request, MembershipService $membership): JsonResponse
@@ -228,6 +234,9 @@ class AccountController extends Controller
 
     public function subscribe(Request $request, SubscriptionService $service): JsonResponse
     {
+        if (! \App\Services\Orders\CheckoutService::isOpen()) {
+            return response()->json(['message' => "Checkout is closed for now, so this can't be started yet.", 'code' => 'checkout_paused'], 503);
+        }
         $data = $request->validate([
             'product_id' => 'required|exists:products,id',
             'variant_id' => 'nullable|exists:product_variants,id',

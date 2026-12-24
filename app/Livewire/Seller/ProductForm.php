@@ -64,7 +64,7 @@ class ProductForm extends Component
     #[Validate('nullable|numeric|min:0.01|lt:price')]
     public ?float $auto_accept_offer_price = null;
 
-    public bool $subscription_enabled = true;
+    public bool $subscription_enabled = false;
 
     #[Validate('required|numeric|min:5|max:15')]
     public float $subscription_discount_pct = 5;
@@ -155,7 +155,7 @@ class ProductForm extends Component
             $this->auto_accept_offer_price = $product->auto_accept_offer_price !== null ? (float) $product->auto_accept_offer_price : null;
             // Fall back to the column defaults: a model created in-process hasn't been
             // refreshed, so DB defaults aren't on it yet.
-            $this->subscription_enabled = (bool) ($product->subscription_enabled ?? true);
+            $this->subscription_enabled = (bool) ($product->subscription_enabled ?? false);
             $this->subscription_discount_pct = (float) ($product->subscription_discount_pct ?? 5);
             $this->quantity = $product->quantity;
             $this->reorder_point = $product->reorder_point;

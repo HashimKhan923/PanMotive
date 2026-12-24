@@ -7,7 +7,7 @@
 <div class="container-x hidden py-10 md:block lg:py-14">
     <div class="mx-auto max-w-2xl text-center" data-reveal>
         <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Find parts that fit — the first time</h1>
-        <p class="mt-3 text-muted">Pick your vehicle once. Every result on Panmotive is then checked against your year, make, model and engine, so you never order the wrong part.</p>
+        <p class="mt-3 text-muted">Pick your vehicle once. Parts are then checked against the vehicles each seller lists, and you'll see "Fits your vehicle" on the ones that match. Parts listed for your vehicle are covered by the Fit Guarantee.</p>
     </div>
 
     <div class="mx-auto mt-8 max-w-2xl" data-reveal>

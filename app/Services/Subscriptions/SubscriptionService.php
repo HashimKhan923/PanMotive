@@ -107,6 +107,12 @@ class SubscriptionService
     /** Generate orders for every due subscription. Returns the count placed. */
     public function runDue(): int
     {
+        // Checkout switched off by the admin: no repeat orders either. Due ones stay due and are
+        // placed on the first run after checkout opens again.
+        if (! \App\Services\Orders\CheckoutService::isOpen()) {
+            return 0;
+        }
+
         $placed = 0;
 
         Subscription::where('status', 'active')

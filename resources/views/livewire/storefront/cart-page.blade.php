@@ -88,8 +88,13 @@
                 @endforeach
                 <hr class="border-line">
                 <div class="flex justify-between"><span class="font-semibold">Estimated total</span><span class="text-lg font-bold">${{ number_format($estimatedTotal, 2) }}</span></div>
-                <a href="{{ route('checkout.index') }}" class="btn-accent w-full">Proceed to checkout <x-ui.icon name="arrow-right" class="w-4 h-4" /></a>
-                <p class="text-center text-xs text-muted"><x-ui.icon name="shield" class="mr-1 inline w-4 h-4" /> Escrow-protected — sellers paid only on delivery</p>
+                @if (\App\Services\Orders\CheckoutService::isOpen())
+                    <a href="{{ route('checkout.index') }}" class="btn-accent w-full">Proceed to checkout <x-ui.icon name="arrow-right" class="w-4 h-4" /></a>
+                @else
+                    <p class="rounded-lg bg-surface-2 px-3 py-2 text-sm text-fg">Checkout is closed for now, so orders can't be placed yet. Your cart is saved.</p>
+                    <span class="btn-accent w-full cursor-not-allowed opacity-50" aria-disabled="true">Checkout closed</span>
+                @endif
+                <p class="text-center text-xs text-muted"><x-ui.icon name="shield" class="mr-1 inline w-4 h-4" /> Payment held until delivery: sellers are paid after your part arrives</p>
             </div>
         </div>
     @endif

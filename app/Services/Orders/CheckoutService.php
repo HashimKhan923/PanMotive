@@ -29,6 +29,12 @@ use Stripe\PaymentIntent;
  */
 class CheckoutService
 {
+    /** The admin's "Checkout open" switch (Settings). Off = shoppers can browse and fill a cart but not pay. */
+    public static function isOpen(): bool
+    {
+        return (bool) config('marketplace.platform.checkout_enabled', true);
+    }
+
     public function __construct(
         private CouponService $coupons,
         private WalletService $wallet,

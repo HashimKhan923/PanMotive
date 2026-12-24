@@ -1,13 +1,13 @@
 @extends('layouts.storefront')
-@section('title', 'Panmotive Membership')
+@section('title', 'Panmotive Plus')
 
 @section('content')
 @include('storefront.phone.plus')
 <div class="hidden md:block container-x max-w-3xl py-12">
     <div class="text-center" data-reveal>
-        <span class="pill !bg-surface-2 !text-fg">Membership</span>
-        <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Panmotive <span class="text-accent">Membership</span></h1>
-        <p class="mx-auto mt-3 max-w-xl text-muted">Free shipping on every order, extra cashback, and first access to deals — for people who wrench year-round.</p>
+        <span class="pill !bg-surface-2 !text-fg">Yearly membership</span>
+        <h1 class="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Panmotive <span class="text-accent">Plus</span></h1>
+        <p class="mx-auto mt-3 max-w-xl text-muted">Free shipping on every order and extra cashback, for people who buy parts all year.</p>
     </div>
 
     <div class="card mt-8 overflow-hidden" data-reveal>
@@ -50,6 +50,8 @@
                                 </span>
                             @endif
                         </div>
+                    @elseif (! \App\Services\Orders\CheckoutService::isOpen())
+                        <p class="rounded-xl bg-surface-2 px-4 py-3 text-sm text-fg">Checkout is closed for now, so you can't join yet. Joining opens again with checkout.</p>
                     @else
                         <form method="POST" action="{{ route('plus.join') }}">
                             @csrf
@@ -57,7 +59,7 @@
                                 <input type="checkbox" name="auto_renew" value="1" checked class="rounded border-line text-accent focus:ring-accent">
                                 Auto-renew each year (cancel anytime)
                             </label>
-                            <button name="method" value="card" class="btn-accent w-full">Become a member — ${{ number_format($price, 0) }}</button>
+                            <button name="method" value="card" class="btn-accent w-full">Join Plus for ${{ number_format($price, 0) }}/year</button>
                             @if ($walletCovers)
                                 <button name="method" value="wallet" class="btn-ghost mt-2 w-full">Pay with Panmotive credit (${{ number_format(auth()->user()->wallet_balance, 2) }} available)</button>
                             @endif

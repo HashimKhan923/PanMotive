@@ -53,13 +53,18 @@
                 <p class="mt-3 text-2xl font-bold">{{ $wishlistCount }}</p>
                 <p class="text-sm text-muted">Saved parts</p>
             </a>
-            <a href="{{ route('plus.show') }}" class="card p-5 transition hover:shadow-card-hover">
+            @php($loyalty = app(\App\Services\Marketing\LoyaltyService::class))
+            @php($nextTier = $loyalty->nextTier($user))
+            <a href="{{ route('wallet.index') }}" class="card p-5 transition hover:shadow-card-hover">
                 <x-ui.icon name="shield" class="w-6 h-6 text-fg" />
                 <p class="mt-3 text-2xl font-bold capitalize">{{ $user->loyalty_tier ?? 'Bronze' }}</p>
                 <p class="text-sm text-muted">
-                    Loyalty tier
-                    @if ($user->isPlusMember())<span class="pill ml-1 !bg-surface-2 !text-fg">Member</span>@endif
+                    Cashback level: {{ rtrim(rtrim(number_format($loyalty->cashbackRate($user), 1), '0'), '.') }}% back
+                    @if ($user->isPlusMember())<span class="pill ml-1 !bg-surface-2 !text-fg">Plus</span>@endif
                 </p>
+                @if ($nextTier)
+                    <p class="mt-1 text-xs text-muted">Spend ${{ number_format($nextTier['needed'], 0) }} more for {{ ucfirst($nextTier['name']) }} ({{ rtrim(rtrim(number_format($nextTier['rate'], 1), '0'), '.') }}%)</p>
+                @endif
             </a>
         </div>
 
@@ -104,7 +109,7 @@
                         <a href="{{ route('marketing.preferences') }}" class="flex items-center justify-between py-2.5 hover:text-accent">Marketing preferences <x-ui.icon name="chevron-right" class="w-4 h-4" /></a>
                         <a href="{{ route('wallet.index') }}" class="flex items-center justify-between py-2.5 hover:text-accent">Wallet &amp; referrals <x-ui.icon name="chevron-right" class="w-4 h-4" /></a>
                         <a href="{{ route('subscriptions.index') }}" class="flex items-center justify-between py-2.5 hover:text-accent">Subscribe &amp; Save <x-ui.icon name="chevron-right" class="w-4 h-4" /></a>
-                        <a href="{{ route('plus.show') }}" class="flex items-center justify-between py-2.5 hover:text-accent">Panmotive Membership <x-ui.icon name="chevron-right" class="w-4 h-4" /></a>
+                        <a href="{{ route('plus.show') }}" class="flex items-center justify-between py-2.5 hover:text-accent">Panmotive Plus <x-ui.icon name="chevron-right" class="w-4 h-4" /></a>
                         <a href="{{ route('track.form') }}" class="flex items-center justify-between py-2.5 hover:text-accent">Track an order <x-ui.icon name="chevron-right" class="w-4 h-4" /></a>
                     </nav>
                 </div>
@@ -134,11 +139,13 @@
                     </div>
                 @endif
 
+                @if (\App\Models\Banner::sellerSignupsOpen() && ! auth()->user()->sellerProfile)
                 <div class="card bg-brand p-6 text-brand-fg">
                     <h3 class="font-bold">Sell on Panmotive</h3>
-                    <p class="mt-1 text-sm text-white/70">Turn your inventory into sales with escrow-backed payouts.</p>
+                    <p class="mt-1 text-sm text-white/70">Turn your inventory into sales. Payouts are released after delivery.</p>
                     <a href="{{ route('seller.onboarding.start') }}" class="btn-accent btn-sm mt-4">Get started</a>
                 </div>
+                @endif
             </div>
         </div>
     </div>

@@ -66,7 +66,11 @@
                 <span class="text-muted">Subtotal</span>
                 <span class="font-bold" x-text="'$' + Number(data.subtotal).toFixed(2)"></span>
             </div>
-            <a href="{{ route('checkout.index') }}" class="btn-accent mt-3 w-full">Checkout</a>
+            @if (\App\Services\Orders\CheckoutService::isOpen())
+                <a href="{{ route('checkout.index') }}" class="btn-accent mt-3 w-full">Checkout</a>
+            @else
+                <p class="mt-3 text-xs text-muted">Checkout is closed for now. Your cart is saved.</p>
+            @endif
             <a href="{{ route('cart.index') }}" class="btn-ghost mt-2 w-full">View cart</a>
         </div>
     </aside>

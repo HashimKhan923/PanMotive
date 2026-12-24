@@ -48,6 +48,7 @@ class BuyerGrowthTest extends TestCase
             'category_id' => Category::create(['name' => 'C'.uniqid(), 'slug' => 'c-'.uniqid()])->id,
             'title' => 'Filter '.uniqid(), 'slug' => 'f-'.uniqid(),
             'price' => $price, 'quantity' => $qty, 'status' => 'active', 'weight_lbs' => 3,
+            'subscription_enabled' => true,
         ]);
     }
 

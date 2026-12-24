@@ -29,6 +29,18 @@ class LoyaltyService
         return (float) config("marketplace.loyalty_tiers.{$user->loyalty_tier}.cashback_rate", 1.0);
     }
 
+    /** The next tier up and how much more the buyer needs to spend to reach it, or null at the top. */
+    public function nextTier(User $user): ?array
+    {
+        foreach (config('marketplace.loyalty_tiers') as $name => $tier) {
+            if ((float) $tier['min_spend'] > (float) $user->lifetime_spend) {
+                return ['name' => $name, 'rate' => (float) $tier['cashback_rate'], 'needed' => round((float) $tier['min_spend'] - (float) $user->lifetime_spend, 2)];
+            }
+        }
+
+        return null;
+    }
+
     public function freeShippingThreshold(User $user): float
     {
         return (float) config("marketplace.loyalty_tiers.{$user->loyalty_tier}.free_shipping_threshold", 75);

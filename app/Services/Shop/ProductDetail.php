@@ -77,7 +77,7 @@ class ProductDetail
             'stock_alert' => $user !== null
                 && \App\Models\StockAlert::where('user_id', $user->id)->where('product_id', $product->id)->whereNull('notified_at')->exists(),
             'accepts_offers' => (bool) $product->accepts_offers && $variants->isEmpty(),
-            'subscription' => $product->subscription_enabled && $variants->isEmpty() && $product->quantity > 0 ? [
+            'subscription' => $product->subscription_enabled && $variants->isEmpty() && $product->quantity > 0 && \App\Services\Orders\CheckoutService::isOpen() ? [
                 'pct' => (float) $product->subscription_discount_pct,
                 'intervals' => collect(Subscription::INTERVALS)->map(fn ($label, $days) => ['days' => $days, 'label' => $label])->values(),
             ] : null,

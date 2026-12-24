@@ -24,7 +24,7 @@
             ['icon' => 'info', 'label' => 'About Panmotive', 'href' => route('about'), 'guest' => true],
             ['icon' => 'shield', 'label' => 'Fit Guarantee', 'href' => route('fit-guarantee'), 'guest' => true],
             ['icon' => 'truck', 'label' => 'Returns & shipping', 'href' => route('returns-shipping'), 'guest' => true],
-            ['icon' => 'list', 'label' => 'Buying guides', 'href' => route('guides.index'), 'guest' => true],
+            ...(cache()->remember('guides.any', 300, fn () => \App\Models\Guide::published()->exists()) ? [['icon' => 'list', 'label' => 'Buying guides', 'href' => route('guides.index'), 'guest' => true]] : []),
             ['icon' => 'help', 'label' => 'Help & support chat', 'href' => route('help'), 'guest' => true],
             ['icon' => 'message', 'label' => 'Contact us', 'href' => route('contact'), 'guest' => true],
             ['icon' => 'mail', 'label' => 'Email support', 'href' => 'mailto:support@panmotive.com', 'guest' => true],

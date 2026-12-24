@@ -41,7 +41,26 @@ class Banner extends Model
     /** @return array<string, \Illuminate\Support\Collection<int, self>> live banners by placement, in order */
     public static function forHome(): array
     {
-        return static::live()->orderBy('sort_order')->orderByDesc('id')->get()->groupBy('placement')->all();
+        return static::live()->orderBy('sort_order')->orderByDesc('id')->get()
+            // While seller sign-ups are closed, a "Start selling" banner would only lead to "sign-ups are closed".
+            ->reject(fn (self $b) => ! self::sellerSignupsOpen() && self::pointsToSellerSignup($b))
+            ->groupBy('placement')->all();
+    }
+
+    public static function sellerSignupsOpen(): bool
+    {
+        return (bool) config('marketplace.platform.seller_signups', true);
+    }
+
+    private static function pointsToSellerSignup(self $b): bool
+    {
+        foreach ([$b->button_url, $b->second_url] as $url) {
+            if ($url && preg_match('#(^|//)sell\.[^/]+/onboarding|/seller/onboarding#', (string) $url)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public function imageUrl(): ?string

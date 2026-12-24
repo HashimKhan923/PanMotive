@@ -20,7 +20,7 @@
             </div>
             <div class="flex items-center gap-5">
                 <span class="inline-flex items-center gap-1.5"><x-ui.icon name="sparkles" class="w-4 h-4 text-fg" /> Cashback on delivered orders</span>
-                <a href="{{ route('seller.onboarding.start') }}" class="hover:text-accent">Sell on Panmotive</a>
+                @if (\App\Models\Banner::sellerSignupsOpen())<a href="{{ route('seller.onboarding.start') }}" class="hover:text-accent">Sell on Panmotive</a>@endif
             </div>
         </div>
     </div>
@@ -142,7 +142,7 @@
             <nav class="mt-4 flex flex-col text-sm">
                 <a href="{{ route('products.index') }}" class="py-2.5 font-semibold">All parts</a>
                 <a href="{{ route('find-parts') }}" class="py-2.5 font-semibold">Find parts for my vehicle</a>
-                <a href="{{ route('plus.show') }}" class="py-2.5 font-semibold">Panmotive Membership</a>
+                <a href="{{ route('plus.show') }}" class="py-2.5 font-semibold">Panmotive Plus</a>
                 <a href="{{ route('deals.index') }}" class="py-2.5 font-semibold text-accent">Today's deals</a>
                 @foreach (\App\Models\Category::shopRoots() as $cat)
                     <a href="{{ route('products.index', ['category' => $cat->slug]) }}" class="py-2.5 text-muted">{{ $cat->name }}</a>
