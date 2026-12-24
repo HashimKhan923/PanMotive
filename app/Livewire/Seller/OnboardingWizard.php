@@ -24,6 +24,9 @@ class OnboardingWizard extends Component
 
     public string $sref = '';
 
+    /** A Stripe account was started but Stripe still needs something from the seller. */
+    public bool $stripeStarted = false;
+
     public function mount(): void
     {
         $user = auth()->user();
@@ -51,11 +54,39 @@ class OnboardingWizard extends Component
             $this->business_name = $profile->setup_step >= 1 ? ($profile->business_name ?? '') : '';
             $this->business_type = $profile->business_type ?? 'sole_prop';
             $this->step = match (true) {
+                self::payoutConnected($profile) => 4,
                 $profile->setup_step >= 2 => 3,
                 $profile->setup_step >= 1 => 2,
                 default => 1,
             };
         }
+    }
+
+    /**
+     * The payout account is done. Stripe often finishes checking a few minutes after the seller
+     * comes back, so when we haven't heard yet we ask Stripe once more.
+     */
+    private function payoutConnected(SellerProfile $profile): bool
+    {
+        if ($profile->stripe_account_id && ! $profile->stripe_onboarding_complete) {
+            $this->stripeStarted = true;
+            try {
+                if (app(StripeConnectService::class)->isOnboardingComplete($profile->stripe_account_id)) {
+                    $profile->update(['stripe_onboarding_complete' => true]);
+                }
+            } catch (\Throwable $e) {
+                report($e); // Stripe unreachable: show the button, the seller can try again
+            }
+        }
+        if ($profile->stripe_account_id && $profile->stripe_onboarding_complete) {
+            if ((int) $profile->setup_step < 3) {
+                $profile->update(['setup_step' => 3]);
+            }
+
+            return true;
+        }
+
+        return false;
     }
 
     public function saveBusinessInfo(): void

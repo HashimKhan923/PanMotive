@@ -100,7 +100,11 @@ class StripeWebhookController extends Controller
 
     protected function onConnectAccountUpdated($account): void
     {
-        SellerProfile::where('stripe_account_id', $account->id)
-            ->update(['stripe_onboarding_complete' => $account->details_submitted && $account->charges_enabled]);
+        $done = $account->details_submitted && $account->charges_enabled;
+        SellerProfile::where('stripe_account_id', $account->id)->update(['stripe_onboarding_complete' => $done]);
+        if ($done) {
+            // The setup page counts the payout step as finished too.
+            SellerProfile::where('stripe_account_id', $account->id)->where('setup_step', '<', 3)->update(['setup_step' => 3]);
+        }
     }
 }

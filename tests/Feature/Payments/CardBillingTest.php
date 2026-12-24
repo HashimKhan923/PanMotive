@@ -402,6 +402,7 @@ class CardBillingTest extends TestCase
         $this->assertFalse((bool) $profile->fresh()->stripe_onboarding_complete);
         $send('whsec_connect')->assertOk();
         $this->assertTrue((bool) $profile->fresh()->stripe_onboarding_complete);
+        $this->assertSame(3, (int) $profile->fresh()->setup_step, 'the setup page counts the payout step as done');
     }
 
     public function test_payouts_use_the_buyers_payment_then_the_balance_and_never_send_twice(): void

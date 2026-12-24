@@ -196,4 +196,58 @@ class SellerPortalTest extends TestCase
             'status' => $status,
         ]);
     }
+
+    /** Stripe faked: is the payout account finished? */
+    private function stripeSays(bool $done): void
+    {
+        $this->app->instance(\App\Services\Payments\StripeConnectService::class, new class($done) extends \App\Services\Payments\StripeConnectService
+        {
+            public function __construct(private bool $done) {}
+
+            public function isOnboardingComplete(string $accountId): bool
+            {
+                return $this->done;
+            }
+
+            public function generateOnboardingLink(string $accountId): string
+            {
+                return 'https://connect.stripe.com/setup/e/'.$accountId;
+            }
+        });
+    }
+
+    public function test_a_connected_payout_account_never_asks_to_connect_again(): void
+    {
+        $seller = $this->approvedSeller();
+        $seller->sellerProfile->update(['setup_step' => 2, 'stripe_account_id' => 'acct_1', 'stripe_onboarding_complete' => true]);
+        $this->stripeSays(true);
+
+        $this->actingAs($seller)->get(route('seller.onboarding.start'))->assertOk()
+            ->assertSee("You're all set", false)->assertDontSee('Connect payout account (Stripe)')->assertSee(route('seller.dashboard'));
+        $this->assertSame(3, (int) $seller->sellerProfile->fresh()->setup_step);
+    }
+
+    public function test_stripe_finishing_late_is_picked_up_when_the_page_opens(): void
+    {
+        $seller = $this->approvedSeller();
+        $seller->sellerProfile->update(['setup_step' => 2, 'stripe_account_id' => 'acct_1', 'stripe_onboarding_complete' => false]);
+
+        $this->stripeSays(false);
+        $this->actingAs($seller)->get(route('seller.onboarding.stripe.return'))->assertRedirect(route('seller.onboarding.start'));
+        $this->actingAs($seller)->get(route('seller.onboarding.start'))->assertSee('Continue Stripe setup')->assertDontSee("You're all set", false);
+
+        $this->stripeSays(true);
+        $this->actingAs($seller)->get(route('seller.onboarding.start'))->assertSee("You're all set", false);
+        $this->assertTrue((bool) $seller->sellerProfile->fresh()->stripe_onboarding_complete);
+    }
+
+    public function test_coming_back_from_stripe_goes_to_the_dashboard_not_the_review_page(): void
+    {
+        $seller = $this->approvedSeller();
+        $seller->sellerProfile->update(['setup_step' => 2, 'stripe_account_id' => 'acct_1']);
+        $this->stripeSays(true);
+
+        $this->actingAs($seller)->get(route('seller.onboarding.stripe.return'))->assertRedirect(route('seller.dashboard'));
+        $this->actingAs($seller)->get(route('seller.dashboard'))->assertDontSee('Finish connecting your payout account');
+    }
 }

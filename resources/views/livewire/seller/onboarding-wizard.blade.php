@@ -67,9 +67,25 @@
         @elseif ($step === 3)
             <div class="space-y-4 text-center">
                 <x-ui.icon name="dollar" class="mx-auto w-12 h-12 text-fg" />
-                <p class="text-sm text-muted">Last step — connect a payout account so you get paid when your orders are delivered. Funds are held in escrow until then.</p>
-                <button wire:click="connectStripe" class="btn-brand">Connect payout account (Stripe)</button>
+                @if ($stripeStarted)
+                    <p class="text-sm text-muted">Your Stripe payout account is started, but Stripe still needs a few details from you. Continue where you left off. If you just finished, give Stripe a few minutes and open this page again.</p>
+                    <button wire:click="connectStripe" class="btn-brand">Continue Stripe setup</button>
+                @else
+                    <p class="text-sm text-muted">Last step — connect a payout account so you get paid when your orders are delivered. Funds are held in escrow until then.</p>
+                    <button wire:click="connectStripe" class="btn-brand">Connect payout account (Stripe)</button>
+                @endif
                 <p class="text-xs text-muted">You can also do this later from Store settings.</p>
+            </div>
+        @elseif ($step === 4)
+            <div class="space-y-4 text-center">
+                <x-ui.icon name="check" class="mx-auto w-12 h-12 text-emerald-600" />
+                <p class="font-semibold">You're all set</p>
+                <p class="text-sm text-muted">Your payout account is connected. When an order is delivered, your money is sent to it.</p>
+                @if (auth()->user()->sellerProfile?->status === 'approved')
+                    <a href="{{ route('seller.dashboard') }}" class="btn-brand">Go to your dashboard</a>
+                @else
+                    <p class="text-sm text-muted">We're reviewing your store. You'll get an email when you can start listing parts.</p>
+                @endif
             </div>
         @endif
     </div>
