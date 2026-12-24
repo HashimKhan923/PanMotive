@@ -33,8 +33,9 @@
                             @if ($s->payouts_held)<x-admin.status value="held" label="Payouts held" />@endif
                         </td>
                         @php($stepLabels = ['Just signed up', 'Business details done', 'Shipping done', 'Payouts connected'])
-                        <td class="whitespace-nowrap text-xs {{ (int) $s->setup_step >= 3 ? 'text-emerald-600' : 'text-muted' }}">
-                            {{ min(3, (int) $s->setup_step) }}/3 · {{ $stepLabels[min(3, (int) $s->setup_step)] }}
+                        @php($noPayoutAccount = (int) $s->setup_step >= 3 && (! $s->stripe_account_id || $s->hasDemoPayoutAccount()))
+                        <td class="whitespace-nowrap text-xs {{ (int) $s->setup_step >= 3 && ! $noPayoutAccount ? 'text-emerald-600' : 'text-muted' }}">
+                            {{ min(3, (int) $s->setup_step) }}/3 · {{ $noPayoutAccount ? 'No payout account yet' : $stepLabels[min(3, (int) $s->setup_step)] }}
                             @if ($s->user?->seller_signup_reminded_at)<p>Reminded {{ $s->user->seller_signup_reminded_at->format('M j') }}</p>@endif
                         </td>
                         <td class="whitespace-nowrap text-muted">{{ $s->tierLabel() }}</td>

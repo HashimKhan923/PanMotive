@@ -63,6 +63,18 @@ class AdminClarityTest extends TestCase
             ->assertSee('Emails leave the server');
     }
 
+    public function test_sellers_list_does_not_call_a_store_without_a_real_payout_account_connected(): void
+    {
+        foreach (['Nopay Store' => null, 'Demo Pay Store' => 'acct_demo_9', 'Real Pay Store' => 'acct_real9'] as $name => $acct) {
+            SellerProfile::create(['user_id' => User::factory()->create()->id, 'business_name' => $name, 'business_type' => 'llc', 'status' => 'approved',
+                'slug' => Str::slug($name).'-'.Str::random(4), 'stripe_account_id' => $acct, 'setup_step' => 3]);
+        }
+
+        $html = $this->actingAs($this->admin())->get(route('admin.sellers.index'))->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, 'No payout account yet'));
+        $this->assertSame(1, substr_count($html, 'Payouts connected</td>') + substr_count(preg_replace('/\s+/', ' ', $html), 'Payouts connected </td>'));
+    }
+
     public function test_a_question_on_a_deleted_listing_says_so(): void
     {
         $seller = User::factory()->create();
