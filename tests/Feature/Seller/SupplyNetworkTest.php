@@ -207,8 +207,12 @@ class SupplyNetworkTest extends TestCase
             ->assertSee('Also sold by 1 other store')->assertSee('Hirev Sports')->assertSee('Ships from AutoPro Warehouse')
             ->assertSee(route('products.show', $copy->slug));
 
-        // Reseller's page: the reseller stays the seller; no list of other stores.
-        $this->get(route('products.show', $copy->slug))->assertOk()->assertDontSee('Also sold by');
+        // Reseller's page: the reseller stays the seller; no list of other stores. The store card
+        // (follow + message) is the reseller's, not the supplier's.
+        $html = $this->get(route('products.show', $copy->slug))->assertOk()->assertDontSee('Also sold by')->getContent();
+        $card = substr($html, strpos($html, 'justify-between gap-3 rounded-2xl border border-line bg-surface p-4'), 1500);
+        $this->assertStringContainsString('Hirev Sports', $card);
+        $this->assertStringNotContainsString('AutoPro Warehouse', $card);
         $this->assertCount(0, app(\App\Services\Shop\OtherOffers::class)->for($copy->fresh()));
 
         // Phone page + app data carry the same list.

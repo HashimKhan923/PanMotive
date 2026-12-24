@@ -290,20 +290,22 @@
                     </a>
                 </div>
 
-                @if ($sp && $sp->slug)
+                {{-- The store selling this listing (a reseller on a Supply Network copy): the one buyers follow and message. --}}
+                @php($store = $product->seller?->sellerProfile)
+                @if ($store && $store->slug)
                     <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
-                        @if ($spLogo = $sp->logoUrl())
-                            <img src="{{ $spLogo }}" alt="" class="h-11 w-11 shrink-0 rounded-xl border border-line bg-surface object-contain" loading="lazy">
+                        @if ($storeLogo = $store->logoUrl())
+                            <img src="{{ $storeLogo }}" alt="" class="h-11 w-11 shrink-0 rounded-xl border border-line bg-surface object-contain" loading="lazy">
                         @endif
                         <div class="min-w-0 flex-1">
-                            <a href="{{ route('sellers.show', $sp) }}" class="font-semibold hover:text-accent">{{ $sp->business_name }}</a>
-                            @if ($sp->hasBadge())
-                                <span class="pill ml-1 !bg-surface-2 !text-fg">{{ $sp->tierLabel() }}</span>
+                            <a href="{{ route('sellers.show', $store) }}" class="font-semibold hover:text-accent">{{ $store->business_name }}</a>
+                            @if ($store->hasBadge())
+                                <span class="pill ml-1 !bg-surface-2 !text-fg">{{ $store->tierLabel() }}</span>
                             @endif
-                            @if ($sp->rating_count > 0)
-                                <span class="ml-1 text-xs text-muted">{{ number_format($sp->rating, 1) }}★ ({{ $sp->rating_count }})</span>
+                            @if ($store->rating_count > 0)
+                                <span class="ml-1 text-xs text-muted">{{ number_format($store->rating, 1) }}★ ({{ $store->rating_count }})</span>
                             @endif
-                            @if ($reply = $sp->responseLabel())
+                            @if ($reply = $store->responseLabel())
                                 <p class="mt-0.5 inline-flex items-center gap-1 text-xs text-muted"><x-ui.icon name="message" class="w-4 h-4" /> {{ $reply }}</p>
                             @endif
                         </div>
