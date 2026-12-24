@@ -109,7 +109,8 @@ class DisputeController extends Controller
 
         try {
             $amount = DB::transaction(function () use ($orderItem, $refunds) {
-                $amount = $refunds->refundLine($orderItem, 'return', "Return approved on order {$orderItem->order->order_number}");
+                $rma = $orderItem->returnRequests()->whereNotIn('status', ['refunded', 'rejected'])->latest('id')->first();
+                $amount = $refunds->refundLine($orderItem, 'return', "Return approved on order {$orderItem->order->order_number}", (bool) $rma?->isSellerFault());
                 $orderItem->update(['status' => OrderStatus::Refunded]);
                 $orderItem->returnRequests()->whereNotIn('status', ['refunded', 'rejected'])->update([
                     'status' => 'refunded', 'resolved_by' => auth()->id(), 'resolved_at' => now(),

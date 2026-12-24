@@ -204,6 +204,12 @@ class OrderItem extends Model
         return $shares;
     }
 
+    /** The part of the platform fee charged on this line's shipping (the fee is on item + shipping, like eBay and Etsy). */
+    public function shippingFee(): float
+    {
+        return round((float) $this->shipping_amount * (float) $this->commission_rate / 100, 2);
+    }
+
     /** Computed once at creation — this is what Phase 4's payout job reads */
     public static function calculateCommission(float $lineTotal, float $rate): array
     {

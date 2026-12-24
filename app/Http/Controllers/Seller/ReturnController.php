@@ -47,7 +47,7 @@ class ReturnController extends Controller
                 ->join('order_items', 'order_items.id', '=', 'return_requests.order_item_id')
                 ->selectRaw('order_items.product_title, count(*) as c')->groupBy('order_items.product_title')
                 ->orderByDesc('c')->limit(4)->pluck('c', 'product_title'),
-            'refundPreview' => fn (ReturnRequest $r) => $refunds->paidForLine($r->orderItem),
+            'refundPreview' => fn (ReturnRequest $r) => $refunds->paidForLine($r->orderItem, $r->isSellerFault()),
             'fitRecord' => app(\App\Services\FitGuarantee::class)->sellerRecord($sellerId),
         ]);
     }

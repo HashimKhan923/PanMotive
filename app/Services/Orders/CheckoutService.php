@@ -340,10 +340,10 @@ class CheckoutService
                 // What the buyer actually pays for this line after the seller's own discount.
                 $lineDiscount = (float) ($lineDiscounts[$i] ?? 0);
                 $netLine = round((float) $line['line_total'] - $lineDiscount, 2);
-                $split = OrderItem::calculateCommission($netLine, $rate);
-                // The buyer's shipping for this line goes to the seller in full (no fee on shipping).
+                // The buyer's shipping for this line goes to the seller, and the fee is on item +
+                // shipping (like eBay and Etsy), never on sales tax.
                 $lineShip = (float) ($lineShipping[$i] ?? 0);
-                $split['seller_payout_amount'] = round($split['seller_payout_amount'] + $lineShip, 2);
+                $split = OrderItem::calculateCommission(round($netLine + $lineShip, 2), $rate);
 
                 // Supply Network: bought from a reseller's listing. The supplier (seller of record)
                 // ships and is paid; the reseller's agreed margin comes out of the supplier's share.

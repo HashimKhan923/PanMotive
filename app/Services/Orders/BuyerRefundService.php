@@ -72,8 +72,9 @@ class BuyerRefundService
         $cardShare = round($amount - $creditShare, 2);
 
         $refundsShipping = $includeShipping && ! $item->shipping_refunded && (float) $item->shipping_amount > 0;
-        // The seller shipped it; when the buyer isn't given the shipping back, the seller keeps it.
-        $shippingKept = $item->shipping_refunded || $refundsShipping ? 0.0 : (float) $item->shipping_amount;
+        // The seller shipped it; when the buyer isn't given the shipping back, the seller keeps it
+        // (less our fee on it — the fee comes back only on what's refunded, like eBay and Etsy).
+        $shippingKept = $item->shipping_refunded || $refundsShipping ? 0.0 : self::shippingKeptNet($item);
 
         // The seller was already paid for this line → take that payout back first: the item part
         // and any refunded shipping, plus the label they bought through us (that postage is theirs).
@@ -118,9 +119,15 @@ class BuyerRefundService
 
     /**
      * How much of a released payout to take back when a line is refunded. The payout was
-     * line − fees − label + shipping; the seller ends up keeping only the shipping they keep,
-     * less the label they bought (Stripe never reverses more than the transfer has left).
+     * (line + shipping) − fee − other fees − label; the seller ends up keeping only the shipping
+     * they keep (after our fee on it), less the label they bought (Stripe never reverses more than the transfer has left).
      */
+    /** What the seller keeps of a line's shipping when it isn't refunded: the shipping less our fee on it. */
+    public static function shippingKeptNet(OrderItem $item): float
+    {
+        return round(max(0, (float) $item->shipping_amount - $item->shippingFee()), 2);
+    }
+
     public static function payoutToReverse(OrderItem $item, float $shippingKept): float
     {
         return round(max(0, (float) $item->seller_payout_amount + (float) $item->label_fee - $shippingKept), 2);

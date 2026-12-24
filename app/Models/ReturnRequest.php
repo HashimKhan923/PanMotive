@@ -9,6 +9,18 @@ use Illuminate\Support\Str;
 
 class ReturnRequest extends Model
 {
+    /** Return reasons that are the store's fault: like eBay's "not as described", the buyer also gets the original shipping back. */
+    public const SELLER_FAULT_REASONS = [
+        \App\Services\FitGuarantee::REASON,
+        'Wrong part received',
+        'Arrived damaged or defective',
+    ];
+
+    public function isSellerFault(): bool
+    {
+        return $this->fit_guarantee || in_array($this->reason, self::SELLER_FAULT_REASONS, true);
+    }
+
     protected $fillable = [
         'rma_number', 'order_item_id', 'user_id', 'reason', 'detail',
         'status', 'respond_by', 'escalated_at', 'escalated_by',

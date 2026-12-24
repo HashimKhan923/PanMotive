@@ -88,8 +88,10 @@ class ReturnService
 
                 case 'refund':
                 case 'refund_without_return':
+                    // The store's fault (wrong part, damaged, listing said it fits): the original
+                    // shipping comes back too, like eBay's "not as described". Changed mind: it doesn't.
                     $refunded = $this->refunds->refundLine(
-                        $item, 'return', "Refund for return {$rma->rma_number} on order {$item->order->order_number}"
+                        $item, 'return', "Refund for return {$rma->rma_number} on order {$item->order->order_number}", $rma->isSellerFault()
                     );
                     $rma->update(['status' => 'refunded', 'resolution_note' => $note ?? $rma->resolution_note, 'resolved_by' => $actor->id, 'resolved_at' => now()]);
                     $item->update(['status' => OrderStatus::Refunded]);

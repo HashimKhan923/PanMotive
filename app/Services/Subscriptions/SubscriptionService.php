@@ -158,9 +158,9 @@ class SubscriptionService
 
         $rate = $product->seller?->sellerProfile?->commissionRate()
             ?? (float) config('marketplace.default_commission_rate');
-        $split = OrderItem::calculateCommission($lineTotal, $rate);
-
         $shipping = $shippingService->estimate($shipLines, $sub->buyer, $address['state'])['shipping'];
+        // The fee is on item + shipping (like eBay and Etsy); the seller is paid both, less the fee.
+        $split = OrderItem::calculateCommission(round($lineTotal + $shipping, 2), $rate);
 
         $salesTax = app(\App\Services\Tax\SalesTaxService::class);
         try {
@@ -213,7 +213,7 @@ class SubscriptionService
                 'shipping_tax_amount' => $tax->shipping,
                 'commission_rate' => $rate,
                 'platform_fee_amount' => $split['platform_fee_amount'],
-                'seller_payout_amount' => round($split['seller_payout_amount'] + $shipping, 2),
+                'seller_payout_amount' => $split['seller_payout_amount'],
                 'status' => OrderStatus::Placed,
             ]);
 

@@ -195,8 +195,8 @@ class CatalogCompletionTest extends TestCase
         $this->assertEquals(20, (float) $order->discount_total);
         $this->assertEquals(20, (float) $order->items()->sum('discount_amount'));
         $this->assertEquals(180, (float) $order->items()->sum('line_total'));          // net of the bundle saving
-        // 10% commission on $180, plus the shipping the buyer paid (it goes to the seller).
-        $this->assertEquals(round(162 + (float) $order->shipping_total, 2), (float) $order->items()->sum('seller_payout_amount'));
+        // 10% commission on $180 + the shipping the buyer paid (the shipping goes to the seller).
+        $this->assertEqualsWithDelta(0.9 * (180 + (float) $order->shipping_total), (float) $order->items()->sum('seller_payout_amount'), 0.02);
         $this->assertEquals(5, (float) $order->items()->where('product_id', $pads->id)->value('discount_amount'));  // 50/200 of $20
     }
 
@@ -219,7 +219,7 @@ class CatalogCompletionTest extends TestCase
         $order2 = Order::latest('id')->first();
         $this->assertEquals(5, (float) $order2->discount_total);
         $this->assertEquals(0, (float) $order2->items()->sum('discount_amount')); // our promo, our cost
-        $this->assertEquals(round(90 + (float) $order2->shipping_total, 2), (float) $order2->items()->value('seller_payout_amount'));
+        $this->assertEqualsWithDelta(0.9 * (100 + (float) $order2->shipping_total), (float) $order2->items()->value('seller_payout_amount'), 0.01);
     }
 
     public function test_cancelling_a_bundle_line_refunds_what_the_buyer_actually_paid(): void

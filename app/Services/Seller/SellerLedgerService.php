@@ -127,10 +127,11 @@ class SellerLedgerService
                     'ref' => $rma ?: ($i->order?->order_number ?? "#{$i->order_id}"),
                     'description' => "Refund — {$i->product_title}",
                     'gross' => -1 * (float) $i->line_total,
-                    'fee' => (float) $i->platform_fee_amount,       // fee returned to seller
+                    // Fee returned to the seller: all of it, or all but the fee on shipping they keep.
+                    'fee' => round((float) $i->platform_fee_amount - ($i->shipping_refunded ? 0.0 : $i->shippingFee()), 2),
                     // Item money and any shipping given back to the buyer go back; the label stays the
                     // seller's cost; shipping the buyer didn't get back stays with the seller.
-                    'net' => -1 * \App\Services\Orders\BuyerRefundService::payoutToReverse($i, $i->shipping_refunded ? 0.0 : (float) $i->shipping_amount),
+                    'net' => -1 * \App\Services\Orders\BuyerRefundService::payoutToReverse($i, $i->shipping_refunded ? 0.0 : \App\Services\Orders\BuyerRefundService::shippingKeptNet($i)),
                 ]);
             });
 

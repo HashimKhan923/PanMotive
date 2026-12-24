@@ -107,7 +107,7 @@ class Support extends Component
         $instant = config('marketplace.instant_payout_fee_pct');
 
         return [
-            ['q' => 'What does it cost to sell on Panmotive?', 'a' => "No listing or monthly fees. We take a flat {$rate}% commission on each sale, shown on every order before you ship. Higher performance tiers earn a lower rate automatically — see Performance & tiers."],
+            ['q' => 'What does it cost to sell on Panmotive?', 'a' => "No listing or monthly fees. We take a flat {$rate}% commission on each sale — on the item price plus the shipping the buyer pays you (never on sales tax), like eBay and Etsy — shown on every order before you ship. The shipping the buyer pays is yours. If you refund, the fee on what you refund comes back to you. Higher performance tiers earn a lower rate automatically — see Performance & tiers."],
             ['q' => 'When do I get paid?', 'a' => "Your payout is held in escrow and released when the buyer confirms delivery, or automatically {$confirm} days after shipping if they don't respond. Want it sooner? Use Instant payout on a shipped order ({$instant}% fee, free for Top Rated and Powerseller)."],
             ['q' => 'A buyer paid but I can\'t fill the order — what do I do?', 'a' => 'Open the order and choose "Cancel order". The buyer is refunded automatically and the stock goes back on your shelf. Only "buyer asked" and "suspected fraud" cancellations are excused from your cancellation rate, so keep your stock counts accurate.'],
             ['q' => 'How long do I have to respond to a return?', 'a' => 'You have 48 hours to approve or reject a return request. After that it escalates to Panmotive automatically and may count against your account health.'],
