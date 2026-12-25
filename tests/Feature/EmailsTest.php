@@ -276,4 +276,21 @@ class EmailsTest extends TestCase
     {
         $this->get(config('app.url').'/')->assertOk()->assertSee('support@panmotive.com');
     }
+
+    public function test_postmark_sends_site_email_and_keeps_campaigns_on_the_broadcast_stream(): void
+    {
+        config(['mail.default' => 'postmark', 'services.postmark.key' => 'pm-test-token', 'marketplace.marketing.postmark_stream' => 'broadcast']);
+
+        $transport = \Illuminate\Support\Facades\Mail::mailer('postmark')->getSymfonyTransport();
+        $this->assertInstanceOf(\Symfony\Component\Mailer\Bridge\Postmark\Transport\PostmarkApiTransport::class, $transport);
+        $this->assertTrue(\App\Support\MailSettings::sending());
+        $this->assertTrue(\App\Support\MailSettings::bulkReady(), 'campaigns are no longer capped for Gmail');
+        $this->assertSame('Postmark', \App\Support\MailSettings::mailerLabel());
+
+        $plain = (new \App\Mail\CampaignMail('Sale', 'pre', '<p>Hi</p>', 'https://panmotive.com/stop'))->headers()->text;
+        $designed = (new \App\Mail\DesignedCampaignMail('Sale', '<p>Hi</p>', 'Hirev', null, 'https://panmotive.com/stop'))->headers()->text;
+        $this->assertSame('broadcast', $plain['X-PM-Message-Stream']);
+        $this->assertSame('broadcast', $designed['X-PM-Message-Stream']);
+        $this->assertArrayHasKey('List-Unsubscribe', $plain);
+    }
 }

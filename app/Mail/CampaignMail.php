@@ -31,10 +31,16 @@ class CampaignMail extends Mailable
     /** RFC 8058 one-click unsubscribe — Gmail and Yahoo require it for bulk senders. */
     public function headers(): Headers
     {
-        return new Headers(text: $this->unsubscribeUrl ? [
+        $text = $this->unsubscribeUrl ? [
             'List-Unsubscribe' => '<'.$this->unsubscribeUrl.'>',
             'List-Unsubscribe-Post' => 'List-Unsubscribe=One-Click',
-        ] : []);
+        ] : [];
+        // Postmark keeps marketing on its own "broadcast" stream, away from receipts.
+        if ($stream = config('marketplace.marketing.postmark_stream')) {
+            $text['X-PM-Message-Stream'] = $stream;
+        }
+
+        return new Headers(text: $text);
     }
 
     public function content(): Content
