@@ -385,6 +385,62 @@ class ShopifySyncTest extends TestCase
         $this->assertSame(3, Product::where('seller_id', $this->seller->id)->count());
     }
 
+    public function test_keep_my_own_weights_stops_shopify_changing_weights(): void
+    {
+        $c = $this->connect();
+        $pads = $this->product('Ceramic Front Brake Pads');
+        $lights = $this->product('LED Tail Lights for 2015-2017 Ford F-150');
+        $this->assertEquals(2.5, (float) $pads->weight_lbs, 'weights come from Shopify by default');
+
+        $lw = \Livewire\Livewire::actingAs($this->seller)->test(\App\Livewire\Seller\ApiAccess::class)
+            ->assertSee('Keep my own weights on Panmotive: Off')
+            ->call('shopifyKeepWeights', true)
+            ->assertSee('Keep my own weights on Panmotive: On');
+        $this->assertTrue($c->fresh()->keep_own_weights);
+
+        // Real weights set here; Shopify keeps its heavy (international) weights and changes the title.
+        $pads->update(['weight_lbs' => 1.2]);
+        $lights->update(['weight_lbs' => 15]);
+        $lights->variants()->update(['weight_lbs' => 15]);
+        foreach ([101, 102] as $id) {
+            foreach ($this->store[$id]['variants']['nodes'] as &$v) {
+                $v['inventoryItem']['measurement']['weight']['value'] = 50;
+            }
+            unset($v);
+            $this->store[$id]['title'] .= ' (new)';
+        }
+        $this->webhook('products/update', ['id' => 101])->assertOk();
+        $this->webhook('products/update', ['id' => 102])->assertOk();
+
+        $this->assertSame('Ceramic Front Brake Pads (new)', $pads->fresh()->title, 'everything else still follows Shopify');
+        $this->assertEquals(1.2, (float) $pads->fresh()->weight_lbs);
+        $this->assertEquals(15, (float) $lights->fresh()->weight_lbs);
+        $this->assertSame([15.0, 15.0], $lights->variants()->pluck('weight_lbs')->map(fn ($w) => (float) $w)->all());
+
+        // A brand-new Shopify product starts with Shopify's weight.
+        $this->store[104] = $this->shopifyProduct(104, 'Carbon Hood', 'ACTIVE', [
+            ['id' => 9301, 'price' => '899.00', 'qty' => 1, 'opts' => [['name' => 'Title', 'value' => 'Default Title']]],
+        ], []);
+        $this->webhook('products/create', ['id' => 104])->assertOk();
+        $this->assertEquals(2.5, (float) $this->product('Carbon Hood')->weight_lbs);
+
+        // Turning it off copies Shopify's weights back.
+        $lw->call('shopifyKeepWeights', false);
+        $this->assertFalse($c->fresh()->keep_own_weights);
+        $this->assertEquals(50, (float) $pads->fresh()->weight_lbs);
+        $this->assertEquals(50, (float) $lights->fresh()->weight_lbs);
+    }
+
+    public function test_spreadsheet_warns_when_shopify_would_replace_weights(): void
+    {
+        $c = $this->connect();
+        \Livewire\Livewire::actingAs($this->seller)->test(\App\Livewire\Seller\BulkUpdate::class)
+            ->assertSee('weights you change here are replaced at the next sync');
+        $c->update(['keep_own_weights' => true]);
+        \Livewire\Livewire::actingAs($this->seller)->test(\App\Livewire\Seller\BulkUpdate::class)
+            ->assertDontSee('weights you change here are replaced at the next sync');
+    }
+
     public function test_the_api_page_shows_the_shopify_card(): void
     {
         \Livewire\Livewire::actingAs($this->withTwoFactor($this->seller))->test(\App\Livewire\Seller\ApiAccess::class)

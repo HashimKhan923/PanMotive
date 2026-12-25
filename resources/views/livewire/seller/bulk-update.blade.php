@@ -1,18 +1,26 @@
 @php
     $fmt = fn ($f, $v) => match ($f) {
         'price', 'sale_price' => $v === null ? 'none' : '$'.number_format((float) $v, 2),
+        'weight_lbs' => $v === null ? 'none' : rtrim(rtrim(number_format((float) $v, 2), '0'), '.').' lb',
         default => (string) $v,
     };
-    $labels = ['price' => 'Price', 'sale_price' => 'Sale price', 'quantity' => 'Stock', 'status' => 'Status'];
+    $labels = ['price' => 'Price', 'sale_price' => 'Sale price', 'quantity' => 'Stock', 'status' => 'Status', 'weight_lbs' => 'Weight'];
 @endphp
 <div class="w-full">
     <div class="flex items-center gap-3">
         <a href="{{ route('seller.products.index') }}" class="btn-ghost !p-2" aria-label="Back to products"><x-ui.icon name="arrow-left" class="w-6 h-6" /></a>
         <div>
             <h1 class="text-2xl font-bold">Update by spreadsheet</h1>
-            <p class="mt-1 text-sm text-muted">Change prices, stock and status for many listings at once in Excel or Google Sheets.</p>
+            <p class="mt-1 text-sm text-muted">Change prices, stock, status and shipping weight for many listings at once in Excel or Google Sheets.</p>
         </div>
     </div>
+
+    @if ($shopifyOverwritesWeights)
+        <p class="mt-4 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-400">
+            Your weights are copied from Shopify, so weights you change here are replaced at the next sync. To keep them, turn on
+            <a href="{{ route('seller.api.index') }}" class="font-semibold underline">Keep my own weights on Panmotive</a> first.
+        </p>
+    @endif
 
     @if (! $result)
         <div class="mt-6 grid gap-4 md:grid-cols-3">
@@ -25,7 +33,7 @@
             <div class="card p-5">
                 <span class="grid h-8 w-8 place-items-center rounded-full bg-surface-2 font-bold text-fg">2</span>
                 <p class="mt-3 font-semibold">Edit what you want to change</p>
-                <p class="mt-1 text-sm text-muted">Edit <strong>price</strong>, <strong>sale_price</strong>, <strong>quantity</strong> or <strong>status</strong> (active / draft / archived). Leave a cell blank to keep it. Put <code>0</code> in sale_price to end a sale.</p>
+                <p class="mt-1 text-sm text-muted">Edit <strong>price</strong>, <strong>sale_price</strong>, <strong>quantity</strong>, <strong>status</strong> (active / draft / archived) or <strong>weight_lbs</strong> (shipping weight in pounds, box included). Leave a cell blank to keep it. Put <code>0</code> in sale_price to end a sale.</p>
                 <p class="mt-2 text-xs text-muted">Don't change listing_id, option_id or sku — they tell us which row is which.</p>
             </div>
             <div class="card p-5">

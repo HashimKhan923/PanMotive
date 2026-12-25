@@ -21,7 +21,7 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * Keeps one Panmotive product in step with one Shopify product.
  *
  * Shopify is the source of truth for: title, description, brand (vendor), SKU, prices, stock,
- * weight, options/variants, photos and live/draft status. Panmotive keeps what sellers set here and
+ * weight (unless the seller keeps their own weights here), options/variants, photos and live/draft status. Panmotive keeps what sellers set here and
  * Shopify doesn't know about: category (detected once), vehicle fitment (added to, never removed),
  * shipping policy, offers, etc.
  */
@@ -159,6 +159,8 @@ class ShopifyProductSync
             [$price, $sale] = $this->prices($cheapest);
             $title = Str::limit(trim((string) $sp['title']) ?: 'Untitled product', 190, '');
             $isNew = ! $product || $product->trashed();
+            // "Keep my own weights": a new product starts with Shopify's weight, after that the seller's stays.
+            $keepWeights = $c->keep_own_weights && ! $isNew;
 
             $fields = [
                 'title' => $title,
@@ -170,6 +172,10 @@ class ShopifyProductSync
                 'quantity' => $variants->sum(fn ($v) => $this->stock($v)),
                 'weight_lbs' => $this->weightLbs($first['inventoryItem']['measurement']['weight'] ?? null),
             ];
+
+            if ($keepWeights) {
+                unset($fields['weight_lbs']);
+            }
 
             if ($isNew) {
                 $product = Product::create($fields + [
@@ -195,7 +201,7 @@ class ShopifyProductSync
             if ($adopted) {
                 $this->adoptVariants($product, $hasOptions ? $variants->all() : []);
             }
-            $this->syncVariants($product, $hasOptions ? $variants->all() : []);
+            $this->syncVariants($product, $hasOptions ? $variants->all() : [], $keepWeights);
             $this->syncPhotos($product, $sp, $hasOptions ? $variants->all() : []);
 
             ShopifyProductLink::updateOrCreate(
@@ -360,7 +366,7 @@ class ShopifyProductSync
     }
 
     /** One Panmotive option per Shopify variant, matched by Shopify's variant id. */
-    private function syncVariants(Product $product, array $variants): void
+    private function syncVariants(Product $product, array $variants, bool $keepWeights = false): void
     {
         $keep = [];
         foreach (array_values($variants) as $i => $v) {
@@ -369,7 +375,7 @@ class ShopifyProductSync
             [$price, $sale] = $this->prices($v);
             $sid = self::numericId($v['id']);
             $keep[] = $sid;
-            $product->variants()->updateOrCreate(['shopify_variant_id' => $sid], [
+            $attrs = [
                 'label' => $label,
                 'options' => $opts->all(),
                 'sku' => ($v['sku'] ?? '') ?: null,
@@ -379,7 +385,11 @@ class ShopifyProductSync
                 'weight_lbs' => $this->weightLbs($v['inventoryItem']['measurement']['weight'] ?? null),
                 'is_active' => true,
                 'sort_order' => $i,
-            ]);
+            ];
+            if ($keepWeights && $product->variants()->where('shopify_variant_id', $sid)->exists()) {
+                unset($attrs['weight_lbs']);
+            }
+            $product->variants()->updateOrCreate(['shopify_variant_id' => $sid], $attrs);
         }
 
         // Options removed in Shopify (and, when it no longer has options, every Shopify option).

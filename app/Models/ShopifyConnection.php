@@ -12,7 +12,7 @@ class ShopifyConnection extends Model
     protected $fillable = [
         'seller_id', 'shop_domain', 'shop_name', 'access_token', 'refresh_token', 'token_expires_at',
         'refresh_expires_at', 'scopes', 'status', 'last_error', 'sync_status', 'sync_total', 'sync_done',
-        'preview', 'approved_at',
+        'preview', 'approved_at', 'keep_own_weights',
         'last_full_sync_at', 'last_event_at',
     ];
 
@@ -25,6 +25,7 @@ class ShopifyConnection extends Model
         'refresh_expires_at' => 'datetime',
         'preview' => 'array',
         'approved_at' => 'datetime',
+        'keep_own_weights' => 'boolean',
         'last_full_sync_at' => 'datetime',
         'last_event_at' => 'datetime',
     ];

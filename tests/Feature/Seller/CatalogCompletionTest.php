@@ -393,6 +393,55 @@ class CatalogCompletionTest extends TestCase
         $this->assertCount(3, $rows);
     }
 
+    public function test_spreadsheet_updates_shipping_weight(): void
+    {
+        $seller = $this->seller();
+        $knob = $this->product($seller, 20, 5, ['sku' => 'KNOB', 'weight_lbs' => 50]);
+        $lights = $this->product($seller, 200, 0, ['sku' => 'TL', 'weight_lbs' => 33]);
+        $smoked = $lights->variants()->create(['label' => 'Smoked', 'options' => ['Lens' => 'Smoked'], 'quantity' => 2, 'sku' => 'TL-S']);
+        $clear = $lights->variants()->create(['label' => 'Clear', 'options' => ['Lens' => 'Clear'], 'quantity' => 2, 'sku' => 'TL-C']);
+        $hood = $this->product($seller, 500, 1, ['sku' => 'HOOD', 'weight_lbs' => 400]);
+        $lip = $this->product($seller, 90, 1, ['sku' => 'LIP', 'weight_lbs' => 145]);
+
+        $export = app(\App\Services\Seller\CatalogBulkUpdateService::class)->exportRows($seller->id);
+        $this->assertSame('weight_lbs', last(\App\Services\Seller\CatalogBulkUpdateService::HEADERS));
+        $this->assertSame('50', $export->firstWhere(2, 'KNOB')[9]);
+        $this->assertSame(['33', '33'], $export->where(0, $lights->id)->pluck(9)->values()->all(), 'every option row shows the listing weight');
+
+        $csv = implode("\n", [
+            'listing_id,option_id,sku,title,option,price,sale_price,quantity,status,weight_lbs',
+            ",,KNOB,x,,,,,,0.8",
+            ",,TL-S,x,,,,,,15 lb",            // "lb" after the number is fine
+            ",,TL-C,x,,,,,,15",
+            ",,HOOD,x,,,,,,-20",              // negative: refused
+            ",,LIP,x,,,,,,abc",               // not a number: refused
+        ])."\n";
+
+        $c = Livewire::actingAs($seller)->test(BulkUpdate::class)
+            ->set('sheet', UploadedFile::fake()->createWithContent('w.csv', $csv))
+            ->call('check');
+        $result = cache()->get('catalog-bulk-update:'.$seller->id.':'.$c->get('token'));
+        $this->assertCount(3, $result['changes']);
+        $this->assertCount(2, $result['errors']);
+        $c->assertSee('Weight')->assertSee('0.8 lb');
+
+        $c->call('apply');
+        $this->assertEquals(0.8, (float) $knob->fresh()->weight_lbs);
+        $this->assertEquals(15, (float) $lights->fresh()->weight_lbs);
+        $this->assertEquals(15, (float) $smoked->fresh()->weight_lbs);
+        $this->assertEquals(400, (float) $hood->fresh()->weight_lbs);
+        $this->assertEquals(145, (float) $lip->fresh()->weight_lbs);
+
+        // Options of one listing asking for different weights: refused, nothing changed for it.
+        $csv = "listing_id,option_id,sku,title,option,price,sale_price,quantity,status,weight_lbs\n,,TL-S,x,,,,,,10\n,,TL-C,x,,,,,,12\n";
+        $c = Livewire::actingAs($seller)->test(BulkUpdate::class)
+            ->set('sheet', UploadedFile::fake()->createWithContent('w2.csv', $csv))
+            ->call('check');
+        $result = cache()->get('catalog-bulk-update:'.$seller->id.':'.$c->get('token'));
+        $this->assertCount(0, $result['changes']);
+        $this->assertStringContainsString('same weight_lbs', $result['errors'][0]);
+    }
+
     // ================= shipping =================
 
     public function test_free_flat_with_extra_items_and_weight_rates(): void

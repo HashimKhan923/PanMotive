@@ -80,6 +80,23 @@
                         <a href="{{ route('seller.shopify.connect', ['shop' => $shopify->shop_domain]) }}" class="btn-accent btn-sm shrink-0">Allow stock updates</a>
                     @endunless
                 </div>
+
+                <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4">
+                    <div class="min-w-0 flex-1 basis-60">
+                        <h3 class="text-sm font-semibold">Keep my own weights on Panmotive: {{ $shopify->keep_own_weights ? 'On' : 'Off' }}</h3>
+                        <p class="mt-1 text-xs text-muted">
+                            @if ($shopify->keep_own_weights)
+                                Weights here stay as you set them, and Shopify doesn't change them. Everything else still follows Shopify. A new Shopify product starts with its Shopify weight. Change weights in the product form or with
+                                <a href="{{ route('seller.products.bulk-update') }}" class="underline">Update by spreadsheet</a>.
+                            @else
+                                Weights are copied from Shopify. Turn this on if your Shopify weights are set for something else, like international shipping. Weights set the price of shipping labels and return labels here.
+                            @endif
+                        </p>
+                    </div>
+                    <button wire:click="shopifyKeepWeights({{ $shopify->keep_own_weights ? 'false' : 'true' }})"
+                        @if ($shopify->keep_own_weights) wire:confirm="Copy weights from Shopify again? Weights you set here will be replaced." @endif
+                        class="{{ $shopify->keep_own_weights ? 'btn-outline' : 'btn-accent' }} btn-sm shrink-0">{{ $shopify->keep_own_weights ? 'Use Shopify weights' : 'Turn on' }}</button>
+                </div>
             @endif
 
             @if ($shopify->last_error)

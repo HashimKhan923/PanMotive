@@ -9,14 +9,17 @@ use Illuminate\Support\Facades\DB;
 use League\Csv\Reader;
 
 /**
- * "Export → edit in Excel → upload" for price, stock and status. Rows are matched to the
+ * "Export → edit in Excel → upload" for price, stock, status and shipping weight. Rows are matched to the
  * seller's own listings (and options) by id or SKU; a preview shows every change before
  * anything is written. Stock changes go through InventoryService, so they're logged.
  * A blank cell means "leave as is".
  */
 class CatalogBulkUpdateService
 {
-    public const HEADERS = ['listing_id', 'option_id', 'sku', 'title', 'option', 'price', 'sale_price', 'quantity', 'status'];
+    public const HEADERS = ['listing_id', 'option_id', 'sku', 'title', 'option', 'price', 'sale_price', 'quantity', 'status', 'weight_lbs'];
+
+    /** Heaviest weight accepted, in lb (anything above is almost certainly a typo). */
+    public const MAX_WEIGHT = 2000;
 
     public const STATUSES = ['active', 'draft', 'archived'];
 
@@ -30,13 +33,15 @@ class CatalogBulkUpdateService
             ->orderBy('title')->get()
             ->flatMap(function (Product $p) {
                 if ($p->activeVariants->isEmpty()) {
-                    return [[$p->id, '', $p->sku, $p->title, '', $this->money($p->price), $this->money($p->sale_price), $p->quantity, $p->status]];
+                    return [[$p->id, '', $p->sku, $p->title, '', $this->money($p->price), $this->money($p->sale_price), $p->quantity, $p->status, $this->weight($p->weight_lbs)]];
                 }
 
                 return $p->activeVariants->map(fn (ProductVariant $v) => [
                     $p->id, $v->id, $v->sku ?: $p->sku, $p->title, $v->label,
                     // An option without its own price inherits the listing's.
                     $this->money($v->price ?? $p->price), $this->money($v->sale_price), $v->quantity, $p->status,
+                    // Shipping weight belongs to the listing (labels and shipping use it), so every option row shows it.
+                    $this->weight($p->weight_lbs),
                 ])->all();
             });
     }
@@ -120,6 +125,7 @@ class CatalogBulkUpdateService
                 'sale_price' => ($variant ? $variant->sale_price : $product->sale_price) !== null ? (float) ($variant ? $variant->sale_price : $product->sale_price) : null,
                 'quantity' => (int) ($variant ? $variant->quantity : $product->quantity),
                 'status' => $product->status,
+                'weight_lbs' => $product->weight_lbs !== null ? round((float) $product->weight_lbs, 2) : null,
             ];
 
             $new = $current;
@@ -153,6 +159,15 @@ class CatalogBulkUpdateService
                 in_array($status, self::STATUSES, true) ? $new['status'] = $status : $rowErrors[] = 'status must be active, draft or archived';
             }
 
+            if (($row['weight_lbs'] ?? '') !== '') {
+                $w = str_contains($row['weight_lbs'], '-') ? null : preg_replace('/\s*(lbs?|pounds?)$/i', '', $row['weight_lbs']);
+                if ($w === null || ! is_numeric($w) || (float) $w <= 0 || (float) $w > self::MAX_WEIGHT) {
+                    $rowErrors[] = 'weight_lbs must be a number of pounds between 0.01 and '.self::MAX_WEIGHT;
+                } else {
+                    $new['weight_lbs'] = round((float) $w, 2);
+                }
+            }
+
             $label = $product->title.($variant ? " — {$variant->label}" : '');
             if ($rowErrors) {
                 $errors[] = "Row {$line} ({$label}): ".implode('; ', $rowErrors).'.';
@@ -160,7 +175,7 @@ class CatalogBulkUpdateService
                 continue;
             }
 
-            $diff = array_filter(['price', 'sale_price', 'quantity', 'status'], fn ($f) => $new[$f] !== $current[$f]);
+            $diff = array_filter(['price', 'sale_price', 'quantity', 'status', 'weight_lbs'], fn ($f) => $new[$f] !== $current[$f]);
             if (! $diff) {
                 $unchanged++;
 
@@ -171,10 +186,19 @@ class CatalogBulkUpdateService
                 'product_id' => $product->id,
                 'variant_id' => $variant?->id,
                 'label' => $label,
+                'from_title' => $product->title,
                 'fields' => array_values($diff),
                 'from' => $current,
                 'to' => $new,
             ];
+        }
+
+        // Weight is one per listing: options of the same listing can't ask for different weights.
+        foreach (collect($changes)->filter(fn ($c) => in_array('weight_lbs', $c['fields'], true))->groupBy('product_id') as $rows) {
+            if ($rows->pluck('to.weight_lbs')->unique()->count() > 1) {
+                $errors[] = 'Give every option of "'.$rows->first()['from_title'].'" the same weight_lbs — the weight is for the whole listing.';
+                $changes = collect($changes)->reject(fn ($c) => $c['product_id'] === $rows->first()['product_id'])->values()->all();
+            }
         }
 
         // A listing/option changed by two rows is ambiguous — refuse rather than guess.
@@ -221,6 +245,11 @@ class CatalogBulkUpdateService
                     }
                 }
 
+                if (in_array('weight_lbs', $c['fields'], true)) {
+                    $product->update(['weight_lbs' => $to['weight_lbs']]);
+                    $variant?->update(['weight_lbs' => $to['weight_lbs']]);
+                }
+
                 if (in_array('status', $c['fields'], true)) {
                     // Same rule as the Publish button: a never-published listing needs review when the platform requires it.
                     $status = $to['status'] === 'active' && $reviewRequired && ! $product->published_at ? 'pending_review' : $to['status'];
@@ -247,6 +276,11 @@ class CatalogBulkUpdateService
         $clean = preg_replace('/[\s$,]/', '', $v);
 
         return $clean === '' || ! is_numeric($clean) ? null : round((float) $clean, 2);
+    }
+
+    private function weight($v): string
+    {
+        return $v === null ? '' : rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.');
     }
 
     private function money($v): string

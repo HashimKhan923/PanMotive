@@ -9,7 +9,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
-/** Update price, stock and status for many listings at once from a spreadsheet. */
+/** Update price, stock, status and weight for many listings at once from a spreadsheet. */
 #[Layout('layouts.seller')]
 class BulkUpdate extends Component
 {
@@ -84,6 +84,8 @@ class BulkUpdate extends Component
     {
         return view('livewire.seller.bulk-update', [
             'result' => $this->token ? Cache::get($this->cacheKey()) : null,
+            'shopifyOverwritesWeights' => \App\Models\ShopifyConnection::where('seller_id', auth()->id())
+                ->whereNotNull('approved_at')->where('keep_own_weights', false)->exists(),
         ]);
     }
 }

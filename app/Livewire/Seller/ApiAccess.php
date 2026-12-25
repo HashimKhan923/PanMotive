@@ -53,6 +53,29 @@ class ApiAccess extends Component
         $this->shopifySyncNow();
     }
 
+    /**
+     * "Keep my own weights on Panmotive": the sync stops copying weights from Shopify, so a seller
+     * can keep different weights there (e.g. for international rates) and real ones here.
+     */
+    public function shopifyKeepWeights(bool $on): void
+    {
+        $c = ShopifyConnection::where('seller_id', auth()->id())->first();
+        if (! $c?->approved_at || $c->keep_own_weights === $on) {
+            return;
+        }
+        $c->update(['keep_own_weights' => $on]);
+
+        if ($on) {
+            $this->dispatch('toast', message: 'Weights now stay as you set them here. Shopify no longer changes them.');
+
+            return;
+        }
+        // Back to Shopify's weights: forget what we've seen so every product is read again.
+        $c->links()->update(['payload_hash' => null]);
+        $this->shopifySyncNow();
+        $this->dispatch('toast', message: 'Weights follow Shopify again. Copying them now…');
+    }
+
     /** Compare again (after changing something in Shopify, or when the first try failed). */
     public function shopifyCheckAgain(): void
     {
